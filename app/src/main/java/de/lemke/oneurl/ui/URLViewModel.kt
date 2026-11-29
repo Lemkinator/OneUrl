@@ -68,12 +68,12 @@ class URLViewModel @Inject constructor(
         viewModelScope.launch { updateURL(updated) }
     }
 
-    @Suppress("TooGenericExceptionCaught")
     fun refreshVisitCount() {
         val url = state.value.url ?: return
         if (state.value.isRefreshingVisits) return
         state.update { it.copy(isRefreshingVisits = true) }
         viewModelScope.launch {
+            @Suppress("TooGenericExceptionCaught")
             try {
                 val count = getVisitCount(url)
                 state.update { it.copy(visitCount = count, isRefreshingVisits = false) }

@@ -70,7 +70,6 @@ internal class GuardedDelivery(
         error: VolleyError,
     ) = deliveryFor(request, retryAsError = true).postError(request, error)
 
-    @Suppress("TooGenericExceptionCaught")
     private fun deliveryFor(
         request: Request<*>,
         retryAsError: Boolean,
@@ -78,6 +77,7 @@ internal class GuardedDelivery(
         ExecutorDelivery(
             Executor { delivery ->
                 handler.post {
+                    @Suppress("TooGenericExceptionCaught")
                     try {
                         delivery.run()
                     } catch (e: Exception) {
