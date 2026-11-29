@@ -19,7 +19,8 @@ package de.lemke.oneurl.data
 import android.util.Log
 import de.lemke.oneurl.domain.model.TlyApiKey
 import javax.inject.Inject
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /** What a [TlyKeyStore] knows about the key the user entered. */
 sealed interface StoredTlyKey {
@@ -85,9 +86,8 @@ class DefaultTlyKeyStore @Inject constructor(
     ): T =
         try {
             block()
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
             Log.e(TAG, "The T.LY key store failed", e)
             onFailure
         }

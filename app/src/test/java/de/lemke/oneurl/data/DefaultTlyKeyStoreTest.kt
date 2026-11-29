@@ -19,6 +19,11 @@ package de.lemke.oneurl.data
 import android.app.Application
 import de.lemke.oneurl.domain.model.TlyApiKey
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -68,5 +73,44 @@ class DefaultTlyKeyStoreTest : TlyKeyStoreContract() {
 
             secrets.failure = null
             secrets.stored("tlyApiKey") shouldBe "abc123"
+        }
+
+    @Test
+    fun `get reports the store as unavailable when the secret store throws a cancellation while the caller is active`() =
+        runTest {
+            secrets.failure = CancellationException("timed out")
+
+            createStore().get() shouldBe StoredTlyKey.Unavailable
+        }
+
+    @Test
+    fun `set fails when the secret store throws a cancellation while the caller is active`() =
+        runTest {
+            secrets.failure = CancellationException("timed out")
+
+            createStore().set(TlyApiKey.ofOrNull("abc123")) shouldBe TlyKeyWrite.Failed
+        }
+
+    @Test
+    fun `get does not return a result when the caller is cancelled`() =
+        runTest {
+            val suspended =
+                object : SecretStore {
+                    override suspend fun get(key: String): String? = awaitCancellation()
+
+                    override suspend fun put(
+                        key: String,
+                        value: String,
+                    ) = awaitCancellation()
+
+                    override suspend fun delete(key: String) = awaitCancellation()
+                }
+            var result: StoredTlyKey? = null
+            val job = launch { result = DefaultTlyKeyStore(suspended).get() }
+            runCurrent()
+
+            job.cancelAndJoin()
+
+            result shouldBe null
         }
 }

@@ -18,6 +18,7 @@ package de.lemke.oneurl.ui
 
 import android.util.Log
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import de.lemke.oneurl.data.FakeShortURLClient
 import de.lemke.oneurl.data.FakeURLRepository
 import de.lemke.oneurl.domain.DeleteURLUseCase
@@ -32,8 +33,10 @@ import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -151,6 +154,33 @@ class URLViewModelTest : ShouldSpec(
             } finally {
                 unmockkStatic(Log::class)
             }
+        }
+
+        should("refreshVisitCount treats a cancellation from the call as a failure while the scope is active") {
+            mockkStatic(Log::class)
+            every { Log.e(any(), any(), any()) } returns 0
+            try {
+                shortURLClient.visitCountFailure = CancellationException("timed out")
+                val viewModel = newViewModel()
+
+                viewModel.exit.value shouldBe UrlDetailExit.None
+                viewModel.state.value.isRefreshingVisits
+                    .shouldBeFalse()
+                viewModel.state.value.visitCount shouldBe null
+            } finally {
+                unmockkStatic(Log::class)
+            }
+        }
+
+        should("refreshVisitCount stays cancelled when its own scope is cancelled") {
+            shortURLClient.gate = CompletableDeferred()
+            val viewModel = newViewModel()
+
+            viewModel.viewModelScope.cancel()
+
+            viewModel.state.value.isRefreshingVisits
+                .shouldBeTrue()
+            viewModel.state.value.visitCount shouldBe null
         }
 
         should("refreshVisitCount is a no-op reentrancy guard while already refreshing") {

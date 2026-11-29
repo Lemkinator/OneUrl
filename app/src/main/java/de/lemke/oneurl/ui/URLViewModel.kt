@@ -28,7 +28,7 @@ import de.lemke.oneurl.domain.UpdateURLUseCase
 import de.lemke.oneurl.domain.model.URL
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
 import javax.inject.Inject
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -77,9 +77,8 @@ class URLViewModel @Inject constructor(
             try {
                 val count = getVisitCount(url)
                 state.update { it.copy(visitCount = count, isRefreshingVisits = false) }
-            } catch (e: CancellationException) {
-                throw e
             } catch (e: Exception) {
+                ensureActive()
                 Log.e(TAG, "Failed to refresh visit count", e)
                 state.update { it.copy(isRefreshingVisits = false) }
             }
