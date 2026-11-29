@@ -69,6 +69,16 @@ class DagdTest {
     }
 
     @Test
+    fun `alias coshorten check ignores a trailing newline in the existing short url response`() {
+        var result: String? = null
+        val req = Dagd.getCreateRequest(queue, longURL, "abc", { result = it }, { fail("unexpected error: $it") })
+
+        req.deliverResponse("$longURL\n")
+
+        result shouldBe "https://da.gd/abc"
+    }
+
+    @Test
     fun `alias coshorten check fails with AliasAlreadyExists when it points elsewhere`() {
         var error: GenerateURLError? = null
         val req = Dagd.getCreateRequest(queue, longURL, "abc", { fail("unexpected success") }, { error = it })

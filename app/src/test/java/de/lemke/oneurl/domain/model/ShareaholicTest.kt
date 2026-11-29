@@ -40,8 +40,8 @@ class ShareaholicTest {
     private val longURL = "https://example.com"
 
     @Test
-    fun `sanitizeLongURL percent-encodes ampersands and trims`() {
-        Shareaholic.sanitizeLongURL(" https://example.com?a=1&b=2 ") shouldBe "https://example.com?a=1%26b=2"
+    fun `sanitizeLongURL percent-encodes ampersands`() {
+        Shareaholic.sanitizeLongURL("https://example.com?a=1&b=2") shouldBe "https://example.com?a=1%26b=2"
     }
 
     @Test

@@ -79,7 +79,7 @@ object Dagd : ShortURLProvider {
 
     override fun getAnalyticsURL(alias: String) = "$baseURL/stats/$alias"
 
-    override fun sanitizeLongURL(url: String) = url.withHttps().urlEncodeAmpersand().trim()
+    override fun sanitizeLongURL(url: String) = url.withHttps().urlEncodeAmpersand()
 
     override fun getCreateRequest(
         queue: VolleyQueue,
@@ -97,12 +97,11 @@ object Dagd : ShortURLProvider {
             Method.GET,
             checkUrlApi,
             { response ->
-                if (sanitizeLongURL(response) != longURL) {
+                val responseURL = sanitizeLongURL(response.trim())
+                if (responseURL != longURL) {
                     Log.e(
                         tag,
-                        "error, shortURL already exists, but has different longURL, longURL: $longURL, response: ${
-                            sanitizeLongURL(response)
-                        } ($response)",
+                        "error, shortURL already exists, but has different longURL, longURL: $longURL, response: $responseURL ($response)",
                     )
                     errorCallback(GenerateURLError.AliasAlreadyExists)
                 } else {

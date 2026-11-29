@@ -175,9 +175,9 @@ class LstuTest {
     }
 
     @Test
-    fun `sanitizeLongURL adds https and trims`() {
+    fun `sanitizeLongURL adds https when the scheme is missing`() {
         Lstu.sanitizeLongURL("example.com") shouldBe "https://example.com"
-        Lstu.sanitizeLongURL("https://example.com ") shouldBe "https://example.com"
+        Lstu.sanitizeLongURL("https://example.com") shouldBe "https://example.com"
     }
 
     @Test

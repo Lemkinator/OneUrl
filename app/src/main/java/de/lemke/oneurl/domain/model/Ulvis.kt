@@ -103,7 +103,7 @@ object Ulvis : ShortURLProvider {
             override fun isAliasValid(alias: String) = alias.matches(Regex("[a-zA-Z0-9]+"))
         }
 
-    override fun sanitizeLongURL(url: String) = url.withHttps().urlEncodeAmpersand().trim()
+    override fun sanitizeLongURL(url: String) = url.withHttps().urlEncodeAmpersand()
 
     override fun getInfoContents(context: Context): List<ProviderInfo> =
         listOf(

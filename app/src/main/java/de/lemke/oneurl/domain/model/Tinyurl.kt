@@ -50,7 +50,7 @@ object Tinyurl : ShortURLProvider {
             override fun isAliasValid(alias: String) = alias.matches(Regex("[a-zA-Z0-9_]+"))
         }
 
-    override fun sanitizeLongURL(url: String) = url.urlEncodeAmpersand().trim()
+    override fun sanitizeLongURL(url: String) = url.urlEncodeAmpersand()
 
     override fun getInfoContents(context: Context): List<ProviderInfo> =
         listOf(

@@ -50,7 +50,7 @@ object Zwsim : ShortURLProvider {
     override val baseURL = "https://zws.im"
     override val apiURL = "https://api.zws.im"
 
-    override fun sanitizeLongURL(url: String) = url.withHttps().trim()
+    override fun sanitizeLongURL(url: String) = url.withHttps()
 
     override fun getInfoContents(context: Context) =
         listOf(

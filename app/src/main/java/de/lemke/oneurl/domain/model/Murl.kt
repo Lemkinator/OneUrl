@@ -46,7 +46,7 @@ object Murl : ShortURLProvider {
     override val baseURL = "https://murl.com"
     override val apiURL = "$baseURL/api"
 
-    override fun sanitizeLongURL(url: String) = url.withHttps().urlEncodeAmpersand().trim()
+    override fun sanitizeLongURL(url: String) = url.withHttps().urlEncodeAmpersand()
 
     override fun getTipsCardTitleAndInfo(context: Context) =
         Pair(

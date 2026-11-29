@@ -38,8 +38,8 @@ class TinyurlTest {
     private val longURL = "https://example.com"
 
     @Test
-    fun `sanitizeLongURL encodes ampersands and trims`() {
-        Tinyurl.sanitizeLongURL(" https://example.com?a=1&b=2 ") shouldBe "https://example.com?a=1%26b=2"
+    fun `sanitizeLongURL encodes ampersands`() {
+        Tinyurl.sanitizeLongURL("https://example.com?a=1&b=2") shouldBe "https://example.com?a=1%26b=2"
     }
 
     @Test

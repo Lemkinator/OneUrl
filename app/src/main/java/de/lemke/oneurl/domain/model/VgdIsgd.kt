@@ -50,7 +50,7 @@ sealed class VgdIsgd : ShortURLProvider {
 
     override fun getAnalyticsURL(alias: String) = "$baseURL/stats.php?url=$alias"
 
-    override fun sanitizeLongURL(url: String) = url.urlEncodeAmpersand().trim()
+    override fun sanitizeLongURL(url: String) = url.urlEncodeAmpersand()
 
     fun getVgdIsgdCreateRequest(
         longURL: String,
