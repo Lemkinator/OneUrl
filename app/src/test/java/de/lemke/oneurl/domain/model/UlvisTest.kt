@@ -64,9 +64,9 @@ class UlvisTest {
     }
 
     @Test
-    fun `sanitizeLongURL adds https, encodes ampersands, and trims`() {
+    fun `sanitizeLongURL adds https and encodes ampersands`() {
         Ulvis.sanitizeLongURL("example.com") shouldBe "https://example.com"
-        Ulvis.sanitizeLongURL("https://example.com?a=1&b=2 ") shouldBe "https://example.com?a=1%26b=2"
+        Ulvis.sanitizeLongURL("https://example.com?a=1&b=2") shouldBe "https://example.com?a=1%26b=2"
     }
 
     @Test

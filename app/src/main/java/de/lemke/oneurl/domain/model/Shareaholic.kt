@@ -60,7 +60,7 @@ object Shareaholic : ShortURLProvider {
     private const val SHAREAHOLIC_ERROR_INVALID_API_KEY = 1101
     private const val SHAREAHOLIC_ERROR_MISSING_URL = 1140
 
-    override fun sanitizeLongURL(url: String) = url.urlEncodeAmpersand().trim()
+    override fun sanitizeLongURL(url: String) = url.urlEncodeAmpersand()
 
     override fun getCreateRequest(
         queue: VolleyQueue,

@@ -95,7 +95,7 @@ class AddURLViewModel @Inject constructor(
         if (state.value.isLoading) return
         viewModelScope.launch {
             val provider = state.value.selectedProvider
-            val longURL = provider.sanitizeLongURL(longURLRaw)
+            val longURL = provider.sanitizeLongURL(longURLRaw.trim())
             state.update { it.copy(isLoading = true, loadingMessageRes = de.lemke.oneurl.R.string.checking_duplicates) }
 
             val existingURLs = getURL(provider, longURL)

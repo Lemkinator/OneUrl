@@ -175,8 +175,8 @@ class IsgdTest {
     }
 
     @Test
-    fun `sanitizeLongURL trims whitespace and encodes ampersands`() {
-        VgdIsgd.Isgd.sanitizeLongURL(" https://example.com?a=1&b=2 ") shouldBe "https://example.com?a=1%26b=2"
+    fun `sanitizeLongURL encodes ampersands`() {
+        VgdIsgd.Isgd.sanitizeLongURL("https://example.com?a=1&b=2") shouldBe "https://example.com?a=1%26b=2"
     }
 
     @Test

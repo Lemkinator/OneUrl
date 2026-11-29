@@ -168,8 +168,8 @@ class L4fTest {
     }
 
     @Test
-    fun `sanitizeLongURL trims and url-encodes ampersands`() {
-        L4f.sanitizeLongURL(" https://example.com?a=1&b=2 ") shouldBe "https://example.com?a=1%26b=2"
+    fun `sanitizeLongURL url-encodes ampersands`() {
+        L4f.sanitizeLongURL("https://example.com?a=1&b=2") shouldBe "https://example.com?a=1%26b=2"
     }
 
     @Test

@@ -73,7 +73,7 @@ sealed class Spoome : ShortURLProvider {
 
     override fun getAnalyticsURL(alias: String) = "$baseURL/stats/$alias"
 
-    override fun sanitizeLongURL(url: String) = url.withHttps().trim()
+    override fun sanitizeLongURL(url: String) = url.withHttps()
 
     override fun getURLClickCount(
         queue: VolleyQueue,

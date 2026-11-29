@@ -68,7 +68,7 @@ object Gg : ShortURLProvider {
             ),
         )
 
-    override fun sanitizeLongURL(url: String) = url.withHttps().trim()
+    override fun sanitizeLongURL(url: String) = url.withHttps()
 
     override fun getCreateRequest(
         queue: VolleyQueue,

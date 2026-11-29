@@ -156,8 +156,8 @@ class TnyimTest {
     }
 
     @Test
-    fun `sanitizeLongURL encodes ampersands and trims`() {
-        Tnyim.sanitizeLongURL("https://example.com?a=1&b=2 ") shouldBe "https://example.com?a=1%26b=2"
+    fun `sanitizeLongURL encodes ampersands`() {
+        Tnyim.sanitizeLongURL("https://example.com?a=1&b=2") shouldBe "https://example.com?a=1%26b=2"
     }
 
     @Test

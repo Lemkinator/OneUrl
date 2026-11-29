@@ -87,7 +87,7 @@ object Tinube : ShortURLProvider {
             ),
         )
 
-    override fun sanitizeLongURL(url: String) = url.withHttps().urlEncodeAmpersand().trim()
+    override fun sanitizeLongURL(url: String) = url.withHttps().urlEncodeAmpersand()
 
     override fun getURLClickCount(
         queue: VolleyQueue,

@@ -91,7 +91,7 @@ object L4f : ShortURLProvider {
             ),
         )
 
-    override fun sanitizeLongURL(url: String) = url.urlEncodeAmpersand().trim()
+    override fun sanitizeLongURL(url: String) = url.urlEncodeAmpersand()
 
     override fun getCreateRequest(
         queue: VolleyQueue,

@@ -31,10 +31,16 @@ import de.lemke.oneurl.domain.CheckURLSafetyUseCase
 import de.lemke.oneurl.domain.GetURLTitleUseCase
 import de.lemke.oneurl.domain.GetURLUseCase
 import de.lemke.oneurl.domain.generateURL.GenerateURLUseCase
+import de.lemke.oneurl.domain.model.Dagd
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
+import de.lemke.oneurl.domain.model.Kurzelinks
+import de.lemke.oneurl.domain.model.Murl
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
+import de.lemke.oneurl.domain.model.Spoome
+import de.lemke.oneurl.domain.model.Tinube
 import de.lemke.oneurl.domain.model.UrlhausResult
+import de.lemke.oneurl.domain.model.Zwsim
 import de.lemke.oneurl.domain.testUrl
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -191,6 +197,36 @@ class AddURLViewModelTest : ShouldSpec(
             pageTitleFetcher.requested shouldBe listOf("https://example.com")
             urlhausClient.checked shouldBe listOf("https://example.com")
             shortURLClient.created shouldBe listOf(Create(provider, "https://example.com", ""))
+        }
+
+        should("submit trims the long URL before the provider adds https") {
+            listOf(Dagd, Murl, Tinube, Spoome.Default, Zwsim).forEach { httpsProvider ->
+                listOf(" example.com", "example.com ", "  example.com\n").forEach { raw ->
+                    repository = FakeURLRepository()
+                    userSettings.selectedShortURLProvider = httpsProvider
+                    shortURLClient.results[httpsProvider] = GenerateURLResult.Success("https://short.url/abc")
+                    val viewModel = newViewModel()
+
+                    viewModel.submit(raw, "", "")
+
+                    viewModel.outcome.value shouldBe AddUrlOutcome.Saved
+                    repository.urls.single().longURL shouldBe "https://example.com"
+                }
+            }
+        }
+
+        should("submit trims the long URL for a provider without a sanitizer of its own") {
+            listOf(" example.com", "example.com ").forEach { raw ->
+                repository = FakeURLRepository()
+                userSettings.selectedShortURLProvider = Kurzelinks.Kurzelinksde
+                shortURLClient.results[Kurzelinks.Kurzelinksde] = GenerateURLResult.Success("https://short.url/abc")
+                val viewModel = newViewModel()
+
+                viewModel.submit(raw, "", "")
+
+                viewModel.outcome.value shouldBe AddUrlOutcome.Saved
+                repository.urls.single().longURL shouldBe "example.com"
+            }
         }
 
         should("submit holds Failed and stores nothing without internet") {

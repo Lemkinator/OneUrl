@@ -58,11 +58,6 @@ class ZwsimTest {
     }
 
     @Test
-    fun `sanitizeLongURL trims surrounding whitespace when a scheme is already present`() {
-        Zwsim.sanitizeLongURL("https://example.com  ") shouldBe "https://example.com"
-    }
-
-    @Test
     fun `create request succeeds using the short field`() {
         var result: String? = null
         val req = Zwsim.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })

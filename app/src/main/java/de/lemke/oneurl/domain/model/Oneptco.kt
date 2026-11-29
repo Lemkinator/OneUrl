@@ -65,7 +65,7 @@ object Oneptco : ShortURLProvider {
         }
     private const val REQUEST_TIMEOUT_MS = 20000
 
-    override fun sanitizeLongURL(url: String) = url.urlEncodeAmpersand().trim()
+    override fun sanitizeLongURL(url: String) = url.urlEncodeAmpersand()
 
     override fun getInfoContents(context: Context): List<ProviderInfo> =
         listOf(

@@ -157,9 +157,9 @@ class OwoTest {
     }
 
     @Test
-    fun `sanitizeLongURL adds https when missing and trims trailing whitespace`() {
+    fun `sanitizeLongURL adds https when the scheme is missing`() {
         Owovc.Owo.sanitizeLongURL("example.com") shouldBe "https://example.com"
-        Owovc.Owo.sanitizeLongURL("https://example.com ") shouldBe "https://example.com"
+        Owovc.Owo.sanitizeLongURL("https://example.com") shouldBe "https://example.com"
     }
 
     @Test
