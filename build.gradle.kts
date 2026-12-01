@@ -16,6 +16,8 @@
 
 import com.android.build.api.dsl.CommonExtension
 import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
+import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 
 plugins {
     alias(libs.plugins.android.application) apply false
@@ -100,19 +102,39 @@ val githubAccessToken = getProperty("ghAccessToken")
 
 allprojects {
     repositories {
-        google()
-        mavenCentral()
-        maven("https://jitpack.io")
-        maven("https://maven.pkg.github.com/tribalfs/oneui-design") {
-            credentials {
-                username = githubUsername
-                password = githubAccessToken
+        google {
+            content {
+                includeGroupByRegex("""com\.android.*""")
+                includeGroupByRegex("""com\.google.*""")
+                includeGroupByRegex("""androidx.*""")
             }
         }
-        maven("https://maven.pkg.github.com/lemkinator/common-utils") {
-            credentials {
-                username = githubUsername
-                password = githubAccessToken
+        mavenCentral()
+        exclusiveContent {
+            forRepository {
+                maven("https://maven.pkg.github.com/tribalfs/oneui-design") {
+                    credentials {
+                        username = githubUsername
+                        password = githubAccessToken
+                    }
+                }
+            }
+            filter {
+                includeGroup("io.github.tribalfs")
+                includeGroupByRegex("""sesl\..*""")
+            }
+        }
+        exclusiveContent {
+            forRepository {
+                maven("https://maven.pkg.github.com/lemkinator/common-utils") {
+                    credentials {
+                        username = githubUsername
+                        password = githubAccessToken
+                    }
+                }
+            }
+            filter {
+                includeGroup("io.github.lemkinator")
             }
         }
     }
@@ -120,6 +142,9 @@ allprojects {
 
 subprojects {
     plugins.withId("com.android.base") {
+        extensions.configure<KotlinAndroidProjectExtension> {
+            compilerOptions.jvmDefault.set(JvmDefaultMode.NO_COMPATIBILITY)
+        }
         project.extensions.findByType(CommonExtension::class.java)?.apply {
             compileOptions.apply {
                 sourceCompatibility = JavaVersion.toVersion(libs.versions.jvmTarget.get())
