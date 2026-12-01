@@ -18,7 +18,7 @@ inputs:
 runs:
   using: composite
   steps:
-    # The inputs must match the pixel9Api35 device in the root build.gradle.kts. The runner image
+    # The inputs must match the pixel9Api35 managed device that the Gradle build registers. The runner image
     # ships no emulator, and GMD setup fails on a restored image without it.
     - name: Resolve SDK paths
       id: sdk
