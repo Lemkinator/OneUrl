@@ -16,11 +16,11 @@
 
 package de.lemke.oneurl.data.backup
 
+import de.lemke.commonutils.backup.formatOffsetStamp
+import de.lemke.commonutils.backup.parseOffsetStamp
 import de.lemke.oneurl.data.database.URLDb
-import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -42,7 +42,7 @@ internal fun URLDb.toBackupEntry() =
         favorite = favorite,
         title = title,
         description = description,
-        added = added.toOffsetDateTime().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),
+        added = formatOffsetStamp(added.toOffsetDateTime()),
     )
 
 internal fun UrlBackupEntry.toDb() =
@@ -56,4 +56,4 @@ internal fun UrlBackupEntry.toDb() =
         added = addedInSystemZone(),
     )
 
-internal fun UrlBackupEntry.addedInSystemZone(): ZonedDateTime = OffsetDateTime.parse(added).atZoneSameInstant(ZoneId.systemDefault())
+internal fun UrlBackupEntry.addedInSystemZone(): ZonedDateTime = parseOffsetStamp(added).atZoneSameInstant(ZoneId.systemDefault())
