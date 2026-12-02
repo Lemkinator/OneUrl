@@ -35,9 +35,6 @@ import androidx.recyclerview.widget.RecyclerView
 import dagger.hilt.android.AndroidEntryPoint
 import de.lemke.commonutils.ui.utils.collectState
 import de.lemke.commonutils.ui.utils.onSingleLaunchClick
-import de.lemke.commonutils.ui.utils.prepareActivityTransformationTo
-import de.lemke.commonutils.ui.utils.setCustomBackAnimation
-import de.lemke.commonutils.ui.utils.transformToActivity
 import de.lemke.oneurl.R
 import de.lemke.oneurl.databinding.ActivityProviderBinding
 import de.lemke.oneurl.ui.ProviderInfoBottomSheet.Companion.showProviderInfoBottomSheet
@@ -54,7 +51,6 @@ class ProviderActivity : AppCompatActivity() {
     private val providerAdapter = ProviderAdapter()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        prepareActivityTransformationTo()
         super.onCreate(savedInstanceState)
         if (ProviderScreenMode.fromName(intent.getStringExtra(KEY_MODE)) == null) {
             Log.w(TAG, "Finishing: the intent carries no valid provider screen mode")
@@ -63,7 +59,6 @@ class ProviderActivity : AppCompatActivity() {
         }
         binding = ActivityProviderBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        setCustomBackAnimation(binding.root)
         initRecycler()
         collectState(viewModel.state) { render(it) }
         collectState(viewModel.navigation, minActiveState = RESUMED) { if (it is ProviderNavigation.Request) navigate(it) }
@@ -99,15 +94,11 @@ class ProviderActivity : AppCompatActivity() {
     companion object {
         const val KEY_MODE = "providerScreenMode"
         private const val TAG = "ProviderActivity"
-        private const val TRANSITION_NAME = "ProviderTransformation"
 
         fun intent(
             context: Context,
             mode: ProviderScreenMode,
         ): Intent = Intent(context, ProviderActivity::class.java).putExtra(KEY_MODE, mode.name)
-
-        fun View.transformToProviderActivity(mode: ProviderScreenMode): Boolean =
-            transformToActivity(intent(context, mode), TRANSITION_NAME)
     }
 
     private object ProviderDiffCallback : DiffUtil.ItemCallback<ProviderItem>() {

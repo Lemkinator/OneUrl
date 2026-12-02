@@ -84,6 +84,14 @@ class ProviderActivityTest {
     }
 
     @Test
+    fun `a resting page has no enabled back callback`() {
+        launchProviderActivity(ProviderScreenMode.Info).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity -> activity.onBackPressedDispatcher.hasEnabledCallbacks() shouldBe false }
+        }
+    }
+
+    @Test
     fun `clicking a provider item in info mode shows the provider info bottom sheet`() {
         launchProviderActivity(ProviderScreenMode.Info).use { scenario ->
             scenario.onActivity { activity ->

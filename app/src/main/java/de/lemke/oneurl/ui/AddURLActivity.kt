@@ -30,17 +30,14 @@ import de.lemke.commonutils.ui.utils.collectState
 import de.lemke.commonutils.ui.utils.copyToClipboard
 import de.lemke.commonutils.ui.utils.onSingleLaunchClick
 import de.lemke.commonutils.ui.utils.openURL
-import de.lemke.commonutils.ui.utils.prepareActivityTransformationBetween
-import de.lemke.commonutils.ui.utils.setCustomBackAnimation
 import de.lemke.commonutils.ui.utils.showOnce
+import de.lemke.commonutils.ui.utils.singleLaunchActivity
 import de.lemke.commonutils.ui.utils.toast
-import de.lemke.commonutils.ui.utils.transformToActivity
 import de.lemke.oneurl.R
 import de.lemke.oneurl.databinding.ActivityAddUrlBinding
 import de.lemke.oneurl.domain.model.AliasConfig
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.ShortURLProvider
-import de.lemke.oneurl.ui.ProviderActivity.Companion.transformToProviderActivity
 import de.lemke.oneurl.ui.ProviderInfoBottomSheet.Companion.showProviderInfoBottomSheet
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
 import de.lemke.commonutils.R as commonutilsR
@@ -53,11 +50,9 @@ class AddURLActivity : AppCompatActivity() {
     private var isInitialized = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        prepareActivityTransformationBetween()
         super.onCreate(savedInstanceState)
         binding = ActivityAddUrlBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        setCustomBackAnimation(binding.root)
         initFooterButton()
         collectState()
         collectState(viewModel.outcome, minActiveState = RESUMED) { if (it is AddUrlOutcome.Result) onOutcome(it) }
@@ -105,7 +100,7 @@ class AddURLActivity : AppCompatActivity() {
         binding.editTextURL.addTextChangedListener { text -> viewModel.onLongURLChanged(text.toString()) }
         binding.editTextAlias.addTextChangedListener { text -> viewModel.onAliasChanged(text.toString()) }
         binding.editTextDescription.addTextChangedListener { text -> viewModel.onDescriptionChanged(text.toString()) }
-        binding.providerSelection.onSingleLaunchClick { it.transformToProviderActivity(ProviderScreenMode.Select) }
+        binding.providerSelection.onSingleLaunchClick { singleLaunchActivity(ProviderActivity.intent(this, ProviderScreenMode.Select)) }
     }
 
     private fun updateProvider(provider: ShortURLProvider) {
@@ -189,10 +184,7 @@ class AddURLActivity : AppCompatActivity() {
             .setMessage(R.string.error_url_already_exists)
             .setNeutralButton(commonutilsR.string.commonutils_ok, null)
             .setPositiveButton(R.string.to_url) { _, _ ->
-                binding.urlInputLayout.transformToActivity(
-                    Intent(this, URLActivity::class.java).putExtra(KEY_SHORT_URL, shortURL),
-                    transitionName = "alreadyShortenedUrlTransition",
-                )
+                singleLaunchActivity(Intent(this, URLActivity::class.java).putExtra(KEY_SHORT_URL, shortURL))
             }.showOnce(ALREADY_SHORTENED_DIALOG_TAG)
     }
 

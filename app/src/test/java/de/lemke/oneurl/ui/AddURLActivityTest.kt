@@ -30,7 +30,6 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.idleMainLooper
-import de.lemke.commonutils.shouldBeContainerTransformTo
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.FakeNetworkMonitor
 import de.lemke.oneurl.data.FakePageTitleFetcher
@@ -236,10 +235,17 @@ class AddURLActivityTest {
         withAddURLActivity { activity, _, _, _ ->
             activity.findViewById<View>(R.id.providerSelection).performClick()
 
-            val startedIntent = shadowOf(activity).nextStartedActivity
-            startedIntent.component?.className shouldBe ProviderActivity::class.java.name
-            startedIntent.getStringExtra(KEY_MODE) shouldBe "Select"
-            startedIntent.shouldBeContainerTransformTo("ProviderTransformation")
+            val started = shadowOf(activity).nextStartedActivityForResult
+            started.intent.component?.className shouldBe ProviderActivity::class.java.name
+            started.intent.getStringExtra(KEY_MODE) shouldBe "Select"
+            started.options shouldBe null
+        }
+    }
+
+    @Test
+    fun `a resting page has no enabled back callback`() {
+        withAddURLActivity { activity, _, _, _ ->
+            activity.onBackPressedDispatcher.hasEnabledCallbacks() shouldBe false
         }
     }
 

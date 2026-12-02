@@ -22,7 +22,6 @@ import androidx.test.core.app.ActivityScenario
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import de.lemke.commonutils.HiltTestRule
-import de.lemke.commonutils.shouldBeContainerTransformTo
 import de.lemke.oneurl.R
 import io.kotest.matchers.shouldBe
 import org.junit.Before
@@ -50,10 +49,10 @@ class HelpActivityTest {
         withHelpActivity { activity ->
             activity.findViewById<View>(R.id.providerInfoButton).performClick()
 
-            val startedIntent = shadowOf(activity).nextStartedActivity
-            startedIntent.component?.className shouldBe ProviderActivity::class.java.name
-            startedIntent.getStringExtra(ProviderActivity.KEY_MODE) shouldBe "Info"
-            startedIntent.shouldBeContainerTransformTo("ProviderTransformation")
+            val started = shadowOf(activity).nextStartedActivityForResult
+            started.intent.component?.className shouldBe ProviderActivity::class.java.name
+            started.intent.getStringExtra(ProviderActivity.KEY_MODE) shouldBe "Info"
+            started.options shouldBe null
         }
     }
 
@@ -68,6 +67,13 @@ class HelpActivityTest {
             val shadowActivity = shadowOf(activity)
             shadowActivity.nextStartedActivity.component?.className shouldBe ProviderActivity::class.java.name
             shadowActivity.nextStartedActivity shouldBe null
+        }
+    }
+
+    @Test
+    fun `a resting page has no enabled back callback`() {
+        withHelpActivity { activity ->
+            activity.onBackPressedDispatcher.hasEnabledCallbacks() shouldBe false
         }
     }
 

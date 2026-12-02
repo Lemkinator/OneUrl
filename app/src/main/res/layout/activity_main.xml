@@ -58,7 +58,6 @@
             android:layout_margin="24dp"
             android:contentDescription="@string/add_url"
             android:src="@drawable/ic_oui_add"
-            android:transitionName="fabTransition"
             app:backgroundTint="@color/oui_des_enabled_disabled_primary_color_selector"
             android:tint="@color/oui_primary_icon_color"
             app:fabSize="normal" />
