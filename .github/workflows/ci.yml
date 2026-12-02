@@ -184,6 +184,7 @@ jobs:
           set -o pipefail
           chmod +x ./gradlew
           ./gradlew pixel9Api35DebugAndroidTest \
+            -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect \
             -Pandroid.experimental.testOptions.managedDevices.emulator.showKernelLogging=true \
             --info \
             --stacktrace \
