@@ -24,6 +24,13 @@ pluginManagement {
             }
         }
         mavenCentral()
+        exclusiveContent {
+            forRepository { gradlePluginPortal() }
+            filter {
+                includeGroupAndSubgroups("org.gradle.toolchains")
+                includeGroup("com.mikepenz.aboutlibraries.plugin")
+            }
+        }
         gradlePluginPortal()
     }
 }
