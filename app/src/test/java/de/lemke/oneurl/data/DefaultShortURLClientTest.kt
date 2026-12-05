@@ -25,6 +25,7 @@ import de.lemke.oneurl.domain.model.ShortURLProvider
 import de.lemke.oneurl.domain.model.Tly
 import de.lemke.oneurl.domain.model.TlyApiKey
 import de.lemke.oneurl.domain.model.URL
+import de.lemke.oneurl.domain.model.Unknown
 import io.kotest.matchers.shouldBe
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
@@ -194,6 +195,14 @@ class DefaultShortURLClientTest {
                 .headers
                 .keys
                 .contains("authorization") shouldBe false
+        }
+
+    @Test
+    fun `create for an unavailable provider fails with its error and queues nothing`() =
+        runTest {
+            client.create(Unknown(), "https://example.com", "") shouldBe GenerateURLResult.Failure(GenerateURLError.Unknown())
+
+            queue.added.size shouldBe 0
         }
 
     @Test

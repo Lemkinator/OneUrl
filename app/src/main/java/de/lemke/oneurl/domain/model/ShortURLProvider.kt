@@ -19,9 +19,7 @@ package de.lemke.oneurl.domain.model
 import android.annotation.SuppressLint
 import android.content.Context
 import android.util.Log
-import com.android.volley.NetworkResponse
 import com.android.volley.Request
-import com.android.volley.Response
 import de.lemke.oneurl.data.VolleyQueue
 import java.util.Locale
 import de.lemke.commonutils.R as commonutilsR
@@ -127,16 +125,10 @@ abstract class UnavailableProvider : ShortURLProvider {
         alias: String,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
-    ): Request<*> {
+    ): Request<*>? {
         Log.e("UnavailableProvider", "Tried to generate short URL with unavailable provider $name")
         errorCallback(GenerateURLError.Unknown())
-        return object : Request<Any>(Method.GET, "", Response.ErrorListener { }) {
-            override fun deliverResponse(response: Any?) {
-                // no-op
-            }
-
-            override fun parseNetworkResponse(response: NetworkResponse?) = null
-        }
+        return null
     }
 }
 
@@ -184,13 +176,14 @@ interface ShortURLProvider {
 
     fun sanitizeLongURL(url: String): String = url.trim()
 
+    /** The request to send, or null when the provider already reported its error through [errorCallback] and has nothing to send. */
     fun getCreateRequest(
         queue: VolleyQueue,
         longURL: String,
         alias: String,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
-    ): Request<*>
+    ): Request<*>?
 
     fun getInfoContents(context: Context): List<ProviderInfo> = emptyList()
 

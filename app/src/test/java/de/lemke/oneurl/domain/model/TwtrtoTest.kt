@@ -19,6 +19,7 @@ package de.lemke.oneurl.domain.model
 import android.app.Application
 import de.lemke.oneurl.data.FakeVolleyQueue
 import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import org.junit.Assert.fail
 import org.junit.Test
@@ -54,10 +55,11 @@ class TwtrtoTest {
 
     @Test
     fun `cannot create a new link`() {
-        var error: GenerateURLError? = null
+        val errors = mutableListOf<GenerateURLError>()
 
-        Twtrto.getCreateRequest(FakeVolleyQueue(), "https://example.com", "", { fail("unexpected success") }, { error = it })
+        val request = Twtrto.getCreateRequest(FakeVolleyQueue(), "https://example.com", "", { fail("unexpected success") }, errors::add)
 
-        error shouldBe GenerateURLError.Unknown()
+        errors shouldBe listOf(GenerateURLError.Unknown())
+        request.shouldBeNull()
     }
 }
