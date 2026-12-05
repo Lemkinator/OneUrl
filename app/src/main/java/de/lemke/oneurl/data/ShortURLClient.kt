@@ -66,8 +66,10 @@ class DefaultShortURLClient @Inject constructor(
                     is Tly -> provider.getTlyCreateRequest(tlyKey, longURL, onSuccess, onError)
                     else -> provider.getCreateRequest(queue, longURL, alias, onSuccess, onError)
                 }
-            queue.add(request)
-            continuation.invokeOnCancellation { request.cancel() }
+            request?.let { queued ->
+                queue.add(queued)
+                continuation.invokeOnCancellation { queued.cancel() }
+            }
         }
     }
 
