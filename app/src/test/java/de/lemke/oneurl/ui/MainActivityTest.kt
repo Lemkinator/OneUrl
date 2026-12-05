@@ -40,7 +40,7 @@ import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.data.SettingsRepository
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.commonutils.returnFromLaunchedScreen
-import de.lemke.commonutils.shouldBeContainerTransformTo
+import de.lemke.commonutils.shouldBePlainStartTo
 import de.lemke.commonutils.shouldBePopOverTo
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutActivity
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutMeActivity
@@ -420,10 +420,10 @@ class MainActivityTest {
             }
             idleMainLooper()
             scenario.onActivity { activity ->
-                val startedIntent = shadowOf(activity).nextStartedActivity
-                startedIntent.component?.className shouldBe ProviderActivity::class.java.name
-                startedIntent.getStringExtra(ProviderActivity.KEY_MODE) shouldBe "Info"
-                startedIntent.shouldBeContainerTransformTo("ProviderTransformation")
+                val started = shadowOf(activity).nextStartedActivityForResult
+                started.intent.component?.className shouldBe ProviderActivity::class.java.name
+                started.intent.getStringExtra(ProviderActivity.KEY_MODE) shouldBe "Info"
+                started.options shouldBe null
             }
         }
     }
@@ -467,11 +467,7 @@ class MainActivityTest {
 
     private fun IntentForResult.shouldBePopOver(cls: Class<*>) = intent.shouldBePopOverTo(cls, options)
 
-    private fun IntentForResult.shouldBeContainerTransform(cls: Class<*>) {
-        intent.shouldBeContainerTransformTo(cls, options)
-        val singleTopFlag = intent.flags and Intent.FLAG_ACTIVITY_SINGLE_TOP
-        singleTopFlag shouldBe 0
-    }
+    private fun IntentForResult.shouldBePlainStart(cls: Class<*>) = intent.shouldBePlainStartTo(cls, options)
 
     @Test
     @Config(qualifiers = "sw600dp")
@@ -499,80 +495,74 @@ class MainActivityTest {
 
     @Test
     @Config(qualifiers = "sw599dp")
-    fun `help_dest on a One UI phone keeps the container transform`() {
-        navigateFromDrawer(R.id.help_dest, isOneUi = true).single().shouldBeContainerTransform(HelpActivity::class.java)
+    fun `help_dest on a One UI phone opens plainly`() {
+        navigateFromDrawer(R.id.help_dest, isOneUi = true).single().shouldBePlainStart(HelpActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw599dp")
-    fun `about_app_dest on a One UI phone keeps the container transform`() {
+    fun `about_app_dest on a One UI phone opens plainly`() {
         navigateFromDrawer(R.id.about_app_dest, isOneUi = true)
             .single()
-            .shouldBeContainerTransform(CommonUtilsAboutActivity::class.java)
+            .shouldBePlainStart(CommonUtilsAboutActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw599dp")
-    fun `about_me_dest on a One UI phone keeps the container transform`() {
+    fun `about_me_dest on a One UI phone opens plainly`() {
         navigateFromDrawer(R.id.about_me_dest, isOneUi = true)
             .single()
-            .shouldBeContainerTransform(CommonUtilsAboutMeActivity::class.java)
+            .shouldBePlainStart(CommonUtilsAboutMeActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw599dp")
-    fun `settings_dest on a One UI phone keeps the container transform`() {
+    fun `settings_dest on a One UI phone opens plainly`() {
         navigateFromDrawer(R.id.settings_dest, isOneUi = true)
             .single()
-            .shouldBeContainerTransform(CommonUtilsSettingsActivity::class.java)
+            .shouldBePlainStart(CommonUtilsSettingsActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw600dp")
-    fun `help_dest on a non-One UI tablet keeps the container transform`() {
-        navigateFromDrawer(R.id.help_dest, isOneUi = false).single().shouldBeContainerTransform(HelpActivity::class.java)
+    fun `help_dest on a non-One UI tablet opens plainly`() {
+        navigateFromDrawer(R.id.help_dest, isOneUi = false).single().shouldBePlainStart(HelpActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw600dp")
-    fun `about_app_dest on a non-One UI tablet keeps the container transform`() {
+    fun `about_app_dest on a non-One UI tablet opens plainly`() {
         navigateFromDrawer(R.id.about_app_dest, isOneUi = false)
             .single()
-            .shouldBeContainerTransform(CommonUtilsAboutActivity::class.java)
+            .shouldBePlainStart(CommonUtilsAboutActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw600dp")
-    fun `about_me_dest on a non-One UI tablet keeps the container transform`() {
+    fun `about_me_dest on a non-One UI tablet opens plainly`() {
         navigateFromDrawer(R.id.about_me_dest, isOneUi = false)
             .single()
-            .shouldBeContainerTransform(CommonUtilsAboutMeActivity::class.java)
+            .shouldBePlainStart(CommonUtilsAboutMeActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw600dp")
-    fun `settings_dest on a non-One UI tablet keeps the container transform`() {
+    fun `settings_dest on a non-One UI tablet opens plainly`() {
         navigateFromDrawer(R.id.settings_dest, isOneUi = false)
             .single()
-            .shouldBeContainerTransform(CommonUtilsSettingsActivity::class.java)
+            .shouldBePlainStart(CommonUtilsSettingsActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw600dp")
     fun `qr_code_dest on a One UI tablet is not a pop-over`() {
-        navigateFromDrawer(R.id.qr_code_dest, isOneUi = true).single().shouldBeContainerTransform(GenerateQRCodeActivity::class.java)
+        navigateFromDrawer(R.id.qr_code_dest, isOneUi = true).single().shouldBePlainStart(GenerateQRCodeActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw600dp")
     fun `provider_dest on a One UI tablet is not a pop-over`() {
-        navigateFromDrawer(R.id.provider_dest, isOneUi = true)
-            .single()
-            .run {
-                intent.shouldBeContainerTransformTo(ProviderActivity::class.java, options, transitionName = "ProviderTransformation")
-                val singleTopFlag = intent.flags and Intent.FLAG_ACTIVITY_SINGLE_TOP
-                singleTopFlag shouldBe 0
-            }
+        navigateFromDrawer(R.id.provider_dest, isOneUi = true).single().shouldBePlainStart(ProviderActivity::class.java)
     }
 
     @Test

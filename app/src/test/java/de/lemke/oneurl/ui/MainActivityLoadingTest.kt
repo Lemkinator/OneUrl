@@ -66,7 +66,7 @@ class MainActivityLoadingTest {
         settings.bypassOobe()
     }
 
-    // common-utils' configureCommonUtilsSplashScreen keeps the real splash screen on-screen via a
+    // The keep condition in MainActivity.onCreate keeps the real splash screen on-screen via a
     // pre-draw block for as long as !isUIReady; ActivityScenario.launch's visible() transition
     // idles the main looper until that resolves, which never happens with an ever-empty flow -
     // build the activity without a visible() window (no real traversal/splash loop) instead.

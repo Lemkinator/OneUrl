@@ -37,9 +37,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// URLActivity calls setWindowTransparent(true), so a plain CREATED-state check (no Espresso
-// root-view assertion) is used to avoid RootViewPicker window-focus timeouts.
-//
 // The seeded URL uses Dagd directly (rather than ShortURLProviderCompanion.default) since Dagd
 // does not override ShortURLProvider.getURLClickCount() — the interface default synchronously
 // calls callback(null) with no network I/O, avoiding a real network call from this test.
@@ -77,7 +74,7 @@ class URLActivityTest {
                 Intent(ApplicationProvider.getApplicationContext(), URLActivity::class.java)
                     .putExtra(KEY_SHORT_URL, seededUrl.shortURL),
             ).use { scenario ->
-                scenario.state.isAtLeast(Lifecycle.State.CREATED) shouldBe true
+                scenario.state shouldBe Lifecycle.State.RESUMED
             }
     }
 }

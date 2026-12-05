@@ -16,8 +16,6 @@
 
 package de.lemke.oneurl.ui
 
-import android.R.anim.fade_in
-import android.R.anim.fade_out
 import android.content.Intent
 import android.content.Intent.ACTION_PROCESS_TEXT
 import android.content.Intent.ACTION_SEARCH
@@ -30,7 +28,6 @@ import android.os.Bundle
 import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
-import android.view.View
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.viewModels
 import androidx.annotation.VisibleForTesting
@@ -49,23 +46,20 @@ import de.lemke.commonutils.ui.activity.CommonUtilsAboutActivity
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutMeActivity
 import de.lemke.commonutils.ui.activity.CommonUtilsSettingsActivity
 import de.lemke.commonutils.ui.utils.collectState
-import de.lemke.commonutils.ui.utils.configureCommonUtilsSplashScreen
 import de.lemke.commonutils.ui.utils.onSingleLaunchClick
 import de.lemke.commonutils.ui.utils.onSingleLaunchItemSelected
 import de.lemke.commonutils.ui.utils.onboardIfNeeded
-import de.lemke.commonutils.ui.utils.popOverOrTransformToActivity
-import de.lemke.commonutils.ui.utils.prepareActivityTransformationFrom
+import de.lemke.commonutils.ui.utils.popOverOrStartActivity
 import de.lemke.commonutils.ui.utils.restoreSearchAndActionMode
 import de.lemke.commonutils.ui.utils.saveSearchAndActionMode
 import de.lemke.commonutils.ui.utils.setupHeaderAndNavRail
+import de.lemke.commonutils.ui.utils.singleLaunchActivity
 import de.lemke.commonutils.ui.utils.toast
-import de.lemke.commonutils.ui.utils.transformToActivity
 import de.lemke.oneurl.BuildConfig
 import de.lemke.oneurl.R
 import de.lemke.oneurl.databinding.ActivityMainBinding
 import de.lemke.oneurl.domain.GetQRCodeThumbnailUseCase
 import de.lemke.oneurl.openLeakCanary
-import de.lemke.oneurl.ui.ProviderActivity.Companion.transformToProviderActivity
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
 import de.lemke.oneurl.ui.URLActivity.Companion.KEY_HIGHLIGHT_TEXT
 import dev.oneuiproject.oneui.delegates.AppBarAwareYTranslator
@@ -119,11 +113,9 @@ class MainActivity :
             settings,
             allowSkip = BuildConfig.FIRST_RUN_SKIPPABLE,
         ) ?: return
-        prepareActivityTransformationFrom()
-        if (SDK_INT >= VERSION_CODES.UPSIDE_DOWN_CAKE) overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, fade_in, fade_out)
+        splashScreen.setKeepOnScreenCondition { !viewModel.state.value.isUIReady }
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        configureCommonUtilsSplashScreen(splashScreen, binding.root) { !viewModel.state.value.isUIReady }
         openMain(savedInstanceState)
     }
 
@@ -182,7 +174,7 @@ class MainActivity :
         initRecycler()
         savedInstanceState?.restoreSearchAndActionMode(onSearchMode = { startSearch() }, onActionMode = { launchActionMode(it) })
         binding.addFab.hideOnScroll(binding.urlList)
-        binding.addFab.onSingleLaunchClick { it.transformToActivity(AddURLActivity::class.java, "AddURLTransition") }
+        binding.addFab.onSingleLaunchClick { singleLaunchActivity(Intent(this, AddURLActivity::class.java)) }
         collectState()
         checkIntent()
     }
@@ -209,15 +201,12 @@ class MainActivity :
         val extraText = intent.getStringExtra(EXTRA_TEXT)
         if (intent.action == ACTION_SEND && "text/plain" == intent.type && !extraText.isNullOrBlank()) {
             Log.d("MainActivity", "extraText: $extraText")
-            binding.addFab.transformToActivity(Intent(this, AddURLActivity::class.java).putExtra("url", extraText), "AddURLTransition")
+            singleLaunchActivity(Intent(this, AddURLActivity::class.java).putExtra("url", extraText))
         }
         val textFromSelectMenu = intent.getCharSequenceExtra(EXTRA_PROCESS_TEXT)
         if (intent.action == ACTION_PROCESS_TEXT && !textFromSelectMenu.isNullOrBlank()) {
             Log.d("MainActivity", "textFromSelectMenu: $textFromSelectMenu")
-            binding.addFab.transformToActivity(
-                Intent(this, AddURLActivity::class.java).putExtra("url", textFromSelectMenu.toString()),
-                "AddURLTransition",
-            )
+            singleLaunchActivity(Intent(this, AddURLActivity::class.java).putExtra("url", textFromSelectMenu.toString()))
         }
     }
 
@@ -257,13 +246,13 @@ class MainActivity :
     @VisibleForTesting(otherwise = PRIVATE)
     internal fun onNavigationItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
-            R.id.qr_code_dest -> findViewById<View>(R.id.qr_code_dest).transformToActivity(GenerateQRCodeActivity::class.java)
-            R.id.provider_dest -> findViewById<View>(R.id.provider_dest).transformToProviderActivity(ProviderScreenMode.Info)
-            R.id.help_dest -> popOverOrTransformToActivity<HelpActivity>(R.id.help_dest)
-            R.id.about_app_dest -> popOverOrTransformToActivity<CommonUtilsAboutActivity>(R.id.about_app_dest)
-            R.id.about_me_dest -> popOverOrTransformToActivity<CommonUtilsAboutMeActivity>(R.id.about_me_dest)
+            R.id.qr_code_dest -> singleLaunchActivity(Intent(this, GenerateQRCodeActivity::class.java))
+            R.id.provider_dest -> singleLaunchActivity(ProviderActivity.intent(this, ProviderScreenMode.Info))
+            R.id.help_dest -> popOverOrStartActivity<HelpActivity>()
+            R.id.about_app_dest -> popOverOrStartActivity<CommonUtilsAboutActivity>()
+            R.id.about_me_dest -> popOverOrStartActivity<CommonUtilsAboutMeActivity>()
             R.id.leaks_dest -> openLeakCanary()
-            R.id.settings_dest -> popOverOrTransformToActivity<CommonUtilsSettingsActivity>(R.id.settings_dest)
+            R.id.settings_dest -> popOverOrStartActivity<CommonUtilsSettingsActivity>()
             else -> return false
         }
         return true
@@ -295,12 +284,12 @@ class MainActivity :
     }
 
     private fun URLAdapter.setupOnClickListeners() {
-        onClickItem = { position, url, viewHolder ->
+        onClickItem = { position, url, _ ->
             if (isActionMode) {
                 toggleItem(url.id, position)
             } else {
                 hideSoftInput()
-                viewHolder.itemView.transformToActivity(
+                singleLaunchActivity(
                     Intent(this@MainActivity, URLActivity::class.java)
                         .putExtra(KEY_HIGHLIGHT_TEXT, viewModel.search.value)
                         .putExtra(KEY_SHORT_URL, url.shortURL),

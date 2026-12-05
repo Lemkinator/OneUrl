@@ -39,11 +39,9 @@ import de.lemke.commonutils.ui.utils.copyToClipboard
 import de.lemke.commonutils.ui.utils.launchBitmapExport
 import de.lemke.commonutils.ui.utils.onSingleLaunchClick
 import de.lemke.commonutils.ui.utils.openURL
-import de.lemke.commonutils.ui.utils.prepareActivityTransformationTo
 import de.lemke.commonutils.ui.utils.registerForSingleLaunchResult
-import de.lemke.commonutils.ui.utils.setCustomBackAnimation
-import de.lemke.commonutils.ui.utils.setWindowTransparent
 import de.lemke.commonutils.ui.utils.shareText
+import de.lemke.commonutils.ui.utils.showInAppReviewOnBack
 import de.lemke.commonutils.ui.utils.showOnce
 import de.lemke.commonutils.ui.utils.singleLaunch
 import de.lemke.commonutils.ui.utils.singleLaunchMenuItem
@@ -79,11 +77,10 @@ class URLActivity : AppCompatActivity() {
         registerForSingleLaunchResult(StartActivityForResult()) { qrViewModel.onDocumentPicked(it.toDocumentPick()) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        prepareActivityTransformationTo()
         super.onCreate(savedInstanceState)
         binding = ActivityUrlBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        setWindowTransparent(true)
+        showInAppReviewOnBack(inAppReview)
         searchHighlighter = SearchHighlighter(this)
         initQrControls()
         collectState()
@@ -179,7 +176,6 @@ class URLActivity : AppCompatActivity() {
             .findItem(R.id.url_bnv_analytics)
             ?.isVisible = url.shortURLProvider.getAnalyticsURL(url.alias) != null
         binding.urlBnv.setOnItemSelectedListener { item -> handleBnvItemSelected(item, url) }
-        setCustomBackAnimation(binding.root, inAppReview = inAppReview)
     }
 
     private fun initQrControls() {

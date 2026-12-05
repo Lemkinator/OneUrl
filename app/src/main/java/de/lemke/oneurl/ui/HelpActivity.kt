@@ -20,25 +20,21 @@ import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import dagger.hilt.android.AndroidEntryPoint
 import de.lemke.commonutils.ui.utils.onSingleLaunchClick
-import de.lemke.commonutils.ui.utils.prepareActivityTransformationBetween
 import de.lemke.commonutils.ui.utils.sendEmailHelp
-import de.lemke.commonutils.ui.utils.setCustomBackAnimation
+import de.lemke.commonutils.ui.utils.singleLaunchActivity
 import de.lemke.oneurl.BuildConfig
 import de.lemke.oneurl.R
 import de.lemke.oneurl.databinding.ActivityHelpBinding
-import de.lemke.oneurl.ui.ProviderActivity.Companion.transformToProviderActivity
 
 @AndroidEntryPoint
 class HelpActivity : AppCompatActivity() {
     private lateinit var binding: ActivityHelpBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        prepareActivityTransformationBetween()
         super.onCreate(savedInstanceState)
         binding = ActivityHelpBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        setCustomBackAnimation(binding.root)
-        binding.providerInfoButton.onSingleLaunchClick { it.transformToProviderActivity(ProviderScreenMode.Info) }
+        binding.providerInfoButton.onSingleLaunchClick { singleLaunchActivity(ProviderActivity.intent(this, ProviderScreenMode.Info)) }
         binding.contactMeButton.onSingleLaunchClick { sendEmailHelp(getString(R.string.commonutils_email), BuildConfig.APP_NAME) }
     }
 }
