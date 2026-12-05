@@ -74,7 +74,7 @@ class URLActivityTest {
                 Intent(ApplicationProvider.getApplicationContext(), URLActivity::class.java)
                     .putExtra(KEY_SHORT_URL, seededUrl.shortURL),
             ).use { scenario ->
-                scenario.state.isAtLeast(Lifecycle.State.CREATED) shouldBe true
+                scenario.state shouldBe Lifecycle.State.RESUMED
             }
     }
 }

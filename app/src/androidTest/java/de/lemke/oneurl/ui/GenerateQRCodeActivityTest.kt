@@ -48,7 +48,7 @@ class GenerateQRCodeActivityTest {
             .launch<GenerateQRCodeActivity>(
                 Intent(ApplicationProvider.getApplicationContext(), GenerateQRCodeActivity::class.java),
             ).use { scenario ->
-                scenario.state.isAtLeast(Lifecycle.State.CREATED) shouldBe true
+                scenario.state shouldBe Lifecycle.State.RESUMED
             }
     }
 }
