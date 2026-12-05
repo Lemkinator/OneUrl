@@ -22,6 +22,7 @@ import androidx.test.core.app.ActivityScenario
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import de.lemke.commonutils.HiltTestRule
+import de.lemke.commonutils.idleMainLooper
 import de.lemke.oneurl.R
 import io.kotest.matchers.shouldBe
 import org.junit.Before
@@ -73,6 +74,7 @@ class HelpActivityTest {
     @Test
     fun `a resting page has no enabled back callback`() {
         withHelpActivity { activity ->
+            idleMainLooper()
             activity.onBackPressedDispatcher.hasEnabledCallbacks() shouldBe false
         }
     }

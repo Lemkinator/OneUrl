@@ -245,6 +245,7 @@ class AddURLActivityTest {
     @Test
     fun `a resting page has no enabled back callback`() {
         withAddURLActivity { activity, _, _, _ ->
+            idleMainLooper()
             activity.onBackPressedDispatcher.hasEnabledCallbacks() shouldBe false
         }
     }
@@ -334,8 +335,10 @@ class AddURLActivityTest {
             // Handler message rather than calling it inline from performClick().
             idleMainLooper()
 
-            val startedIntent = shadowOf(activity).nextStartedActivity
-            startedIntent.getStringExtra(KEY_SHORT_URL) shouldBe existing.shortURL
+            val started = shadowOf(activity).nextStartedActivityForResult
+            started.intent.component?.className shouldBe URLActivity::class.java.name
+            started.intent.getStringExtra(KEY_SHORT_URL) shouldBe "https://vgd.io/existing"
+            started.options shouldBe null
         }
     }
 
