@@ -30,8 +30,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// GenerateQRCodeActivity calls setWindowTransparent(true), so a plain CREATED-state check
-// (no Espresso root-view assertion) is used to avoid RootViewPicker window-focus timeouts.
 @HiltAndroidTest
 @LargeTest
 @RunWith(AndroidJUnit4::class)

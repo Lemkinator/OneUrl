@@ -132,9 +132,12 @@ class URLActivityTest {
     @Test
     fun `back press shows the in-app review or finishes`() {
         withUrlActivity { activity ->
+            activity.onBackPressedDispatcher.hasEnabledCallbacks() shouldBe true
+
             activity.onBackPressedDispatcher.onBackPressed()
 
             inAppReview.calls shouldBe listOf(FakeInAppReview.Call.ShowOrFinish(activity))
+            activity.onBackPressedDispatcher.hasEnabledCallbacks() shouldBe false
         }
     }
 

@@ -34,9 +34,8 @@ import de.lemke.commonutils.ui.utils.collectState
 import de.lemke.commonutils.ui.utils.launchBitmapExport
 import de.lemke.commonutils.ui.utils.onSingleLaunchClick
 import de.lemke.commonutils.ui.utils.registerForSingleLaunchResult
-import de.lemke.commonutils.ui.utils.setCustomBackAnimation
-import de.lemke.commonutils.ui.utils.setWindowTransparent
 import de.lemke.commonutils.ui.utils.showColorPickerOnce
+import de.lemke.commonutils.ui.utils.showInAppReviewOnBack
 import de.lemke.commonutils.ui.utils.singleLaunchMenuItem
 import de.lemke.commonutils.ui.utils.toDocumentPick
 import de.lemke.oneurl.R
@@ -65,7 +64,7 @@ class GenerateQRCodeActivity : AppCompatActivity(), ViewYTranslator by AppBarAwa
         super.onCreate(savedInstanceState)
         binding = ActivityGenerateQrCodeBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        setWindowTransparent(true)
+        showInAppReviewOnBack(inAppReview)
         binding.qrCode.onSingleLaunchClick { viewModel.onCopy() }
         collectState()
         collectState(viewModel.export) { renderExportControls(it) }
@@ -124,7 +123,6 @@ class GenerateQRCodeActivity : AppCompatActivity(), ViewYTranslator by AppBarAwa
         initSizeControls(initialState)
         initToggles(initialState)
         initColorButtons()
-        setCustomBackAnimation(binding.root, inAppReview = inAppReview)
         binding.qrCode.translateYWithAppBar(binding.toolbarLayout.appBarLayout, this)
     }
 
