@@ -67,3 +67,14 @@ jobs:
         with:
           name: baseline-profile
           path: app/build/outputs/apk/release/baselineProfiles/
+      - name: Upload generator test output on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: baseline-profile-test-output
+          if-no-files-found: ignore
+          path: |
+            ~/.android/avd/gradle-managed/**/*.txt
+            benchmarks/build/reports/androidTests/managedDevice/
+            benchmarks/build/outputs/androidTest-results/managedDevice/
+            benchmarks/build/outputs/managed_device_android_test_additional_output/
