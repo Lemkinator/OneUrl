@@ -35,6 +35,8 @@ data class URL(
     val alias: String
         get() = shortURL.trimEnd('/').substringAfterLast('/').substringBeforeLast('/') // does not work for Owovc(e.g. sketchy)
 
+    val target: TargetURL? get() = TargetURL.from(longURL)
+
     val addedFormatMedium: String get() = added.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM))
 
     fun contains(query: String): Boolean = contains(StringTokenizer(query))
