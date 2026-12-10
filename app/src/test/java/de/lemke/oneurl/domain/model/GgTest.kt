@@ -173,9 +173,9 @@ class GgTest {
     }
 
     @Test
-    fun `sanitizeLongURL adds https when the scheme is missing`() {
-        Gg.sanitizeLongURL("example.com") shouldBe "https://example.com"
-        Gg.sanitizeLongURL("https://example.com") shouldBe "https://example.com"
+    fun `normalizeLongURL adds https when the scheme is missing`() {
+        Gg.normalizeLongURL("example.com") shouldBe "https://example.com"
+        Gg.normalizeLongURL("https://example.com") shouldBe "https://example.com"
     }
 
     @Test

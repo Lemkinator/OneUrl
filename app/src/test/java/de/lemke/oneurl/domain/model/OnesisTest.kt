@@ -157,9 +157,9 @@ class OnesisTest {
     }
 
     @Test
-    fun `sanitizeLongURL adds https when the scheme is missing`() {
-        Onesis.sanitizeLongURL("example.com") shouldBe "https://example.com"
-        Onesis.sanitizeLongURL("https://example.com") shouldBe "https://example.com"
+    fun `normalizeLongURL adds https when the scheme is missing`() {
+        Onesis.normalizeLongURL("example.com") shouldBe "https://example.com"
+        Onesis.normalizeLongURL("https://example.com") shouldBe "https://example.com"
     }
 
     @Test

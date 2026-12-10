@@ -70,11 +70,11 @@ class GenerateURLUseCaseTest : ShouldSpec(
             shortURLClient.created shouldBe emptyList()
         }
 
-        should("check and shorten the url with an https scheme and report each step") {
+        should("check and shorten the url as given and report each step") {
             shortURLClient.results[Dagd] = GenerateURLResult.Success("https://da.gd/xyz")
             val progress = mutableListOf<Int>()
 
-            val result = generateURL(Dagd, "example.com", "alias", progress::add)
+            val result = generateURL(Dagd, "https://example.com", "alias", progress::add)
 
             result shouldBe GenerateURLResult.Success("https://da.gd/xyz")
             progress shouldBe listOf(R.string.checking_internet, R.string.checking_url, R.string.generating_url)

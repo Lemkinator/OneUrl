@@ -22,7 +22,6 @@ import android.util.Log
 import com.android.volley.NoConnectionError
 import com.android.volley.Request
 import com.android.volley.toolbox.JsonObjectRequest
-import de.lemke.commonutils.ui.utils.withHttps
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
 import org.json.JSONException
@@ -77,8 +76,6 @@ sealed class Owovc : ShortURLProvider {
     final override val group = "owo.vc (zws, sketchy, gay)"
     final override val baseURL = "https://owo.vc"
     final override val apiURL = "$baseURL/api/v2/link"
-
-    override fun sanitizeLongURL(url: String) = url.withHttps()
 
     override fun getURLClickCount(
         queue: VolleyQueue,

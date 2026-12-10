@@ -20,6 +20,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.util.Log
 import com.android.volley.Request
+import de.lemke.commonutils.ui.utils.withHttps
 import de.lemke.oneurl.data.VolleyQueue
 import java.util.Locale
 import de.lemke.commonutils.R as commonutilsR
@@ -174,7 +175,11 @@ interface ShortURLProvider {
         callback: (clicks: Int?) -> Unit,
     ) = callback(null)
 
-    fun sanitizeLongURL(url: String): String = url.trim()
+    /** Provider-specific rewriting of a trimmed URL that already has a scheme. Callers use [normalizeLongURL]. */
+    fun sanitizeLongURL(url: String): String = url
+
+    /** The one form of a long URL that is looked up, checked, sent and stored. */
+    fun normalizeLongURL(raw: String): String = sanitizeLongURL(raw.trim().withHttps())
 
     /** The request to send, or null when the provider already reported its error through [errorCallback] and has nothing to send. */
     fun getCreateRequest(

@@ -210,9 +210,9 @@ class TinubeTest {
     }
 
     @Test
-    fun `sanitizeLongURL adds https and encodes ampersands`() {
-        Tinube.sanitizeLongURL("example.com") shouldBe "https://example.com"
-        Tinube.sanitizeLongURL("https://example.com?a=1&b=2") shouldBe "https://example.com?a=1%26b=2"
+    fun `normalizeLongURL adds https and encodes ampersands`() {
+        Tinube.normalizeLongURL("example.com") shouldBe "https://example.com"
+        Tinube.normalizeLongURL("https://example.com?a=1&b=2") shouldBe "https://example.com?a=1%26b=2"
     }
 
     @Test

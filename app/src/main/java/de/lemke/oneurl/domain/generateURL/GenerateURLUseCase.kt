@@ -17,7 +17,6 @@
 package de.lemke.oneurl.domain.generateURL
 
 import de.lemke.commonutils.di.DefaultDispatcher
-import de.lemke.commonutils.ui.utils.withHttps
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.NetworkMonitor
 import de.lemke.oneurl.data.ShortURLClient
@@ -50,14 +49,13 @@ class GenerateURLUseCase @Inject constructor(
             return GenerateURLResult.Failure(GenerateURLError.NoInternet)
         }
         onProgress(R.string.checking_url)
-        val normalizedURL = longURL.withHttps()
-        val safetyResult = checkURLSafety(normalizedURL)
+        val safetyResult = checkURLSafety(longURL)
         if (safetyResult is UrlhausResult.Blacklisted) {
             return GenerateURLResult.Failure(
                 GenerateURLError.BlacklistedURL(safetyResult.message, safetyResult.urlhausLink, safetyResult.virustotalLink),
             )
         }
         onProgress(R.string.generating_url)
-        return shortURLClient.create(provider, normalizedURL, alias)
+        return shortURLClient.create(provider, longURL, alias)
     }
 }

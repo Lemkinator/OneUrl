@@ -21,7 +21,6 @@ import android.util.Log
 import com.android.volley.NoConnectionError
 import com.android.volley.VolleyError
 import com.android.volley.toolbox.StringRequest
-import de.lemke.commonutils.ui.utils.withHttps
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
 
@@ -70,8 +69,6 @@ object Onesis : ShortURLProvider {
                 ),
             ),
         )
-
-    override fun sanitizeLongURL(url: String) = url.withHttps()
 
     override fun getCreateRequest(
         queue: VolleyQueue,

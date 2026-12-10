@@ -40,6 +40,7 @@ import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
 import de.lemke.oneurl.domain.model.Spoome
 import de.lemke.oneurl.domain.model.Tinube
 import de.lemke.oneurl.domain.model.UrlhausResult
+import de.lemke.oneurl.domain.model.VgdIsgd
 import de.lemke.oneurl.domain.model.Zwsim
 import de.lemke.oneurl.domain.testUrl
 import io.kotest.core.spec.style.ShouldSpec
@@ -215,7 +216,24 @@ class AddURLViewModelTest : ShouldSpec(
             }
         }
 
-        should("submit trims the long URL for a provider without a sanitizer of its own") {
+        should("submit adds https for a provider whose sanitizer only encodes ampersands") {
+            val isgd = VgdIsgd.Isgd
+            userSettings.selectedShortURLProvider = isgd
+            shortURLClient.results[isgd] = GenerateURLResult.Success("https://is.gd/abc")
+            pageTitleFetcher.titles["https://example.com/a?b=1%26c=2"] = "encoded"
+            val viewModel = newViewModel()
+
+            viewModel.submit(" example.com/a?b=1&c=2 ", "", "")
+
+            viewModel.outcome.value shouldBe AddUrlOutcome.Saved
+            repository.urls.single().longURL shouldBe "https://example.com/a?b=1%26c=2"
+            repository.urls.single().title shouldBe "encoded"
+            pageTitleFetcher.requested shouldBe listOf("https://example.com/a?b=1%26c=2")
+            urlhausClient.checked shouldBe listOf("https://example.com/a?b=1%26c=2")
+            shortURLClient.created shouldBe listOf(Create(isgd, "https://example.com/a?b=1%26c=2", ""))
+        }
+
+        should("submit adds https for a provider without a sanitizer of its own") {
             listOf(" example.com", "example.com ").forEach { raw ->
                 repository = FakeURLRepository()
                 userSettings.selectedShortURLProvider = Kurzelinks.Kurzelinksde
@@ -225,8 +243,38 @@ class AddURLViewModelTest : ShouldSpec(
                 viewModel.submit(raw, "", "")
 
                 viewModel.outcome.value shouldBe AddUrlOutcome.Saved
-                repository.urls.single().longURL shouldBe "example.com"
+                repository.urls.single().longURL shouldBe "https://example.com"
             }
+        }
+
+        should("submit finds the stored entry again with and without the scheme") {
+            val isgd = VgdIsgd.Isgd
+            userSettings.selectedShortURLProvider = isgd
+            shortURLClient.results[isgd] = GenerateURLResult.Success("https://is.gd/abc")
+            val first = newViewModel()
+            first.submit("example.com/a?b=1&c=2", "", "")
+            first.outcome.value shouldBe AddUrlOutcome.Saved
+
+            listOf("example.com/a?b=1&c=2", "https://example.com/a?b=1&c=2").forEach { raw ->
+                val again = newViewModel()
+
+                again.submit(raw, "", "")
+
+                again.outcome.value shouldBe AddUrlOutcome.AlreadyShortened("https://is.gd/abc")
+            }
+            repository.urls.size shouldBe 1
+            shortURLClient.created.size shouldBe 1
+        }
+
+        should("submit keeps the long URL of a provider whose sanitizer already added https unchanged") {
+            userSettings.selectedShortURLProvider = Dagd
+            shortURLClient.results[Dagd] = GenerateURLResult.Success("https://da.gd/abc")
+            val viewModel = newViewModel()
+
+            viewModel.submit("http://example.com/a?b=1&c=2", "", "")
+
+            repository.urls.single().longURL shouldBe "http://example.com/a?b=1%26c=2"
+            shortURLClient.created shouldBe listOf(Create(Dagd, "http://example.com/a?b=1%26c=2", ""))
         }
 
         should("submit holds Failed and stores nothing without internet") {

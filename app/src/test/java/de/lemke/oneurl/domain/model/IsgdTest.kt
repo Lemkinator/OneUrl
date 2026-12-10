@@ -180,6 +180,11 @@ class IsgdTest {
     }
 
     @Test
+    fun `normalizeLongURL adds https and encodes ampersands`() {
+        VgdIsgd.Isgd.normalizeLongURL("example.com/a?b=1&c=2") shouldBe "https://example.com/a?b=1%26c=2"
+    }
+
+    @Test
     fun `getAnalyticsURL builds a stats url on the is_gd domain`() {
         VgdIsgd.Isgd.getAnalyticsURL("abc") shouldBe "https://is.gd/stats.php?url=abc"
     }

@@ -45,8 +45,8 @@ class ZwsimTest {
     private val longURL = "https://example.com"
 
     @Test
-    fun `sanitizeLongURL adds https when the scheme is missing`() {
-        Zwsim.sanitizeLongURL("example.com") shouldBe "https://example.com"
+    fun `normalizeLongURL adds https when the scheme is missing`() {
+        Zwsim.normalizeLongURL("example.com") shouldBe "https://example.com"
     }
 
     @Test

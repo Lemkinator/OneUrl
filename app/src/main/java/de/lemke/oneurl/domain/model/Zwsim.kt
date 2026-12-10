@@ -22,7 +22,6 @@ import com.android.volley.NoConnectionError
 import com.android.volley.ParseError
 import com.android.volley.Request
 import com.android.volley.toolbox.JsonObjectRequest
-import de.lemke.commonutils.ui.utils.withHttps
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
 import org.json.JSONObject
@@ -49,8 +48,6 @@ object Zwsim : ShortURLProvider {
     override val name = "zws.im"
     override val baseURL = "https://zws.im"
     override val apiURL = "https://api.zws.im"
-
-    override fun sanitizeLongURL(url: String) = url.withHttps()
 
     override fun getInfoContents(context: Context) =
         listOf(

@@ -23,7 +23,6 @@ import com.android.volley.Request
 import com.android.volley.VolleyError
 import com.android.volley.toolbox.JsonObjectRequest
 import de.lemke.commonutils.ui.utils.urlEncodeAmpersand
-import de.lemke.commonutils.ui.utils.withHttps
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
 import org.json.JSONException
@@ -44,7 +43,6 @@ response:
     "full": "https://example.com"
   }
 }
-
 
 fail:
 200 {
@@ -103,7 +101,7 @@ object Ulvis : ShortURLProvider {
             override fun isAliasValid(alias: String) = alias.matches(Regex("[a-zA-Z0-9]+"))
         }
 
-    override fun sanitizeLongURL(url: String) = url.withHttps().urlEncodeAmpersand()
+    override fun sanitizeLongURL(url: String) = url.urlEncodeAmpersand()
 
     override fun getInfoContents(context: Context): List<ProviderInfo> =
         listOf(

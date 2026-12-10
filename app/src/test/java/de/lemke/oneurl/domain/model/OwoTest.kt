@@ -157,9 +157,9 @@ class OwoTest {
     }
 
     @Test
-    fun `sanitizeLongURL adds https when the scheme is missing`() {
-        Owovc.Owo.sanitizeLongURL("example.com") shouldBe "https://example.com"
-        Owovc.Owo.sanitizeLongURL("https://example.com") shouldBe "https://example.com"
+    fun `normalizeLongURL adds https when the scheme is missing`() {
+        Owovc.Owo.normalizeLongURL("example.com") shouldBe "https://example.com"
+        Owovc.Owo.normalizeLongURL("https://example.com") shouldBe "https://example.com"
     }
 
     @Test

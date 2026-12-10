@@ -22,7 +22,6 @@ import com.android.volley.NoConnectionError
 import com.android.volley.Request
 import com.android.volley.toolbox.StringRequest
 import de.lemke.commonutils.ui.utils.urlEncodeAmpersand
-import de.lemke.commonutils.ui.utils.withHttps
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
 
@@ -79,7 +78,7 @@ object Dagd : ShortURLProvider {
 
     override fun getAnalyticsURL(alias: String) = "$baseURL/stats/$alias"
 
-    override fun sanitizeLongURL(url: String) = url.withHttps().urlEncodeAmpersand()
+    override fun sanitizeLongURL(url: String) = url.urlEncodeAmpersand()
 
     override fun getCreateRequest(
         queue: VolleyQueue,
@@ -97,7 +96,7 @@ object Dagd : ShortURLProvider {
             Method.GET,
             checkUrlApi,
             { response ->
-                val responseURL = sanitizeLongURL(response.trim())
+                val responseURL = normalizeLongURL(response)
                 if (responseURL != longURL) {
                     Log.e(
                         tag,

@@ -22,7 +22,6 @@ import com.android.volley.DefaultRetryPolicy
 import com.android.volley.NoConnectionError
 import com.android.volley.Request
 import com.android.volley.toolbox.StringRequest
-import de.lemke.commonutils.ui.utils.withHttps
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
 import org.json.JSONException
@@ -99,8 +98,6 @@ object Lstu : ShortURLProvider {
                 context.getString(R.string.analytics_text),
             ),
         )
-
-    override fun sanitizeLongURL(url: String) = url.withHttps()
 
     override fun getURLClickCount(
         queue: VolleyQueue,

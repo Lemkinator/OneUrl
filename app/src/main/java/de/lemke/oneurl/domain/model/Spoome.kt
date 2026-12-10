@@ -24,7 +24,6 @@ import com.android.volley.Request
 import com.android.volley.VolleyError
 import com.android.volley.toolbox.JsonObjectRequest
 import de.lemke.commonutils.ui.utils.urlEncode
-import de.lemke.commonutils.ui.utils.withHttps
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
 import java.time.Duration
@@ -72,8 +71,6 @@ sealed class Spoome : ShortURLProvider {
     protected open val generatedAliasType: String? = null
 
     override fun getAnalyticsURL(alias: String) = "$baseURL/stats/$alias"
-
-    override fun sanitizeLongURL(url: String) = url.withHttps()
 
     override fun getURLClickCount(
         queue: VolleyQueue,

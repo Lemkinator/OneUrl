@@ -46,9 +46,9 @@ class SpoomeDefaultTest {
     private val longURL = "https://example.com"
 
     @Test
-    fun `sanitizeLongURL adds https, keeping ampersands`() {
-        Spoome.Default.sanitizeLongURL("example.com") shouldBe "https://example.com"
-        Spoome.Default.sanitizeLongURL("https://example.com?a=1&b=2") shouldBe "https://example.com?a=1&b=2"
+    fun `normalizeLongURL adds https, keeping ampersands`() {
+        Spoome.Default.normalizeLongURL("example.com") shouldBe "https://example.com"
+        Spoome.Default.normalizeLongURL("https://example.com?a=1&b=2") shouldBe "https://example.com?a=1&b=2"
     }
 
     @Test
