@@ -39,6 +39,6 @@ class GetURLUseCase @Inject constructor(
         longURL: TargetURL,
     ): List<URL> =
         withContext(defaultDispatcher) {
-            urlRepository.getURL(shortURLProvider, longURL.value)
+            urlRepository.findByLongURL(shortURLProvider, longURL)
         }
 }

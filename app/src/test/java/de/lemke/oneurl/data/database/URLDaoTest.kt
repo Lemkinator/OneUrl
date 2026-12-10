@@ -19,6 +19,9 @@ package de.lemke.oneurl.data.database
 import android.app.Application
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import de.lemke.oneurl.domain.model.sameSpellings
+import de.lemke.oneurl.domain.model.targetURL
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -98,25 +101,56 @@ class URLDaoTest {
         }
 
     @Test
-    fun `getURL by provider and longURL returns only matching rows`() =
+    fun `getByProviderContaining returns only the rows of the provider that contain the tail`() =
         runTest {
-            val matching = url("https://short.url/a", longURL = "https://match.com", provider = "da.gd")
+            val matching = url("https://short.url/a", longURL = "example.com/a?b=1%26c=2", provider = "is.gd")
             dao.insertIfAbsent(matching)
-            dao.insertIfAbsent(url("https://short.url/b", longURL = "https://other.com", provider = "da.gd"))
-            dao.insertIfAbsent(url("https://short.url/c", longURL = "https://match.com", provider = "is.gd"))
+            dao.insertIfAbsent(url("https://short.url/b", longURL = "https://example.com/b", provider = "is.gd"))
+            dao.insertIfAbsent(url("https://short.url/c", longURL = "example.com/a?b=1&c=2", provider = "da.gd"))
 
-            dao.getURL("da.gd", "https://match.com") shouldBe listOf(matching)
+            dao.getByProviderContaining("is.gd", "/a?b=1&c=2") shouldBe listOf(matching)
         }
 
     @Test
-    fun `getURL by provider and longURL returns the newest row first`() =
+    fun `getByProviderContaining returns every row of the provider for an empty tail`() =
         runTest {
-            dao.insertIfAbsent(url("https://short.url/first", longURL = "https://match.com"))
-            dao.insertIfAbsent(url("https://short.url/second", longURL = "https://match.com"))
-            dao.insertIfAbsent(url("https://short.url/third", longURL = "https://match.com"))
+            dao.insertIfAbsent(url("https://short.url/a", longURL = "example.com/a", provider = "is.gd"))
+            dao.insertIfAbsent(url("https://short.url/b", longURL = "https://example.com/b", provider = "is.gd"))
+            dao.insertIfAbsent(url("https://short.url/c", longURL = "example.com/a", provider = "da.gd"))
 
-            dao.getURL("da.gd", "https://match.com").map { it.shortURL } shouldBe
+            dao.getByProviderContaining("is.gd", "").map { it.shortURL } shouldBe listOf("https://short.url/b", "https://short.url/a")
+        }
+
+    @Test
+    fun `getByProviderContaining returns the newest row first`() =
+        runTest {
+            dao.insertIfAbsent(url("https://short.url/first", longURL = "https://match.com/x"))
+            dao.insertIfAbsent(url("https://short.url/second", longURL = "https://match.com/x"))
+            dao.insertIfAbsent(url("https://short.url/third", longURL = "https://match.com/x"))
+
+            dao.getByProviderContaining("da.gd", "/x").map { it.shortURL } shouldBe
                 listOf("https://short.url/third", "https://short.url/second", "https://short.url/first")
+        }
+
+    @Test
+    fun `getByProviderContaining compares the tail literally and case-sensitively`() =
+        runTest {
+            dao.insertIfAbsent(url("https://short.url/a", longURL = "https://example.com/Ab%_c", provider = "is.gd"))
+
+            dao.getByProviderContaining("is.gd", "/ab") shouldBe emptyList()
+            dao.getByProviderContaining("is.gd", "/Ab%_c").size shouldBe 1
+            dao.getByProviderContaining("is.gd", "/A_c") shouldBe emptyList()
+        }
+
+    @Test
+    fun `getByProviderContaining cannot miss a row that spells the same URL differently`() =
+        runTest {
+            sameSpellings.forEachIndexed { index, (stored, queried) ->
+                dao.insertIfAbsent(url("https://short.url/$index", longURL = stored, provider = "is.gd"))
+
+                dao.getByProviderContaining("is.gd", targetURL(queried).canonical.tail).map { it.shortURL } shouldContain
+                    "https://short.url/$index"
+            }
         }
 
     @Test
@@ -250,9 +284,9 @@ class URLDaoTest {
 
                     override suspend fun getByShortURLs(shortURLs: List<String>): List<URLDb> = emptyList()
 
-                    override suspend fun getURL(
+                    override suspend fun getByProviderContaining(
                         shortURLProvider: String,
-                        longURL: String,
+                        tail: String,
                     ): List<URLDb> = emptyList()
 
                     override suspend fun getAll(): List<URLDb> = emptyList()

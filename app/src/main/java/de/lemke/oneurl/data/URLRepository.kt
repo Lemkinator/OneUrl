@@ -21,6 +21,7 @@ import de.lemke.oneurl.data.database.urlFromDb
 import de.lemke.oneurl.data.database.urlToDb
 import de.lemke.oneurl.domain.model.AddURLResult
 import de.lemke.oneurl.domain.model.ShortURLProvider
+import de.lemke.oneurl.domain.model.TargetURL
 import de.lemke.oneurl.domain.model.URL
 import java.time.chrono.ChronoZonedDateTime
 import javax.inject.Inject
@@ -33,9 +34,10 @@ interface URLRepository {
 
     suspend fun getURL(shortURL: String): URL?
 
-    suspend fun getURL(
+    /** The URLs of [provider] whose long URL is [longURL] or spells it the same way (see [TargetURL.canonical]), newest added first. */
+    suspend fun findByLongURL(
         provider: ShortURLProvider,
-        longURL: String,
+        longURL: TargetURL,
     ): List<URL>
 
     /** Stores [url] unless its short URL is stored; then changes nothing. */
@@ -58,10 +60,17 @@ class DefaultURLRepository @Inject constructor(
 
     override suspend fun getURL(shortURL: String): URL? = urlDao.getURL(shortURL)?.let(::urlFromDb)
 
-    override suspend fun getURL(
+    override suspend fun findByLongURL(
         provider: ShortURLProvider,
-        longURL: String,
-    ): List<URL> = urlDao.getURL(provider.name, longURL).map(::urlFromDb).newestAddedFirst()
+        longURL: TargetURL,
+    ): List<URL> {
+        val canonical = longURL.canonical
+        return urlDao
+            .getByProviderContaining(provider.name, canonical.tail)
+            .map(::urlFromDb)
+            .filter { it.target?.canonical == canonical }
+            .newestAddedFirst()
+    }
 
     override suspend fun addURL(url: URL): AddURLResult =
         if (urlDao.insertIfAbsent(urlToDb(url)) == ROW_EXISTS) AddURLResult.AlreadyStored else AddURLResult.Added

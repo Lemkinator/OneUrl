@@ -23,6 +23,9 @@ import de.lemke.oneurl.domain.model.Dagd
 import de.lemke.oneurl.domain.model.ShortURLProvider
 import de.lemke.oneurl.domain.model.Tinyurl
 import de.lemke.oneurl.domain.model.URL
+import de.lemke.oneurl.domain.model.VgdIsgd.Isgd
+import de.lemke.oneurl.domain.model.VgdIsgd.Vgd
+import de.lemke.oneurl.domain.model.targetURL
 import io.kotest.matchers.shouldBe
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
@@ -128,7 +131,7 @@ abstract class URLRepositoryContract {
         }
 
     @Test
-    fun `getURL by provider and long url lists the matching urls newest first`() =
+    fun `findByLongURL lists the matching urls newest first`() =
         runTest(dispatcher) {
             val repository = createRepository()
             val otherLongURL = url("https://da.gd/other", longURL = "https://other.example.com")
@@ -138,13 +141,13 @@ abstract class URLRepositoryContract {
             repository.addURL(otherProvider)
             repository.addURL(second)
 
-            repository.getURL(Dagd, LONG_URL) shouldBe listOf(second, first)
-            repository.getURL(Tinyurl, LONG_URL) shouldBe listOf(otherProvider)
-            repository.getURL(Tinyurl, "https://other.example.com") shouldBe emptyList()
+            repository.findByLongURL(Dagd, targetURL(LONG_URL)) shouldBe listOf(second, first)
+            repository.findByLongURL(Tinyurl, targetURL(LONG_URL)) shouldBe listOf(otherProvider)
+            repository.findByLongURL(Tinyurl, targetURL("https://other.example.com")) shouldBe emptyList()
         }
 
     @Test
-    fun `getURL by provider and long url lists the newest added first, whatever the insert order`() =
+    fun `findByLongURL lists the newest added first, whatever the insert order`() =
         runTest(dispatcher) {
             val repository = createRepository()
             val oldest = url("https://da.gd/oldest", added = ZonedDateTime.of(2024, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC))
@@ -155,11 +158,11 @@ abstract class URLRepositoryContract {
             repository.addURL(newest)
             repository.addURL(oldest)
 
-            repository.getURL(Dagd, LONG_URL) shouldBe listOf(newest, middle, oldest)
+            repository.findByLongURL(Dagd, targetURL(LONG_URL)) shouldBe listOf(newest, middle, oldest)
         }
 
     @Test
-    fun `getURL by provider and long url keeps the newer insert first for equal added instants`() =
+    fun `findByLongURL keeps the newer insert first for equal added instants`() =
         runTest(dispatcher) {
             val repository = createRepository()
             val utc = url("https://da.gd/utc", added = ZonedDateTime.parse("2026-10-27T09:00Z"))
@@ -168,7 +171,53 @@ abstract class URLRepositoryContract {
             repository.addURL(utc)
             repository.addURL(offset)
 
-            repository.getURL(Dagd, LONG_URL) shouldBe listOf(offset, utc)
+            repository.findByLongURL(Dagd, targetURL(LONG_URL)) shouldBe listOf(offset, utc)
+        }
+
+    @Test
+    fun `findByLongURL finds rows of the provider that spell the long URL the same way, newest added first`() =
+        runTest(dispatcher) {
+            val repository = createRepository()
+            val a =
+                url(
+                    "https://is.gd/a",
+                    longURL = "example.com/a?b=1%26c=2",
+                    provider = Isgd,
+                    added = ZonedDateTime.parse("2024-01-01T00:00Z"),
+                )
+            val b =
+                url(
+                    "https://is.gd/b",
+                    longURL = "HTTPS://Example.com:443/a?b=1&c=2",
+                    provider = Isgd,
+                    added = ZonedDateTime.parse("2024-06-01T00:00Z"),
+                )
+            val c = url("https://is.gd/c", longURL = "https://example.com/a/?b=1&c=2", provider = Isgd)
+            val d = url("https://v.gd/d", longURL = "example.com/a?b=1%26c=2", provider = Vgd)
+            listOf(a, b, c, d).forEach { repository.addURL(it) }
+
+            repository.findByLongURL(Isgd, targetURL("https://example.com/a?b=1&c=2")) shouldBe listOf(b, a)
+        }
+
+    @Test
+    fun `findByLongURL finds a row whose long URL has no path`() =
+        runTest(dispatcher) {
+            val repository = createRepository()
+            val bare = url("https://is.gd/bare", longURL = "Example.com", provider = Isgd)
+            repository.addURL(bare)
+
+            repository.findByLongURL(Isgd, targetURL("https://example.com")) shouldBe listOf(bare)
+        }
+
+    @Test
+    fun `findByLongURL skips a row with a blank long URL`() =
+        runTest(dispatcher) {
+            val repository = createRepository()
+            val blank = url("https://is.gd/blank", longURL = "", provider = Isgd)
+            val bare = url("https://is.gd/bare", longURL = "example.com", provider = Isgd)
+            listOf(blank, bare).forEach { repository.addURL(it) }
+
+            repository.findByLongURL(Isgd, targetURL("https://example.com")) shouldBe listOf(bare)
         }
 
     @Test

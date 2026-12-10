@@ -18,6 +18,7 @@ package de.lemke.oneurl.data
 
 import de.lemke.oneurl.domain.model.AddURLResult
 import de.lemke.oneurl.domain.model.ShortURLProvider
+import de.lemke.oneurl.domain.model.TargetURL
 import de.lemke.oneurl.domain.model.URL
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
@@ -45,10 +46,10 @@ internal class FakeURLRepository(
 
     override suspend fun getURL(shortURL: String): URL? = urls.find { it.shortURL == shortURL }
 
-    override suspend fun getURL(
+    override suspend fun findByLongURL(
         provider: ShortURLProvider,
-        longURL: String,
-    ): List<URL> = urls.filter { it.shortURLProvider.name == provider.name && it.longURL == longURL }
+        longURL: TargetURL,
+    ): List<URL> = urls.filter { it.shortURLProvider.name == provider.name && it.target?.canonical == longURL.canonical }
 
     override suspend fun addURL(url: URL): AddURLResult {
         if (urls.any { it.shortURL == url.shortURL }) return AddURLResult.AlreadyStored
