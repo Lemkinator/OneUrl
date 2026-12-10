@@ -46,7 +46,7 @@ class ZwsTest {
     @Test
     fun `create request succeeds when the response has an id`() {
         var result: String? = null
-        val req = Owovc.Zws.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })
+        val req = Owovc.Zws.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse(JSONObject().put("id", " uwu.owo.vc/uwU/uwU_Ovo/uvu "))
 
@@ -56,7 +56,7 @@ class ZwsTest {
     @Test
     fun `create request fails with Unknown when the response has no id`() {
         var error: GenerateURLError? = null
-        val req = Owovc.Zws.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Owovc.Zws.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject().put("destination", longURL))
 
@@ -80,7 +80,7 @@ class ZwsTest {
             )
         cases.forEach { (volleyError, expected) ->
             var error: GenerateURLError? = null
-            val req = Owovc.Zws.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+            val req = Owovc.Zws.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
             req.deliverError(volleyError)
 

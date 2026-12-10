@@ -72,13 +72,13 @@ object Onesis : ShortURLProvider {
 
     override fun getCreateRequest(
         queue: VolleyQueue,
-        longURL: String,
+        longURL: TargetURL,
         alias: String,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
     ): StringRequest {
         val tag = "CreateRequest_$name"
-        Log.d(tag, "start request: $apiURL {original_url=$longURL, custom_short_url=$alias}")
+        Log.d(tag, "start request: $apiURL {original_url=${longURL.value}, custom_short_url=$alias}")
         return object : StringRequest(
             Method.POST,
             apiURL,
@@ -115,7 +115,7 @@ object Onesis : ShortURLProvider {
             },
             { error -> handleOnesisError(tag, error, errorCallback) },
         ) {
-            override fun getParams() = mapOf("original_url" to longURL, "custom_short_url" to alias)
+            override fun getParams() = mapOf("original_url" to longURL.value, "custom_short_url" to alias)
         }
     }
 

@@ -81,13 +81,13 @@ sealed class Kurzelinks : ShortURLProvider {
         )
 
     fun getKurzelinksCreateRequest(
-        longURL: String,
+        longURL: TargetURL,
         alias: String,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
     ): StringRequest {
         val tag = "CreateRequest_$name"
-        Log.d(tag, "start request: $apiURL  {url=$longURL, servicedomain=${baseURL.withoutHttps()}, requesturl=$alias}")
+        Log.d(tag, "start request: $apiURL  {url=${longURL.value}, servicedomain=${baseURL.withoutHttps()}, requesturl=$alias}")
         return object : StringRequest(
             Method.POST,
             apiURL,
@@ -114,7 +114,7 @@ sealed class Kurzelinks : ShortURLProvider {
                     "key" to BuildConfig.KURZELINKS_API_KEY,
                     "json" to "1",
                     "apiversion" to "22",
-                    "url" to longURL,
+                    "url" to longURL.value,
                     "servicedomain" to baseURL.withoutHttps(),
                     "requesturl" to alias,
                 )
@@ -180,7 +180,7 @@ sealed class Kurzelinks : ShortURLProvider {
 
         override fun getCreateRequest(
             queue: VolleyQueue,
-            longURL: String,
+            longURL: TargetURL,
             alias: String,
             successCallback: (shortURL: String) -> Unit,
             errorCallback: (error: GenerateURLError) -> Unit,
@@ -196,7 +196,7 @@ sealed class Kurzelinks : ShortURLProvider {
 
         override fun getCreateRequest(
             queue: VolleyQueue,
-            longURL: String,
+            longURL: TargetURL,
             alias: String,
             successCallback: (shortURL: String) -> Unit,
             errorCallback: (error: GenerateURLError) -> Unit,
@@ -212,7 +212,7 @@ sealed class Kurzelinks : ShortURLProvider {
 
         override fun getCreateRequest(
             queue: VolleyQueue,
-            longURL: String,
+            longURL: TargetURL,
             alias: String,
             successCallback: (shortURL: String) -> Unit,
             errorCallback: (error: GenerateURLError) -> Unit,
@@ -228,7 +228,7 @@ sealed class Kurzelinks : ShortURLProvider {
 
         override fun getCreateRequest(
             queue: VolleyQueue,
-            longURL: String,
+            longURL: TargetURL,
             alias: String,
             successCallback: (shortURL: String) -> Unit,
             errorCallback: (error: GenerateURLError) -> Unit,

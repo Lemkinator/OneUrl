@@ -46,7 +46,7 @@ class SpoomeEmojiTest {
 
     @Test
     fun `create request with an alias posts it as JSON to the v1 endpoint`() {
-        val req = Spoome.Emoji.getCreateRequest(queue, longURL, "😀😁", { }, { fail("unexpected error") })
+        val req = Spoome.Emoji.getCreateRequest(queue, targetURL(longURL), "😀😁", { }, { fail("unexpected error") })
 
         req.method shouldBe Request.Method.POST
         req.url shouldBe "https://spoo.me/api/v1/shorten"
@@ -57,7 +57,7 @@ class SpoomeEmojiTest {
 
     @Test
     fun `create request without an alias asks the v1 endpoint for a generated emoji alias`() {
-        val req = Spoome.Emoji.getCreateRequest(queue, "https://example.com?a=1&b=2", "", { }, { fail("unexpected error") })
+        val req = Spoome.Emoji.getCreateRequest(queue, targetURL("https://example.com?a=1&b=2"), "", { }, { fail("unexpected error") })
 
         req.method shouldBe Request.Method.POST
         req.url shouldBe "https://spoo.me/api/v1/shorten"
@@ -67,7 +67,7 @@ class SpoomeEmojiTest {
 
     @Test
     fun `create request with an alias does not send alias_type`() {
-        val req = Spoome.Emoji.getCreateRequest(queue, longURL, "😀", { }, { fail("unexpected error") })
+        val req = Spoome.Emoji.getCreateRequest(queue, targetURL(longURL), "😀", { }, { fail("unexpected error") })
 
         JSONObject(String(req.body, Charsets.UTF_8)).has("alias_type") shouldBe false
     }
@@ -75,7 +75,7 @@ class SpoomeEmojiTest {
     @Test
     fun `generated emoji response succeeds with the short url`() {
         var result: String? = null
-        val req = Spoome.Emoji.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })
+        val req = Spoome.Emoji.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse(
             JSONObject(
@@ -89,7 +89,7 @@ class SpoomeEmojiTest {
     @Test
     fun `429 status on the generated emoji request maps to RateLimitExceeded`() {
         var error: GenerateURLError? = null
-        val req = Spoome.Emoji.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Spoome.Emoji.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
         val body = """{"error":"Too many requests","code":"rate_limit_exceeded"}"""
 
         req.deliverError(VolleyError(NetworkResponse(429, body.toByteArray(), false, 0L, emptyList())))
@@ -100,7 +100,7 @@ class SpoomeEmojiTest {
     @Test
     fun `succeeds with the short url when the response contains one`() {
         var result: String? = null
-        val req = Spoome.Emoji.getCreateRequest(queue, longURL, "😀", { result = it }, { fail("unexpected error: $it") })
+        val req = Spoome.Emoji.getCreateRequest(queue, targetURL(longURL), "😀", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse(JSONObject().put("short_url", " https://spoo.me/😀 "))
 
@@ -110,7 +110,7 @@ class SpoomeEmojiTest {
     @Test
     fun `409 status maps to AliasAlreadyExists`() {
         var error: GenerateURLError? = null
-        val req = Spoome.Emoji.getCreateRequest(queue, longURL, "😀", { fail("unexpected success") }, { error = it })
+        val req = Spoome.Emoji.getCreateRequest(queue, targetURL(longURL), "😀", { fail("unexpected success") }, { error = it })
         val body = """{"error":"Alias is already in use","code":"conflict"}"""
 
         req.deliverError(VolleyError(NetworkResponse(409, body.toByteArray(), false, 0L, emptyList())))
@@ -121,7 +121,7 @@ class SpoomeEmojiTest {
     @Test
     fun `error body for field alias maps to InvalidAlias`() {
         var error: GenerateURLError? = null
-        val req = Spoome.Emoji.getCreateRequest(queue, longURL, "a😀", { fail("unexpected success") }, { error = it })
+        val req = Spoome.Emoji.getCreateRequest(queue, targetURL(longURL), "a😀", { fail("unexpected success") }, { error = it })
         val body =
             """{"error":"alias: Value error, alias must be alphanumeric (a-z, A-Z, 0-9, _, -) or emoji-only","code":"validation_error","field":"alias"}"""
 

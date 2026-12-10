@@ -55,14 +55,14 @@ class ShorturlatTest {
 
     @Test
     fun `create request body is the form-urlencoded long url`() {
-        val req = Shorturlat.getCreateRequest(queue, longURL, "", { }, { fail("unexpected error") })
+        val req = Shorturlat.getCreateRequest(queue, targetURL(longURL), "", { }, { fail("unexpected error") })
 
         String(req.body!!, Charsets.UTF_8) shouldBe "u=$longURL"
     }
 
     @Test
     fun `create request content type is form-urlencoded`() {
-        val req = Shorturlat.getCreateRequest(queue, longURL, "", { }, { fail("unexpected error") })
+        val req = Shorturlat.getCreateRequest(queue, targetURL(longURL), "", { }, { fail("unexpected error") })
 
         req.bodyContentType shouldBe "application/x-www-form-urlencoded; charset=UTF-8"
     }
@@ -70,7 +70,7 @@ class ShorturlatTest {
     @Test
     fun `create request succeeds when the response contains the shortened url`() {
         var result: String? = null
-        val req = Shorturlat.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })
+        val req = Shorturlat.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse(
             """<input id="shortenurl" type="text" value="https://shorturl.at/R8dPc" onClick="this.select();">""",
@@ -82,7 +82,7 @@ class ShorturlatTest {
     @Test
     fun `create request succeeds with the remainder of the response when no onClick delimiter follows the value`() {
         var result: String? = null
-        val req = Shorturlat.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })
+        val req = Shorturlat.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse("""<input id="shortenurl" type="text" value="https://shorturl.at/R8dPc">""")
 
@@ -92,7 +92,7 @@ class ShorturlatTest {
     @Test
     fun `create request fails with Unknown when the response has no recognizable short url`() {
         var error: GenerateURLError? = null
-        val req = Shorturlat.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Shorturlat.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse("<h1>An error occurred creating the short URL</h1>")
 
@@ -102,7 +102,7 @@ class ShorturlatTest {
     @Test
     fun `create request offline error maps to ServiceOffline`() {
         var error: GenerateURLError? = null
-        val req = Shorturlat.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Shorturlat.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(NoConnectionError())
 
@@ -112,7 +112,7 @@ class ShorturlatTest {
     @Test
     fun `create request with no status code maps to Unknown`() {
         var error: GenerateURLError? = null
-        val req = Shorturlat.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Shorturlat.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError("no network"))
 
@@ -122,7 +122,7 @@ class ShorturlatTest {
     @Test
     fun `create request with a status code maps to Unknown with that code`() {
         var error: GenerateURLError? = null
-        val req = Shorturlat.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Shorturlat.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(500, ByteArray(0), false, 0L, emptyList())))
 

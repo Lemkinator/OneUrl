@@ -204,7 +204,7 @@ class AddURLViewModelTest : ShouldSpec(
             shortURLClient.created shouldBe listOf(Create(provider, "https://example.com", "not-taken"))
         }
 
-        should("submit fetches the title, checks and generates the URL with the sanitized long URL") {
+        should("submit fetches the title, checks and generates the URL with the real long URL") {
             val viewModel = newViewModel()
 
             viewModel.submit("example.com", "", "")
@@ -231,21 +231,42 @@ class AddURLViewModelTest : ShouldSpec(
             }
         }
 
-        should("submit adds https for a provider whose sanitizer only encodes ampersands") {
+        should("submit stores, checks and fetches the title of the real address") {
             val isgd = VgdIsgd.Isgd
             userSettings.selectedShortURLProvider = isgd
             shortURLClient.results[isgd] = GenerateURLResult.Success("https://is.gd/abc")
-            pageTitleFetcher.titles["https://example.com/a?b=1%26c=2"] = "encoded"
+            pageTitleFetcher.titles["https://example.com/a?b=1&c=2"] = "real"
             val viewModel = newViewModel()
 
             viewModel.submit(" example.com/a?b=1&c=2 ", "", "")
 
             viewModel.outcome.value shouldBe AddUrlOutcome.Saved
-            repository.urls.single().longURL shouldBe "https://example.com/a?b=1%26c=2"
-            repository.urls.single().title shouldBe "encoded"
-            pageTitleFetcher.requested shouldBe listOf("https://example.com/a?b=1%26c=2")
-            urlhausClient.checked shouldBe listOf("https://example.com/a?b=1%26c=2")
-            shortURLClient.created shouldBe listOf(Create(isgd, "https://example.com/a?b=1%26c=2", ""))
+            repository.urls.single().longURL shouldBe "https://example.com/a?b=1&c=2"
+            repository.urls.single().title shouldBe "real"
+            pageTitleFetcher.requested shouldBe listOf("https://example.com/a?b=1&c=2")
+            urlhausClient.checked shouldBe listOf("https://example.com/a?b=1&c=2")
+            shortURLClient.created shouldBe listOf(Create(isgd, "https://example.com/a?b=1&c=2", ""))
+        }
+
+        should("submit stores an upper-case scheme in lower case") {
+            val viewModel = newViewModel()
+
+            viewModel.submit("HTTPS://x.com", "", "")
+
+            viewModel.outcome.value shouldBe AddUrlOutcome.Saved
+            repository.urls.single().longURL shouldBe "https://x.com"
+        }
+
+        should("submit holds Failed with InvalidURL for blank text and sends nothing") {
+            val viewModel = newViewModel()
+
+            viewModel.submit("   ", "", "")
+
+            viewModel.outcome.value shouldBe AddUrlOutcome.Failed(GenerateURLError.InvalidURL)
+            viewModel.state.value.isLoading
+                .shouldBeFalse()
+            shortURLClient.created shouldBe emptyList()
+            repository.urls shouldBe emptyList()
         }
 
         should("submit adds https for a provider without a sanitizer of its own") {
@@ -281,15 +302,15 @@ class AddURLViewModelTest : ShouldSpec(
             shortURLClient.created.size shouldBe 1
         }
 
-        should("submit keeps the http scheme of a Dagd URL and encodes its ampersands") {
+        should("submit keeps the http scheme and the real ampersands of a Dagd URL") {
             userSettings.selectedShortURLProvider = Dagd
             shortURLClient.results[Dagd] = GenerateURLResult.Success("https://da.gd/abc")
             val viewModel = newViewModel()
 
             viewModel.submit("http://example.com/a?b=1&c=2", "", "")
 
-            repository.urls.single().longURL shouldBe "http://example.com/a?b=1%26c=2"
-            shortURLClient.created shouldBe listOf(Create(Dagd, "http://example.com/a?b=1%26c=2", ""))
+            repository.urls.single().longURL shouldBe "http://example.com/a?b=1&c=2"
+            shortURLClient.created shouldBe listOf(Create(Dagd, "http://example.com/a?b=1&c=2", ""))
         }
 
         should("submit holds Failed and stores nothing without internet") {

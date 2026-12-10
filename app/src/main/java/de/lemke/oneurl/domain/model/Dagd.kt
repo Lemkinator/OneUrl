@@ -21,7 +21,6 @@ import android.util.Log
 import com.android.volley.NoConnectionError
 import com.android.volley.Request
 import com.android.volley.toolbox.StringRequest
-import de.lemke.commonutils.ui.utils.urlEncodeAmpersand
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
 
@@ -78,11 +77,9 @@ object Dagd : ShortURLProvider {
 
     override fun getAnalyticsURL(alias: String) = "$baseURL/stats/$alias"
 
-    override fun sanitizeLongURL(url: String) = url.urlEncodeAmpersand()
-
     override fun getCreateRequest(
         queue: VolleyQueue,
-        longURL: String,
+        longURL: TargetURL,
         alias: String,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
@@ -96,8 +93,8 @@ object Dagd : ShortURLProvider {
             Method.GET,
             checkUrlApi,
             { response ->
-                val responseURL = normalizeLongURL(response)
-                if (responseURL != longURL) {
+                val responseURL = TargetURL.from(response)
+                if (responseURL?.canonical != longURL.canonical) {
                     Log.e(
                         tag,
                         "error, shortURL already exists, but has different longURL, longURL: $longURL, response: $responseURL ($response)",
@@ -146,13 +143,13 @@ object Dagd : ShortURLProvider {
     }
 
     private fun requestCreateDAGD(
-        longURL: String,
+        longURL: TargetURL,
         alias: String,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
     ): StringRequest {
         val tag = "CreateRequest_create_$name"
-        val url = apiURL + "?url=" + longURL + if (alias.isBlank()) "" else "&shorturl=$alias"
+        val url = apiURL + "?url=" + longURL.ampersandEncodedWire() + if (alias.isBlank()) "" else "&shorturl=$alias"
         Log.d(tag, "start request: $url")
         return StringRequest(
             Request.Method.GET,

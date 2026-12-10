@@ -58,7 +58,7 @@ class OwoTest {
     @Test
     fun `create request succeeds when the response has an id`() {
         var result: String? = null
-        val req = Owovc.Owo.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })
+        val req = Owovc.Owo.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse(JSONObject().put("id", " uvu.owo.vc/uwU-uvU.uwU-uwU "))
 
@@ -68,7 +68,7 @@ class OwoTest {
     @Test
     fun `create request fails with Unknown when the response has no id`() {
         var error: GenerateURLError? = null
-        val req = Owovc.Owo.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Owovc.Owo.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject().put("destination", longURL))
 
@@ -101,7 +101,7 @@ class OwoTest {
             )
         cases.forEach { (volleyError, expected) ->
             var error: GenerateURLError? = null
-            val req = Owovc.Owo.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+            val req = Owovc.Owo.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
             req.deliverError(volleyError)
 
@@ -159,7 +159,7 @@ class OwoTest {
     @Test
     fun `create request with a JSON null id maps to Unknown`() {
         var error: GenerateURLError? = null
-        val req = Owovc.Owo.getCreateRequest(queue, longURL, "", { fail("unexpected success: $it") }, { error = it })
+        val req = Owovc.Owo.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success: $it") }, { error = it })
 
         req.deliverResponse(JSONObject("""{"id":null}"""))
 

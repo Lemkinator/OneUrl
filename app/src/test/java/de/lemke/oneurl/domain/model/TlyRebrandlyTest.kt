@@ -43,7 +43,7 @@ class TlyRebrandlyTest {
 
     @Test
     fun `request body targets the rebrand_ly provider`() {
-        val req = Tly.Rebrandly.getCreateRequest(queue, longURL, "", { }, { fail("unexpected error") })
+        val req = Tly.Rebrandly.getCreateRequest(queue, targetURL(longURL), "", { }, { fail("unexpected error") })
 
         JSONObject(String(req.body!!, Charsets.UTF_8)).getString("provider") shouldBe "rebrand.ly"
     }
@@ -51,7 +51,7 @@ class TlyRebrandlyTest {
     @Test
     fun `succeeds when the response contains a short_url`() {
         var result: String? = null
-        val req = Tly.Rebrandly.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })
+        val req = Tly.Rebrandly.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse(JSONObject("""{"short_url":"https://t.ly/abc"}"""))
 

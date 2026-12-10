@@ -17,10 +17,11 @@
 package de.lemke.oneurl.domain
 
 import de.lemke.oneurl.data.PageTitleFetcher
+import de.lemke.oneurl.domain.model.TargetURL
 import javax.inject.Inject
 
 class GetURLTitleUseCase @Inject constructor(
     private val pageTitleFetcher: PageTitleFetcher,
 ) {
-    suspend operator fun invoke(url: String): String? = pageTitleFetcher.title(url)
+    suspend operator fun invoke(url: TargetURL): String? = pageTitleFetcher.title(url)
 }

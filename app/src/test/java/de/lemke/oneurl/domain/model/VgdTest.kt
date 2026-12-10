@@ -41,7 +41,7 @@ class VgdTest {
     @Test
     fun `succeeds when the response contains shorturl`() {
         var result: String? = null
-        val req = VgdIsgd.Vgd.getCreateRequest(queue, longURL, "abc", { result = it }, { fail("unexpected error: $it") })
+        val req = VgdIsgd.Vgd.getCreateRequest(queue, targetURL(longURL), "abc", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse(JSONObject("""{"shorturl":"https://v.gd/abc"}"""))
 
@@ -50,7 +50,7 @@ class VgdTest {
 
     @Test
     fun `request url includes shorturl and logstats params when alias is given`() {
-        val req = VgdIsgd.Vgd.getCreateRequest(queue, longURL, "abc", { }, { fail("unexpected error") })
+        val req = VgdIsgd.Vgd.getCreateRequest(queue, targetURL(longURL), "abc", { }, { fail("unexpected error") })
 
         req.url.contains("&shorturl=abc&logstats=1") shouldBe true
     }
@@ -58,7 +58,7 @@ class VgdTest {
     @Test
     fun `errorcode 4 maps to ServiceTemporarilyUnavailable with the v_gd base url`() {
         var error: GenerateURLError? = null
-        val req = VgdIsgd.Vgd.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = VgdIsgd.Vgd.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject("""{"errorcode":"4","errormessage":"maintenance"}"""))
 
@@ -68,7 +68,7 @@ class VgdTest {
     @Test
     fun `errorcode 1 with a JSON null errormessage maps to InvalidURL`() {
         var error: GenerateURLError? = null
-        val req = VgdIsgd.Vgd.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = VgdIsgd.Vgd.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject("""{"errorcode":"1","errormessage":null}"""))
 
@@ -78,7 +78,7 @@ class VgdTest {
     @Test
     fun `unrecognized errorcode with a JSON null errormessage maps to Custom with the code and no text`() {
         var error: GenerateURLError? = null
-        val req = VgdIsgd.Vgd.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = VgdIsgd.Vgd.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject("""{"errorcode":"9","errormessage":null}"""))
 
@@ -88,7 +88,7 @@ class VgdTest {
     @Test
     fun `unrecognized non-numeric errorcode without an errormessage maps to Custom with the HTTP status and no text`() {
         var error: GenerateURLError? = null
-        val req = VgdIsgd.Vgd.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = VgdIsgd.Vgd.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject("""{"errorcode":"x"}"""))
 
@@ -98,7 +98,7 @@ class VgdTest {
     @Test
     fun `unrecognized errorcode with an errormessage maps to Custom with the code as status and the message`() {
         var error: GenerateURLError? = null
-        val req = VgdIsgd.Vgd.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = VgdIsgd.Vgd.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject("""{"errorcode":"9","errormessage":"odd"}"""))
 
@@ -108,7 +108,7 @@ class VgdTest {
     @Test
     fun `error ServiceOffline on NoConnectionError`() {
         var error: GenerateURLError? = null
-        val req = VgdIsgd.Vgd.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = VgdIsgd.Vgd.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(NoConnectionError())
 
@@ -118,7 +118,7 @@ class VgdTest {
     @Test
     fun `error ServiceTemporarilyUnavailable when the reply is not JSON`() {
         var error: GenerateURLError? = null
-        val req = VgdIsgd.Vgd.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = VgdIsgd.Vgd.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.answerThroughQueue(NetworkResponse(200, "Error, database insert failed".toByteArray(), false, 0L, emptyList()))
 
@@ -126,8 +126,10 @@ class VgdTest {
     }
 
     @Test
-    fun `sanitizeLongURL encodes ampersands`() {
-        VgdIsgd.Vgd.sanitizeLongURL("https://example.com?a=1&b=2") shouldBe "https://example.com?a=1%26b=2"
+    fun `request url keeps the ampersands of the long URL encoded as %26`() {
+        val req = VgdIsgd.Vgd.getCreateRequest(queue, targetURL("https://example.com/a?b=1&c=2"), "", { }, { fail("unexpected error") })
+
+        req.url shouldBe "https://v.gd/create.php?format=json&url=https://example.com/a?b=1%26c=2"
     }
 
     @Test
@@ -138,7 +140,7 @@ class VgdTest {
     @Test
     fun `create request with a JSON null shorturl maps to Unknown`() {
         var error: GenerateURLError? = null
-        val req = VgdIsgd.Vgd.getCreateRequest(queue, longURL, "", { fail("unexpected success: $it") }, { error = it })
+        val req = VgdIsgd.Vgd.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success: $it") }, { error = it })
 
         req.deliverResponse(JSONObject("""{"shorturl":null}"""))
 

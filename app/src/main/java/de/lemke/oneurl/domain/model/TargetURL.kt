@@ -18,8 +18,7 @@ package de.lemke.oneurl.domain.model
 
 private val SCHEME = Regex("^[A-Za-z][A-Za-z0-9+.-]*://")
 private const val SCHEME_SEPARATOR = "://"
-private const val DEFAULT_HTTPS_PORT = "443"
-private const val DEFAULT_HTTP_PORT = "80"
+private val DEFAULT_PORTS = mapOf("http" to "80", "https" to "443")
 
 /** The real address a user wants to shorten: scheme present, real `&`, no wire encoding. */
 @JvmInline
@@ -55,26 +54,19 @@ data class CanonicalURL private constructor(private val origin: String, val tail
             val authority = rest.substring(0, authorityEnd)
             val userinfoEnd = authority.lastIndexOf('@') + 1
             val hostPort = authority.substring(userinfoEnd)
-            val portStart = portStart(hostPort)
-            val host = hostPort.substring(0, portStart ?: hostPort.length).lowercaseAscii()
-            val port = portStart?.let { hostPort.substring(it + 1) }?.takeUnless { it.isDefaultPortOf(scheme) }
-            val origin = "$scheme$SCHEME_SEPARATOR${authority.substring(0, userinfoEnd)}$host" + (port?.let { ":$it" } ?: "")
+            val (host, port) = splitHostPort(hostPort)
+            val keptPort = if (port.isEmpty() || DEFAULT_PORTS[scheme] == port) "" else ":$port"
+            val origin = "$scheme$SCHEME_SEPARATOR${authority.substring(0, userinfoEnd)}${host.lowercaseAscii()}$keptPort"
             return CanonicalURL(origin, rest.substring(authorityEnd))
         }
 
-        private fun portStart(hostPort: String): Int? {
+        /** The port is empty when [hostPort] has none; a colon inside brackets belongs to an IPv6 host. */
+        private fun splitHostPort(hostPort: String): Pair<String, String> {
             val colon = hostPort.lastIndexOf(':')
-            if (colon < 0 || colon < hostPort.lastIndexOf(']')) return null
             val port = hostPort.substring(colon + 1)
-            return colon.takeIf { port.isNotEmpty() && port.all { it in '0'..'9' } }
+            val hasPort = colon > hostPort.lastIndexOf(']') && port.isNotEmpty() && port.all { it in '0'..'9' }
+            return if (hasPort) hostPort.substring(0, colon) to port else hostPort to ""
         }
-
-        private fun String.isDefaultPortOf(scheme: String) =
-            when (scheme) {
-                "https" -> this == DEFAULT_HTTPS_PORT
-                "http" -> this == DEFAULT_HTTP_PORT
-                else -> false
-            }
 
         private fun String.lowercaseAscii() = map { if (it in 'A'..'Z') it + ('a' - 'A') else it }.joinToString("")
     }

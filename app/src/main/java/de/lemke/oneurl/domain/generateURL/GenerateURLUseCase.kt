@@ -24,6 +24,7 @@ import de.lemke.oneurl.domain.CheckURLSafetyUseCase
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
 import de.lemke.oneurl.domain.model.ShortURLProvider
+import de.lemke.oneurl.domain.model.TargetURL
 import de.lemke.oneurl.domain.model.UrlhausResult
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -40,7 +41,7 @@ class GenerateURLUseCase @Inject constructor(
     @Suppress("ReturnCount")
     suspend operator fun invoke(
         provider: ShortURLProvider,
-        longURL: String,
+        longURL: TargetURL,
         alias: String,
         onProgress: (Int) -> Unit,
     ): GenerateURLResult {

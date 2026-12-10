@@ -23,7 +23,6 @@ import com.android.volley.ParseError
 import com.android.volley.Request
 import com.android.volley.VolleyError
 import com.android.volley.toolbox.JsonObjectRequest
-import de.lemke.commonutils.ui.utils.urlEncodeAmpersand
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
 import org.json.JSONObject
@@ -50,16 +49,14 @@ sealed class VgdIsgd : ShortURLProvider {
 
     override fun getAnalyticsURL(alias: String) = "$baseURL/stats.php?url=$alias"
 
-    override fun sanitizeLongURL(url: String) = url.urlEncodeAmpersand()
-
     fun getVgdIsgdCreateRequest(
-        longURL: String,
+        longURL: TargetURL,
         alias: String,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
     ): JsonObjectRequest {
         val tag = "CreateRequest_$name"
-        val url = apiURL + "?format=json&url=" + longURL + if (alias.isBlank()) "" else "&shorturl=$alias&logstats=1"
+        val url = apiURL + "?format=json&url=" + longURL.ampersandEncodedWire() + if (alias.isBlank()) "" else "&shorturl=$alias&logstats=1"
         Log.d(tag, "start request: $url")
         return JsonObjectRequest(
             Request.Method.GET,
@@ -209,7 +206,7 @@ sealed class VgdIsgd : ShortURLProvider {
 
         override fun getCreateRequest(
             queue: VolleyQueue,
-            longURL: String,
+            longURL: TargetURL,
             alias: String,
             successCallback: (shortURL: String) -> Unit,
             errorCallback: (error: GenerateURLError) -> Unit,
@@ -244,7 +241,7 @@ sealed class VgdIsgd : ShortURLProvider {
 
         override fun getCreateRequest(
             queue: VolleyQueue,
-            longURL: String,
+            longURL: TargetURL,
             alias: String,
             successCallback: (shortURL: String) -> Unit,
             errorCallback: (error: GenerateURLError) -> Unit,

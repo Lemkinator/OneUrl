@@ -17,6 +17,7 @@
 package de.lemke.oneurl.domain
 
 import de.lemke.oneurl.data.FakePageTitleFetcher
+import de.lemke.oneurl.domain.model.targetURL
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.shouldBe
 
@@ -25,7 +26,7 @@ class GetURLTitleUseCaseTest : ShouldSpec(
         should("fetch the title of the url as given") {
             val fetcher = FakePageTitleFetcher().apply { titles["https://example.com"] = "Example" }
 
-            GetURLTitleUseCase(fetcher)("https://example.com") shouldBe "Example"
+            GetURLTitleUseCase(fetcher)(targetURL("https://example.com")) shouldBe "Example"
         }
     },
 )

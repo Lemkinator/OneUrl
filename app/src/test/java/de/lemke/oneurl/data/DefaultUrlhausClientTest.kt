@@ -23,6 +23,7 @@ import com.android.volley.NetworkResponse
 import com.android.volley.VolleyError
 import de.lemke.oneurl.BuildConfig
 import de.lemke.oneurl.domain.model.UrlhausResult
+import de.lemke.oneurl.domain.model.targetURL
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -61,7 +62,7 @@ class DefaultUrlhausClientTest {
         runTest {
             respond("""{"query_status":"no_results"}""")
 
-            urlhausClient.check("example.com") shouldBe UrlhausResult.Ok
+            urlhausClient.check(targetURL("example.com")) shouldBe UrlhausResult.Ok
         }
 
     @Test
@@ -69,7 +70,7 @@ class DefaultUrlhausClientTest {
         runTest {
             respond("""{"query_status":"ok"}""")
 
-            urlhausClient.check("example.com") shouldBe UrlhausResult.Ok
+            urlhausClient.check(targetURL("example.com")) shouldBe UrlhausResult.Ok
         }
 
     @Test
@@ -77,7 +78,7 @@ class DefaultUrlhausClientTest {
         runTest {
             respond("not json")
 
-            urlhausClient.check("example.com") shouldBe UrlhausResult.Ok
+            urlhausClient.check(targetURL("example.com")) shouldBe UrlhausResult.Ok
         }
 
     @Test
@@ -87,7 +88,7 @@ class DefaultUrlhausClientTest {
                 it.deliverError(VolleyError(NetworkResponse(500, ByteArray(0), false, 0L, emptyList())))
             }
 
-            urlhausClient.check("example.com") shouldBe UrlhausResult.Ok
+            urlhausClient.check(targetURL("example.com")) shouldBe UrlhausResult.Ok
         }
 
     @Test
@@ -104,7 +105,7 @@ class DefaultUrlhausClientTest {
                 """.trimIndent(),
             )
 
-            val result = urlhausClient.check("example.com")
+            val result = urlhausClient.check(targetURL("example.com"))
 
             result.shouldBeInstanceOf<UrlhausResult.Blacklisted>()
             result.urlhausLink shouldBe "https://urlhaus.abuse.ch/url/123/"
@@ -117,7 +118,7 @@ class DefaultUrlhausClientTest {
         runTest {
             respond("""{"query_status":"ok","blacklists":{"spamhaus_dbl":"spammer_domain"}}""")
 
-            val result = urlhausClient.check("example.com")
+            val result = urlhausClient.check(targetURL("example.com"))
 
             result.shouldBeInstanceOf<UrlhausResult.Blacklisted>()
             result.urlhausLink shouldBe null
@@ -130,7 +131,7 @@ class DefaultUrlhausClientTest {
         runTest {
             respond("""{"query_status":"ok","blacklists":{"surbl":"listed","spamhaus_dbl":"not listed"}}""")
 
-            val result = urlhausClient.check("example.com")
+            val result = urlhausClient.check(targetURL("example.com"))
 
             result.shouldBeInstanceOf<UrlhausResult.Blacklisted>()
             result.message shouldBe
@@ -151,7 +152,7 @@ class DefaultUrlhausClientTest {
             ).forEach { payloads ->
                 respond("""{"query_status":"ok","blacklists":{"surbl":"listed"},"payloads":$payloads}""")
 
-                val result = urlhausClient.check("example.com")
+                val result = urlhausClient.check(targetURL("example.com"))
 
                 result.shouldBeInstanceOf<UrlhausResult.Blacklisted>()
                 result.virustotalLink shouldBe null
@@ -172,7 +173,7 @@ class DefaultUrlhausClientTest {
                 """.trimIndent(),
             )
 
-            val result = urlhausClient.check("example.com")
+            val result = urlhausClient.check(targetURL("example.com"))
 
             result.shouldBeInstanceOf<UrlhausResult.Blacklisted>()
             result.urlhausLink shouldBe null
@@ -186,7 +187,7 @@ class DefaultUrlhausClientTest {
                 """{"query_status":"ok","blacklists":{"spamhaus_dbl":"spammer_domain"},"payloads":[{"virustotal":{}}]}""",
             )
 
-            val result = urlhausClient.check("example.com")
+            val result = urlhausClient.check(targetURL("example.com"))
 
             result.shouldBeInstanceOf<UrlhausResult.Blacklisted>()
             result.urlhausLink shouldBe null
@@ -207,7 +208,7 @@ class DefaultUrlhausClientTest {
                 """.trimIndent(),
             )
 
-            val result = urlhausClient.check("example.com")
+            val result = urlhausClient.check(targetURL("example.com"))
 
             result.shouldBeInstanceOf<UrlhausResult.Blacklisted>()
             result.urlhausLink shouldBe null
@@ -219,7 +220,7 @@ class DefaultUrlhausClientTest {
         runTest {
             respond("""{"query_status":"ok","blacklists":{"spamhaus_dbl":"spammer_domain"},"payloads":[]}""")
 
-            val result = urlhausClient.check("example.com")
+            val result = urlhausClient.check(targetURL("example.com"))
 
             result.shouldBeInstanceOf<UrlhausResult.Blacklisted>()
             result.virustotalLink shouldBe null
@@ -230,7 +231,7 @@ class DefaultUrlhausClientTest {
         runTest {
             respond("""{"query_status":"ok","blacklists":{"spamhaus_dbl":"spammer_domain"},"payloads":[{"virustotal":null}]}""")
 
-            val result = urlhausClient.check("example.com")
+            val result = urlhausClient.check(targetURL("example.com"))
 
             result.shouldBeInstanceOf<UrlhausResult.Blacklisted>()
             result.virustotalLink shouldBe null
@@ -241,7 +242,7 @@ class DefaultUrlhausClientTest {
         runTest {
             respond("""{"query_status":"ok","blacklists":{"surbl":null,"spamhaus_dbl":null}}""")
 
-            val result = urlhausClient.check("example.com")
+            val result = urlhausClient.check(targetURL("example.com"))
 
             result.shouldBeInstanceOf<UrlhausResult.Blacklisted>()
             result.message shouldBe
@@ -255,7 +256,7 @@ class DefaultUrlhausClientTest {
         runTest {
             respond("""{"query_status":"ok","blacklists":{"surbl":"","spamhaus_dbl":""}}""")
 
-            val result = urlhausClient.check("example.com")
+            val result = urlhausClient.check(targetURL("example.com"))
 
             result.shouldBeInstanceOf<UrlhausResult.Blacklisted>()
             result.message shouldBe
@@ -269,7 +270,7 @@ class DefaultUrlhausClientTest {
         runTest {
             respond("""{"query_status":null,"blacklists":{"surbl":"listed"}}""")
 
-            urlhausClient.check("example.com") shouldBe UrlhausResult.Ok
+            urlhausClient.check(targetURL("example.com")) shouldBe UrlhausResult.Ok
         }
 
     @Test
@@ -292,7 +293,7 @@ class DefaultUrlhausClientTest {
             statusToReason.forEach { (status, reason) ->
                 respond("""{"query_status":"ok","blacklists":{"spamhaus_dbl":"$status"}}""")
 
-                val result = urlhausClient.check("example.com")
+                val result = urlhausClient.check(targetURL("example.com"))
 
                 result.shouldBeInstanceOf<UrlhausResult.Blacklisted>()
                 result.message shouldBe blacklisted("URLhaus, Spamhaus", reason)
@@ -306,12 +307,12 @@ class DefaultUrlhausClientTest {
                 it.deliverResponse("""{"query_status":"ok"}""")
             }
 
-            urlhausClient.check("example.com")
+            urlhausClient.check(targetURL("example.com/a?b=1&c=2"))
 
             queue.added
                 .single()
                 .body
-                .decodeToString() shouldBe "url=example.com&"
+                .decodeToString() shouldBe "url=https%3A%2F%2Fexample.com%2Fa%3Fb%3D1%26c%3D2&"
             queue.added.single().headers shouldBe mapOf("Auth-Key" to BuildConfig.URL_HAUS_AUTH_KEY)
         }
 
@@ -323,7 +324,7 @@ class DefaultUrlhausClientTest {
                 request.deliverResponse("""{"query_status":"ok"}""")
             }
 
-            urlhausClient.check("example.com") shouldBe UrlhausResult.Ok
+            urlhausClient.check(targetURL("example.com")) shouldBe UrlhausResult.Ok
         }
 
     @Test
@@ -335,13 +336,13 @@ class DefaultUrlhausClientTest {
                 request.deliverError(error)
             }
 
-            urlhausClient.check("example.com") shouldBe UrlhausResult.Ok
+            urlhausClient.check(targetURL("example.com")) shouldBe UrlhausResult.Ok
         }
 
     @Test
     fun `cancelling the coroutine cancels the underlying request`() =
         runTest {
-            val job = launch { urlhausClient.check("example.com") }
+            val job = launch { urlhausClient.check(targetURL("example.com")) }
             runCurrent()
             job.cancel()
             runCurrent()

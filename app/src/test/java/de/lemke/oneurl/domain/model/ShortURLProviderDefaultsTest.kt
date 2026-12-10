@@ -65,14 +65,5 @@ class ShortURLProviderDefaultsTest : ShouldSpec(
 
             clicks.shouldBeNull()
         }
-
-        should("sanitizeLongURL defaults to leaving the URL as it is") {
-            provider.sanitizeLongURL("https://example.com?a=1&b=2") shouldBe "https://example.com?a=1&b=2"
-        }
-
-        should("normalizeLongURL trims the URL and adds the https scheme") {
-            provider.normalizeLongURL("  example.com/a  ") shouldBe "https://example.com/a"
-            provider.normalizeLongURL("http://example.com") shouldBe "http://example.com"
-        }
     },
 )

@@ -50,7 +50,7 @@ class ShrtlnkTest {
     @Test
     fun `a redirect header with a key delivers the short url`() {
         var result: String? = null
-        val req = Shrtlnk.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })
+        val req = Shrtlnk.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
 
         req.answerThroughQueue(redirectResponse)
 
@@ -60,7 +60,7 @@ class ShrtlnkTest {
     @Test
     fun `a response without the redirect header fails with Unknown`() {
         var error: GenerateURLError? = null
-        val req = Shrtlnk.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Shrtlnk.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.answerThroughQueue(NetworkResponse(204, ByteArray(0), false, 0L, listOf(Header("Server", "Vercel"))))
 
@@ -70,7 +70,7 @@ class ShrtlnkTest {
     @Test
     fun `a response without headers fails with Unknown`() {
         var error: GenerateURLError? = null
-        val req = Shrtlnk.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Shrtlnk.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.answerThroughQueue(NetworkResponse(204, ByteArray(0), false, 0L, null as List<Header>?))
 
@@ -80,7 +80,7 @@ class ShrtlnkTest {
     @Test
     fun `a missing connection fails with ServiceOffline`() {
         var error: GenerateURLError? = null
-        val req = Shrtlnk.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Shrtlnk.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.failThroughQueue(NoConnectionError())
 
@@ -90,7 +90,7 @@ class ShrtlnkTest {
     @Test
     fun `any other network error fails with Unknown`() {
         var error: GenerateURLError? = null
-        val req = Shrtlnk.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Shrtlnk.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.failThroughQueue(VolleyError("no network"))
 
@@ -101,7 +101,7 @@ class ShrtlnkTest {
     fun `a server error and a timeout fail with Unknown`() {
         listOf(ServerError(), TimeoutError()).forEach { networkError ->
             var error: GenerateURLError? = null
-            val req = Shrtlnk.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+            val req = Shrtlnk.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
             req.failThroughQueue(networkError)
 
@@ -111,7 +111,7 @@ class ShrtlnkTest {
 
     @Test
     fun `getParams sends the long url as the request body`() {
-        val req = Shrtlnk.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { fail("unexpected error: $it") })
+        val req = Shrtlnk.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { fail("unexpected error: $it") })
 
         req.body.decodeToString() shouldBe "url=https%3A%2F%2Fexample.com&"
     }

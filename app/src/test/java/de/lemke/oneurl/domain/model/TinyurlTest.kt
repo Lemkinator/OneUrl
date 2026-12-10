@@ -38,14 +38,16 @@ class TinyurlTest {
     private val longURL = "https://example.com"
 
     @Test
-    fun `sanitizeLongURL encodes ampersands`() {
-        Tinyurl.sanitizeLongURL("https://example.com?a=1&b=2") shouldBe "https://example.com?a=1%26b=2"
+    fun `request url keeps the ampersands of the long URL encoded as %26`() {
+        val req = Tinyurl.getCreateRequest(queue, targetURL("https://example.com/a?b=1&c=2"), "", { }, { fail("unexpected error") })
+
+        req.url shouldBe "https://tinyurl.com/api-create.php?url=https://example.com/a?b=1%26c=2"
     }
 
     @Test
     fun `succeeds with the trimmed short url when the response starts with https`() {
         var result: String? = null
-        val req = Tinyurl.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })
+        val req = Tinyurl.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse("https://tinyurl.com/abc ")
 
@@ -55,7 +57,7 @@ class TinyurlTest {
     @Test
     fun `succeeds with the trimmed short url when the response starts with http`() {
         var result: String? = null
-        val req = Tinyurl.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })
+        val req = Tinyurl.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse("http://tinyurl.com/abc ")
 
@@ -65,7 +67,7 @@ class TinyurlTest {
     @Test
     fun `fails with Custom when the response does not look like a tinyurl link`() {
         var error: GenerateURLError? = null
-        val req = Tinyurl.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Tinyurl.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse("Error")
 
@@ -75,7 +77,7 @@ class TinyurlTest {
     @Test
     fun `offline error maps to ServiceOffline`() {
         var error: GenerateURLError? = null
-        val req = Tinyurl.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Tinyurl.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(NoConnectionError())
 
@@ -85,7 +87,7 @@ class TinyurlTest {
     @Test
     fun `error with no status code maps to Unknown`() {
         var error: GenerateURLError? = null
-        val req = Tinyurl.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Tinyurl.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError("no network"))
 
@@ -95,7 +97,7 @@ class TinyurlTest {
     @Test
     fun `error with a blank body maps to Unknown with the status code`() {
         var error: GenerateURLError? = null
-        val req = Tinyurl.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Tinyurl.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(400, ByteArray(0), false, 0L, emptyList())))
 
@@ -105,7 +107,7 @@ class TinyurlTest {
     @Test
     fun `error with a null body maps to Unknown with the status code`() {
         var error: GenerateURLError? = null
-        val req = Tinyurl.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Tinyurl.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(503, ByteArray(0), false, 0L, emptyList())))
 
@@ -115,7 +117,7 @@ class TinyurlTest {
     @Test
     fun `422 with a blank alias maps to InvalidURL`() {
         var error: GenerateURLError? = null
-        val req = Tinyurl.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Tinyurl.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(422, "bad url".toByteArray(), false, 0L, emptyList())))
 
@@ -125,7 +127,7 @@ class TinyurlTest {
     @Test
     fun `400 with a non-blank alias maps to InvalidURLOrAlias`() {
         var error: GenerateURLError? = null
-        val req = Tinyurl.getCreateRequest(queue, longURL, "abc", { fail("unexpected success") }, { error = it })
+        val req = Tinyurl.getCreateRequest(queue, targetURL(longURL), "abc", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(400, "bad request".toByteArray(), false, 0L, emptyList())))
 
@@ -135,7 +137,7 @@ class TinyurlTest {
     @Test
     fun `an unrecognized status code falls back to Custom`() {
         var error: GenerateURLError? = null
-        val req = Tinyurl.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Tinyurl.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(500, "server exploded".toByteArray(), false, 0L, emptyList())))
 

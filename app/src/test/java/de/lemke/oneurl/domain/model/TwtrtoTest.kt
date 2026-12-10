@@ -57,7 +57,14 @@ class TwtrtoTest {
     fun `cannot create a new link`() {
         val errors = mutableListOf<GenerateURLError>()
 
-        val request = Twtrto.getCreateRequest(FakeVolleyQueue(), "https://example.com", "", { fail("unexpected success") }, errors::add)
+        val request =
+            Twtrto.getCreateRequest(
+                FakeVolleyQueue(),
+                targetURL("https://example.com"),
+                "",
+                { fail("unexpected success") },
+                errors::add,
+            )
 
         errors shouldBe listOf(GenerateURLError.Unknown())
         request.shouldBeNull()

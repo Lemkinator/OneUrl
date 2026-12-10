@@ -20,6 +20,7 @@ import de.lemke.oneurl.data.FakeURLRepository
 import de.lemke.oneurl.domain.model.Dagd
 import de.lemke.oneurl.domain.model.Tinyurl
 import de.lemke.oneurl.domain.model.URL
+import de.lemke.oneurl.domain.model.targetURL
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.shouldBe
 import java.time.ZoneOffset
@@ -67,7 +68,7 @@ class GetURLUseCaseTest : ShouldSpec(
             var result: List<URL>? = null
 
             coroutineScope {
-                launch(UnconfinedTestDispatcher(dispatcher.scheduler)) { result = getURL(Dagd, "https://example.com") }
+                launch(UnconfinedTestDispatcher(dispatcher.scheduler)) { result = getURL(Dagd, targetURL("https://example.com")) }
                 result shouldBe null
 
                 dispatcher.scheduler.advanceUntilIdle()

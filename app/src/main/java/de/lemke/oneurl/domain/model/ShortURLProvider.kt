@@ -20,7 +20,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.util.Log
 import com.android.volley.Request
-import de.lemke.commonutils.ui.utils.withHttps
+import de.lemke.commonutils.ui.utils.urlEncodeAmpersand
 import de.lemke.oneurl.data.VolleyQueue
 import java.util.Locale
 import de.lemke.commonutils.R as commonutilsR
@@ -116,13 +116,19 @@ object ShortURLProviderCompanion {
     fun fromStringOrDefault(name: String?): ShortURLProvider = getIfEnabledOrDefault(fromStringOrNull(name))
 }
 
+/**
+ * The ampersand-only wire text of [TargetURL]: `&` becomes `%26`, every other character stays. Providers whose encoding is
+ * unproven send this form.
+ */
+internal fun TargetURL.ampersandEncodedWire(): String = value.urlEncodeAmpersand()
+
 /** A provider that only names stored links; it cannot create new ones. */
 abstract class UnavailableProvider : ShortURLProvider {
     final override val enabled = false
 
     final override fun getCreateRequest(
         queue: VolleyQueue,
-        longURL: String,
+        longURL: TargetURL,
         alias: String,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
@@ -175,16 +181,10 @@ interface ShortURLProvider {
         callback: (clicks: Int?) -> Unit,
     ) = callback(null)
 
-    /** Provider-specific rewriting of a trimmed URL that already has a scheme. Callers use [normalizeLongURL]. */
-    fun sanitizeLongURL(url: String): String = url
-
-    /** The one form of a long URL that is looked up, checked, sent and stored. */
-    fun normalizeLongURL(raw: String): String = sanitizeLongURL(raw.trim().withHttps())
-
     /** The request to send, or null when the provider already reported its error through [errorCallback] and has nothing to send. */
     fun getCreateRequest(
         queue: VolleyQueue,
-        longURL: String,
+        longURL: TargetURL,
         alias: String,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,

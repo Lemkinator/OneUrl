@@ -132,13 +132,13 @@ object Lstu : ShortURLProvider {
 
     override fun getCreateRequest(
         queue: VolleyQueue,
-        longURL: String,
+        longURL: TargetURL,
         alias: String,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
     ): StringRequest {
         val tag = "CreateRequest_$name"
-        Log.d(tag, "start request: $apiURL {lsturl=$longURL lsturl-custom=$alias format=json}")
+        Log.d(tag, "start request: $apiURL {lsturl=${longURL.value} lsturl-custom=$alias format=json}")
         return object : StringRequest(
             Method.POST,
             apiURL,
@@ -184,7 +184,7 @@ object Lstu : ShortURLProvider {
                 }
             },
         ) {
-            override fun getParams() = mapOf("lsturl" to longURL, "lsturl-custom" to alias, "format" to "json")
+            override fun getParams() = mapOf("lsturl" to longURL.value, "lsturl-custom" to alias, "format" to "json")
 
             override fun getRetryPolicy() =
                 DefaultRetryPolicy(

@@ -19,6 +19,7 @@ package de.lemke.oneurl.domain
 import de.lemke.commonutils.di.DefaultDispatcher
 import de.lemke.oneurl.data.URLRepository
 import de.lemke.oneurl.domain.model.ShortURLProvider
+import de.lemke.oneurl.domain.model.TargetURL
 import de.lemke.oneurl.domain.model.URL
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -35,9 +36,9 @@ class GetURLUseCase @Inject constructor(
 
     suspend operator fun invoke(
         shortURLProvider: ShortURLProvider,
-        longURL: String,
+        longURL: TargetURL,
     ): List<URL> =
         withContext(defaultDispatcher) {
-            urlRepository.getURL(shortURLProvider, longURL)
+            urlRepository.getURL(shortURLProvider, longURL.value)
         }
 }

@@ -22,7 +22,6 @@ import com.android.volley.NoConnectionError
 import com.android.volley.Request
 import com.android.volley.VolleyError
 import com.android.volley.toolbox.JsonObjectRequest
-import de.lemke.commonutils.ui.utils.urlEncodeAmpersand
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
 import org.json.JSONException
@@ -101,8 +100,6 @@ object Ulvis : ShortURLProvider {
             override fun isAliasValid(alias: String) = alias.matches(Regex("[a-zA-Z0-9]+"))
         }
 
-    override fun sanitizeLongURL(url: String) = url.urlEncodeAmpersand()
-
     override fun getInfoContents(context: Context): List<ProviderInfo> =
         listOf(
             ProviderInfo(
@@ -156,13 +153,13 @@ object Ulvis : ShortURLProvider {
 
     override fun getCreateRequest(
         queue: VolleyQueue,
-        longURL: String,
+        longURL: TargetURL,
         alias: String,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
     ): JsonObjectRequest {
         val tag = "CreateRequest_$name"
-        val url = "$apiURL?custom=$alias&url=$longURL"
+        val url = "$apiURL?custom=$alias&url=${longURL.ampersandEncodedWire()}"
         Log.d(tag, "start request: $url")
         return JsonObjectRequest(
             Request.Method.POST,

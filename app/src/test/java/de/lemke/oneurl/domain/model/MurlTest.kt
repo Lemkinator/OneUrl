@@ -41,7 +41,7 @@ class MurlTest {
     @Test
     fun `create request succeeds when the response is a murl short url`() {
         var result: String? = null
-        val req = Murl.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })
+        val req = Murl.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse("https://murl.com/abc123")
 
@@ -59,7 +59,7 @@ class MurlTest {
             )
         cases.forEach { (response, expected) ->
             var error: GenerateURLError? = null
-            val req = Murl.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+            val req = Murl.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
             req.deliverResponse(response)
 
@@ -70,7 +70,7 @@ class MurlTest {
     @Test
     fun `create request maps too many requests to RateLimitExceeded`() {
         var error: GenerateURLError? = null
-        val req = Murl.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Murl.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(429, "<html>".toByteArray(), false, 0L, emptyList())))
 
@@ -80,7 +80,7 @@ class MurlTest {
     @Test
     fun `create request passes murl's not-responding text on as a Custom error`() {
         var error: GenerateURLError? = null
-        val req = Murl.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Murl.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse("URL is not responding")
 
@@ -90,7 +90,7 @@ class MurlTest {
     @Test
     fun `create request passes an unrecognized response on as a Custom error`() {
         var error: GenerateURLError? = null
-        val req = Murl.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Murl.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse("something unexpected")
 
@@ -100,7 +100,7 @@ class MurlTest {
     @Test
     fun `create request passes an unrecognized HTML response on unchanged`() {
         var error: GenerateURLError? = null
-        val req = Murl.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Murl.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse("<html><body>Maintenance</body></html>")
 
@@ -110,7 +110,7 @@ class MurlTest {
     @Test
     fun `create request passes an empty response on as a Custom error`() {
         var error: GenerateURLError? = null
-        val req = Murl.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Murl.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse("")
 
@@ -120,7 +120,7 @@ class MurlTest {
     @Test
     fun `create request offline error maps to ServiceOffline`() {
         var error: GenerateURLError? = null
-        val req = Murl.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Murl.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(NoConnectionError())
 
@@ -130,7 +130,7 @@ class MurlTest {
     @Test
     fun `create request with no status code maps to Unknown`() {
         var error: GenerateURLError? = null
-        val req = Murl.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Murl.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError("no network"))
 
@@ -140,7 +140,7 @@ class MurlTest {
     @Test
     fun `create request maps service unavailable to ServiceTemporarilyUnavailable`() {
         var error: GenerateURLError? = null
-        val req = Murl.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Murl.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(503, "body".toByteArray(), false, 0L, emptyList())))
 
@@ -150,7 +150,7 @@ class MurlTest {
     @Test
     fun `create request with a blank error body maps to Unknown with the status code`() {
         var error: GenerateURLError? = null
-        val req = Murl.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Murl.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(400, ByteArray(0), false, 0L, emptyList())))
 
@@ -160,7 +160,7 @@ class MurlTest {
     @Test
     fun `create request with a null error body maps to Unknown with the status code`() {
         var error: GenerateURLError? = null
-        val req = Murl.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Murl.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(400, ByteArray(0), false, 0L, emptyList())))
 
@@ -178,7 +178,7 @@ class MurlTest {
             )
         cases.forEach { (message, expected) ->
             var error: GenerateURLError? = null
-            val req = Murl.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+            val req = Murl.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
             req.deliverError(VolleyError(NetworkResponse(400, message.toByteArray(), false, 0L, emptyList())))
 
@@ -189,7 +189,7 @@ class MurlTest {
     @Test
     fun `create request falls back to Custom for an unrecognized error message`() {
         var error: GenerateURLError? = null
-        val req = Murl.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Murl.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(400, "server exploded".toByteArray(), false, 0L, emptyList())))
 
@@ -230,7 +230,23 @@ class MurlTest {
     }
 
     @Test
-    fun `normalizeLongURL adds https and encodes ampersands`() {
-        Murl.normalizeLongURL("example.com?a=1&b=2") shouldBe "https://example.com?a=1%26b=2"
+    fun `request url keeps the ampersands of the long URL encoded as %26`() {
+        val req = Murl.getCreateRequest(queue, targetURL("https://example.com/a?b=1&c=2"), "", { }, { fail("unexpected error") })
+
+        req.url shouldBe "https://murl.com/api?url=https://example.com/a?b=1%26c=2"
+    }
+
+    @Test
+    fun `request url keeps space, plus and fragment and encodes only the ampersand`() {
+        val req = Murl.getCreateRequest(queue, targetURL("https://example.com/a b?q=1&r=2+3#top"), "", { }, { fail("unexpected error") })
+
+        req.url shouldBe "https://murl.com/api?url=https://example.com/a b?q=1%26r=2+3#top"
+    }
+
+    @Test
+    fun `request url keeps an already encoded ampersand`() {
+        val req = Murl.getCreateRequest(queue, targetURL("https://example.com/a?b=1%26c=2"), "", { }, { fail("unexpected error") })
+
+        req.url shouldBe "https://murl.com/api?url=https://example.com/a?b=1%26c=2"
     }
 }

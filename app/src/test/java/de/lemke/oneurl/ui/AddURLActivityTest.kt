@@ -170,6 +170,7 @@ class AddURLActivityTest {
     @Test
     fun `submit skips alias validation for a provider without alias support`() {
         userSettings.selectedShortURLProvider = Murl
+        shortURLClient.results[Murl] = GenerateURLResult.Success("https://short.url/abc")
         withAddURLActivity { _, urlField, aliasField, submit ->
             urlField.setText("https://example.com")
             aliasField.setText("not valid!")

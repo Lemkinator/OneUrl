@@ -22,10 +22,12 @@ import com.android.volley.toolbox.StringRequest
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
 import de.lemke.oneurl.domain.model.ShortURLProvider
+import de.lemke.oneurl.domain.model.TargetURL
 import de.lemke.oneurl.domain.model.Tly
 import de.lemke.oneurl.domain.model.TlyApiKey
 import de.lemke.oneurl.domain.model.URL
 import de.lemke.oneurl.domain.model.Unknown
+import de.lemke.oneurl.domain.model.targetURL
 import io.kotest.matchers.shouldBe
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
@@ -58,12 +60,12 @@ class DefaultShortURLClientTest {
 
         override fun getCreateRequest(
             queue: VolleyQueue,
-            longURL: String,
+            longURL: TargetURL,
             alias: String,
             successCallback: (shortURL: String) -> Unit,
             errorCallback: (error: GenerateURLError) -> Unit,
         ): Request<*> {
-            requests += longURL to alias
+            requests += longURL.value to alias
             answer(successCallback, errorCallback)
             return StringRequest(Request.Method.GET, "$baseURL/create", {}, {})
         }
@@ -91,7 +93,7 @@ class DefaultShortURLClientTest {
         runTest {
             val provider = TestProvider(answer = { success, _ -> success("https://test.example/abc") })
 
-            client.create(provider, "https://example.com", "abc")
+            client.create(provider, targetURL("https://example.com"), "abc")
 
             provider.requests shouldBe listOf("https://example.com" to "abc")
             queue.added.single().url shouldBe "https://test.example/create"
@@ -102,7 +104,7 @@ class DefaultShortURLClientTest {
         runTest {
             val provider = TestProvider(answer = { success, _ -> success("https://test.example/abc") })
 
-            client.create(provider, "https://example.com", "") shouldBe GenerateURLResult.Success("https://test.example/abc")
+            client.create(provider, targetURL("https://example.com"), "") shouldBe GenerateURLResult.Success("https://test.example/abc")
         }
 
     @Test
@@ -110,7 +112,8 @@ class DefaultShortURLClientTest {
         runTest {
             val provider = TestProvider(answer = { _, error -> error(GenerateURLError.RateLimitExceeded) })
 
-            client.create(provider, "https://example.com", "") shouldBe GenerateURLResult.Failure(GenerateURLError.RateLimitExceeded)
+            client.create(provider, targetURL("https://example.com"), "") shouldBe
+                GenerateURLResult.Failure(GenerateURLError.RateLimitExceeded)
         }
 
     @Test
@@ -122,7 +125,7 @@ class DefaultShortURLClientTest {
                     error(GenerateURLError.NoInternet)
                 })
 
-            client.create(provider, "https://example.com", "") shouldBe GenerateURLResult.Success("https://test.example/first")
+            client.create(provider, targetURL("https://example.com"), "") shouldBe GenerateURLResult.Success("https://test.example/first")
         }
 
     @Test
@@ -134,7 +137,8 @@ class DefaultShortURLClientTest {
                     error(GenerateURLError.NoInternet)
                 })
 
-            client.create(provider, "https://example.com", "") shouldBe GenerateURLResult.Failure(GenerateURLError.RateLimitExceeded)
+            client.create(provider, targetURL("https://example.com"), "") shouldBe
+                GenerateURLResult.Failure(GenerateURLError.RateLimitExceeded)
         }
 
     @Test
@@ -146,7 +150,8 @@ class DefaultShortURLClientTest {
                     success("https://test.example/late")
                 })
 
-            client.create(provider, "https://example.com", "") shouldBe GenerateURLResult.Failure(GenerateURLError.RateLimitExceeded)
+            client.create(provider, targetURL("https://example.com"), "") shouldBe
+                GenerateURLResult.Failure(GenerateURLError.RateLimitExceeded)
         }
 
     @Test
@@ -154,7 +159,7 @@ class DefaultShortURLClientTest {
         runTest {
             queue.onAdd = { it.deliverResponse(JSONObject("""{"short_url":"https://t.ly/abc"}""")) }
 
-            client.create(Tly.Default, "https://example.com", "") shouldBe GenerateURLResult.Success("https://t.ly/abc")
+            client.create(Tly.Default, targetURL("https://example.com"), "") shouldBe GenerateURLResult.Success("https://t.ly/abc")
 
             queue.added.single().url shouldBe "https://t.ly/api/v1/link/shorten"
         }
@@ -165,7 +170,7 @@ class DefaultShortURLClientTest {
             tlyKeys.apiKey = TlyApiKey.ofOrNull("secret")
             queue.onAdd = { it.deliverResponse(JSONObject("""{"short_url":"https://t.ly/abc"}""")) }
 
-            client.create(Tly.Ibitly, "https://example.com", "") shouldBe GenerateURLResult.Success("https://t.ly/abc")
+            client.create(Tly.Ibitly, targetURL("https://example.com"), "") shouldBe GenerateURLResult.Success("https://t.ly/abc")
 
             queue.added.single().url shouldBe "https://api.t.ly/api/v1/link/shorten"
             queue.added.single().headers["authorization"] shouldBe "Bearer secret"
@@ -177,7 +182,8 @@ class DefaultShortURLClientTest {
             tlyKeys.apiKey = TlyApiKey.ofOrNull("secret")
             tlyKeys.failing = true
 
-            client.create(Tly.Default, "https://example.com", "") shouldBe GenerateURLResult.Failure(GenerateURLError.TlyKeyRejected)
+            client.create(Tly.Default, targetURL("https://example.com"), "") shouldBe
+                GenerateURLResult.Failure(GenerateURLError.TlyKeyRejected)
 
             queue.added shouldBe emptyList()
         }
@@ -188,7 +194,7 @@ class DefaultShortURLClientTest {
             tlyKeys.apiKey = TlyApiKey.ofOrNull("secret")
             val provider = TestProvider(answer = { success, _ -> success("https://test.example/abc") })
 
-            client.create(provider, "https://example.com", "")
+            client.create(provider, targetURL("https://example.com"), "")
 
             queue.added
                 .single()
@@ -200,7 +206,7 @@ class DefaultShortURLClientTest {
     @Test
     fun `create for an unavailable provider fails with its error and queues nothing`() =
         runTest {
-            client.create(Unknown(), "https://example.com", "") shouldBe GenerateURLResult.Failure(GenerateURLError.Unknown())
+            client.create(Unknown(), targetURL("https://example.com"), "") shouldBe GenerateURLResult.Failure(GenerateURLError.Unknown())
 
             queue.added.size shouldBe 0
         }
@@ -208,7 +214,7 @@ class DefaultShortURLClientTest {
     @Test
     fun `cancelling create cancels the queued request`() =
         runTest {
-            val job = launch { client.create(TestProvider(), "https://example.com", "") }
+            val job = launch { client.create(TestProvider(), targetURL("https://example.com"), "") }
             runCurrent()
 
             job.cancel()

@@ -21,7 +21,6 @@ import android.util.Log
 import com.android.volley.NoConnectionError
 import com.android.volley.Request
 import com.android.volley.toolbox.StringRequest
-import de.lemke.commonutils.ui.utils.urlEncodeAmpersand
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
 import org.json.JSONException
@@ -86,8 +85,6 @@ object Tinube : ShortURLProvider {
             ),
         )
 
-    override fun sanitizeLongURL(url: String) = url.urlEncodeAmpersand()
-
     override fun getURLClickCount(
         queue: VolleyQueue,
         url: URL,
@@ -121,13 +118,13 @@ object Tinube : ShortURLProvider {
 
     override fun getCreateRequest(
         queue: VolleyQueue,
-        longURL: String,
+        longURL: TargetURL,
         alias: String,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
     ): StringRequest {
         val tag = "CreateRequest_$name"
-        Log.d(tag, "start request: $apiURL [{longUrl: $longURL, urlCode: $alias}]")
+        Log.d(tag, "start request: $apiURL [{longUrl: ${longURL.ampersandEncodedWire()}, urlCode: $alias}]")
         return object : StringRequest(
             Method.POST,
             apiURL,
@@ -173,7 +170,8 @@ object Tinube : ShortURLProvider {
         ) {
             override fun getHeaders() = mapOf("next-action" to "74b2f223fe2b6e65737e07eeabae72c67abf76b2")
 
-            override fun getBody() = "[{\"longUrl\":\"$longURL\",\"urlCode\":\"$alias\"}]".toByteArray(Charsets.UTF_8)
+            override fun getBody() =
+                "[{\"longUrl\":\"${longURL.ampersandEncodedWire()}\",\"urlCode\":\"$alias\"}]".toByteArray(Charsets.UTF_8)
         }
     }
 }

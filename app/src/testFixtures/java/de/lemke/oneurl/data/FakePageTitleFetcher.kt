@@ -16,13 +16,15 @@
 
 package de.lemke.oneurl.data
 
+import de.lemke.oneurl.domain.model.TargetURL
+
 /** Answers the title set in [titles] for a URL, or null; records each requested URL. */
 class FakePageTitleFetcher : PageTitleFetcher {
     val titles = mutableMapOf<String, String>()
     val requested = mutableListOf<String>()
 
-    override suspend fun title(url: String): String? {
-        requested += url
-        return titles[url]
+    override suspend fun title(url: TargetURL): String? {
+        requested += url.value
+        return titles[url.value]
     }
 }

@@ -22,7 +22,6 @@ import com.android.volley.NoConnectionError
 import com.android.volley.Request
 import com.android.volley.VolleyError
 import com.android.volley.toolbox.StringRequest
-import de.lemke.commonutils.ui.utils.urlEncodeAmpersand
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
 import de.lemke.commonutils.R as commonutilsR
@@ -44,8 +43,6 @@ object Murl : ShortURLProvider {
     override val name = "murl.com"
     override val baseURL = "https://murl.com"
     override val apiURL = "$baseURL/api"
-
-    override fun sanitizeLongURL(url: String) = url.urlEncodeAmpersand()
 
     override fun getTipsCardTitleAndInfo(context: Context) =
         Pair(
@@ -95,13 +92,13 @@ object Murl : ShortURLProvider {
 
     override fun getCreateRequest(
         queue: VolleyQueue,
-        longURL: String,
+        longURL: TargetURL,
         alias: String,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
     ): StringRequest {
         val tag = "CreateRequest_$name"
-        val url = "$apiURL?url=$longURL"
+        val url = "$apiURL?url=${longURL.ampersandEncodedWire()}"
         Log.d(tag, "start request: $url")
         return StringRequest(
             Request.Method.GET,

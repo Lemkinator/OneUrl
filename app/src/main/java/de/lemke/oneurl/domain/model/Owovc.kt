@@ -111,7 +111,7 @@ sealed class Owovc : ShortURLProvider {
 
     fun getOwovcCreateRequest(
         generator: String,
-        longURL: String,
+        longURL: TargetURL,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
     ): JsonObjectRequest {
@@ -122,7 +122,7 @@ sealed class Owovc : ShortURLProvider {
             apiURL,
             JSONObject(
                 mapOf(
-                    "link" to longURL,
+                    "link" to longURL.value,
                     "generator" to generator,
                     "metadata" to "IGNORE", // IGNORE, OWOIFY, PROXY
                 ),
@@ -193,7 +193,7 @@ sealed class Owovc : ShortURLProvider {
 
         override fun getCreateRequest(
             queue: VolleyQueue,
-            longURL: String,
+            longURL: TargetURL,
             alias: String,
             successCallback: (shortURL: String) -> Unit,
             errorCallback: (error: GenerateURLError) -> Unit,
@@ -225,7 +225,7 @@ sealed class Owovc : ShortURLProvider {
 
         override fun getCreateRequest(
             queue: VolleyQueue,
-            longURL: String,
+            longURL: TargetURL,
             alias: String,
             successCallback: (shortURL: String) -> Unit,
             errorCallback: (error: GenerateURLError) -> Unit,
@@ -257,7 +257,7 @@ sealed class Owovc : ShortURLProvider {
 
         override fun getCreateRequest(
             queue: VolleyQueue,
-            longURL: String,
+            longURL: TargetURL,
             alias: String,
             successCallback: (shortURL: String) -> Unit,
             errorCallback: (error: GenerateURLError) -> Unit,
@@ -289,7 +289,7 @@ sealed class Owovc : ShortURLProvider {
 
         override fun getCreateRequest(
             queue: VolleyQueue,
-            longURL: String,
+            longURL: TargetURL,
             alias: String,
             successCallback: (shortURL: String) -> Unit,
             errorCallback: (error: GenerateURLError) -> Unit,

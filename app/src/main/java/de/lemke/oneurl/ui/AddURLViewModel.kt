@@ -31,6 +31,7 @@ import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
 import de.lemke.oneurl.domain.model.ShortURLProvider
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
+import de.lemke.oneurl.domain.model.TargetURL
 import de.lemke.oneurl.domain.model.URL
 import java.time.ZonedDateTime
 import javax.inject.Inject
@@ -96,7 +97,11 @@ class AddURLViewModel @Inject constructor(
         if (state.value.isLoading) return
         viewModelScope.launch {
             val provider = state.value.selectedProvider
-            val longURL = provider.normalizeLongURL(longURLRaw)
+            val longURL = TargetURL.from(longURLRaw)
+            if (longURL == null) {
+                complete(AddUrlOutcome.Failed(GenerateURLError.InvalidURL))
+                return@launch
+            }
             state.update { it.copy(isLoading = true, loadingMessageRes = de.lemke.oneurl.R.string.checking_duplicates) }
 
             val existingURLs = getURL(provider, longURL)
@@ -130,7 +135,7 @@ class AddURLViewModel @Inject constructor(
                         addURL(
                             URL(
                                 shortURL = result.shortURL,
-                                longURL = longURL,
+                                longURL = longURL.value,
                                 shortURLProvider = provider,
                                 favorite = false,
                                 title = title,

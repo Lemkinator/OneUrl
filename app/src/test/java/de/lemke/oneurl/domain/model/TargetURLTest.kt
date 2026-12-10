@@ -65,6 +65,14 @@ class TargetURLTest : ShouldSpec(
                 canonicalOf("https://example.com:44a/a") shouldNotBe canonicalOf("https://example.com/a")
             }
 
+            should("keep a port with a character below the digits") {
+                canonicalOf("https://example.com:+80/a") shouldNotBe canonicalOf("https://example.com/a")
+            }
+
+            should("keep a port behind a scheme without a default port") {
+                canonicalOf("ftp://example.com:80/a") shouldNotBe canonicalOf("ftp://example.com/a")
+            }
+
             should("treat a numeric host without a colon as a host") {
                 canonicalOf("https://8080/a") shouldNotBe canonicalOf("https://80/a")
             }

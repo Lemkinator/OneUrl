@@ -44,14 +44,14 @@ class TinubeTest {
 
     @Test
     fun `create request sends the expected next-action header`() {
-        val req = Tinube.getCreateRequest(queue, longURL, "abc", { }, { fail("unexpected error") })
+        val req = Tinube.getCreateRequest(queue, targetURL(longURL), "abc", { }, { fail("unexpected error") })
 
         req.headers shouldBe mapOf("next-action" to "74b2f223fe2b6e65737e07eeabae72c67abf76b2")
     }
 
     @Test
     fun `create request body contains the longURL and alias as urlCode`() {
-        val req = Tinube.getCreateRequest(queue, longURL, "abc", { }, { fail("unexpected error") })
+        val req = Tinube.getCreateRequest(queue, targetURL(longURL), "abc", { }, { fail("unexpected error") })
 
         String(req.body!!, Charsets.UTF_8) shouldBe """[{"longUrl":"$longURL","urlCode":"abc"}]"""
     }
@@ -59,7 +59,7 @@ class TinubeTest {
     @Test
     fun `succeeds with the short url when status is ok and a urlCode is present`() {
         var result: String? = null
-        val req = Tinube.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })
+        val req = Tinube.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
         val response = """1:{"status":200,"data":{"urlCode":"Nx1ByyelU","longUrl":"$longURL"}}"""
 
         req.deliverResponse(response)
@@ -70,7 +70,7 @@ class TinubeTest {
     @Test
     fun `status 208 maps to AliasAlreadyExists`() {
         var error: GenerateURLError? = null
-        val req = Tinube.getCreateRequest(queue, longURL, "abc", { fail("unexpected success") }, { error = it })
+        val req = Tinube.getCreateRequest(queue, targetURL(longURL), "abc", { fail("unexpected success") }, { error = it })
         val response = """1:{"status":208,"data":"The suffix is already in use"}"""
 
         req.deliverResponse(response)
@@ -81,7 +81,7 @@ class TinubeTest {
     @Test
     fun `an unrecognized status maps to Unknown with that status`() {
         var error: GenerateURLError? = null
-        val req = Tinube.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Tinube.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
         val response = """1:{"status":400,"data":"bad request"}"""
 
         req.deliverResponse(response)
@@ -92,7 +92,7 @@ class TinubeTest {
     @Test
     fun `an unparseable response maps to Unknown with status 200`() {
         var error: GenerateURLError? = null
-        val req = Tinube.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Tinube.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse("this response has no recognizable status marker")
 
@@ -102,7 +102,7 @@ class TinubeTest {
     @Test
     fun `a response whose status marker has no value maps to Unknown with status 200`() {
         var error: GenerateURLError? = null
-        val req = Tinube.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Tinube.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse("1:abc,def")
 
@@ -112,7 +112,7 @@ class TinubeTest {
     @Test
     fun `a response whose status is not a number maps to Unknown with status 200`() {
         var error: GenerateURLError? = null
-        val req = Tinube.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Tinube.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse("""1:{"status":"ok"}""")
 
@@ -122,7 +122,7 @@ class TinubeTest {
     @Test
     fun `offline error maps to ServiceOffline`() {
         var error: GenerateURLError? = null
-        val req = Tinube.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Tinube.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(NoConnectionError())
 
@@ -132,7 +132,7 @@ class TinubeTest {
     @Test
     fun `error with no status code maps to Unknown`() {
         var error: GenerateURLError? = null
-        val req = Tinube.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Tinube.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError("no network"))
 
@@ -142,7 +142,7 @@ class TinubeTest {
     @Test
     fun `error with a status code maps to Unknown with that status`() {
         var error: GenerateURLError? = null
-        val req = Tinube.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Tinube.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(500, ByteArray(0), false, 0L, emptyList())))
 
@@ -152,7 +152,7 @@ class TinubeTest {
     @Test
     fun `status ok without a urlCode maps to Unknown 200`() {
         var error: GenerateURLError? = null
-        val req = Tinube.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Tinube.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
         val response = """1:{"status":200,"data":{"longUrl":"$longURL"}}"""
 
         req.deliverResponse(response)
@@ -163,7 +163,7 @@ class TinubeTest {
     @Test
     fun `error with a status code and a null response body maps to Unknown with that status`() {
         var error: GenerateURLError? = null
-        val req = Tinube.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Tinube.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(404, ByteArray(0), false, 0L, emptyList())))
 
@@ -210,9 +210,10 @@ class TinubeTest {
     }
 
     @Test
-    fun `normalizeLongURL adds https and encodes ampersands`() {
-        Tinube.normalizeLongURL("example.com") shouldBe "https://example.com"
-        Tinube.normalizeLongURL("https://example.com?a=1&b=2") shouldBe "https://example.com?a=1%26b=2"
+    fun `request body keeps the ampersands of the long URL encoded as %26`() {
+        val req = Tinube.getCreateRequest(queue, targetURL("https://example.com/a?b=1&c=2"), "abc", { }, { fail("unexpected error") })
+
+        String(req.body!!, Charsets.UTF_8) shouldBe """[{"longUrl":"https://example.com/a?b=1%26c=2","urlCode":"abc"}]"""
     }
 
     @Test

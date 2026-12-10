@@ -18,23 +18,24 @@ package de.lemke.oneurl.data
 
 import android.util.Log
 import com.android.volley.toolbox.StringRequest
+import de.lemke.oneurl.domain.model.TargetURL
 import javax.inject.Inject
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 interface PageTitleFetcher {
     /** Loads [url] and returns the text of its title tag, or null when the page has none or cannot be loaded. */
-    suspend fun title(url: String): String?
+    suspend fun title(url: TargetURL): String?
 }
 
 class DefaultPageTitleFetcher @Inject constructor(
     private val queue: VolleyQueue,
 ) : PageTitleFetcher {
-    override suspend fun title(url: String): String? =
+    override suspend fun title(url: TargetURL): String? =
         suspendCancellableCoroutine { cont ->
             val req =
                 StringRequest(
-                    url,
+                    url.value,
                     { response ->
                         if (!cont.isActive) return@StringRequest
                         val title =

@@ -45,7 +45,7 @@ class L4fTest {
     @Test
     fun `blank alias succeeds when the response has no error`() {
         var result: String? = null
-        val req = L4f.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })
+        val req = L4f.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse(
             JSONObject("""{"error":false,"message":"Link has been shortened","data":{"id":7498,"shorturl":"https://l4f.com/xyz"}}"""),
@@ -57,7 +57,7 @@ class L4fTest {
     @Test
     fun `alias succeeds when the returned short url matches the requested alias`() {
         var result: String? = null
-        val req = L4f.getCreateRequest(queue, longURL, "asdf", { result = it }, { fail("unexpected error: $it") })
+        val req = L4f.getCreateRequest(queue, targetURL(longURL), "asdf", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse(
             JSONObject("""{"error":false,"message":"Link has been shortened","data":{"id":7498,"shorturl":"https://l4f.com/asdf"}}"""),
@@ -69,7 +69,7 @@ class L4fTest {
     @Test
     fun `fails with URLExistsWithDifferentAlias when the returned short url does not match the requested alias`() {
         var error: GenerateURLError? = null
-        val req = L4f.getCreateRequest(queue, longURL, "asdf", { fail("unexpected success") }, { error = it })
+        val req = L4f.getCreateRequest(queue, targetURL(longURL), "asdf", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(
             JSONObject("""{"error":false,"message":"Link has been shortened","data":{"id":7498,"shorturl":"https://l4f.com/other"}}"""),
@@ -89,7 +89,7 @@ class L4fTest {
             )
         cases.forEach { (message, expected) ->
             var error: GenerateURLError? = null
-            val req = L4f.getCreateRequest(queue, longURL, "asdf", { fail("unexpected success") }, { error = it })
+            val req = L4f.getCreateRequest(queue, targetURL(longURL), "asdf", { fail("unexpected success") }, { error = it })
 
             req.deliverResponse(JSONObject().put("error", true).put("message", message))
 
@@ -100,7 +100,7 @@ class L4fTest {
     @Test
     fun `response falls back to Custom for an unrecognized error message`() {
         var error: GenerateURLError? = null
-        val req = L4f.getCreateRequest(queue, longURL, "asdf", { fail("unexpected success") }, { error = it })
+        val req = L4f.getCreateRequest(queue, targetURL(longURL), "asdf", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject().put("error", true).put("message", "something unexpected happened"))
 
@@ -110,7 +110,7 @@ class L4fTest {
     @Test
     fun `response with JSON null message and shorturl falls back to Custom with an empty message`() {
         var error: GenerateURLError? = null
-        val req = L4f.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = L4f.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject("""{"error":false,"message":null,"data":{"shorturl":null}}"""))
 
@@ -120,7 +120,7 @@ class L4fTest {
     @Test
     fun `network error offline maps to ServiceOffline`() {
         var error: GenerateURLError? = null
-        val req = L4f.getCreateRequest(queue, longURL, "asdf", { fail("unexpected success") }, { error = it })
+        val req = L4f.getCreateRequest(queue, targetURL(longURL), "asdf", { fail("unexpected success") }, { error = it })
 
         req.deliverError(NoConnectionError())
 
@@ -130,7 +130,7 @@ class L4fTest {
     @Test
     fun `network error with no status code maps to Unknown`() {
         var error: GenerateURLError? = null
-        val req = L4f.getCreateRequest(queue, longURL, "asdf", { fail("unexpected success") }, { error = it })
+        val req = L4f.getCreateRequest(queue, targetURL(longURL), "asdf", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError("no network"))
 
@@ -140,7 +140,7 @@ class L4fTest {
     @Test
     fun `network error with a status code maps to Unknown with that status code`() {
         var error: GenerateURLError? = null
-        val req = L4f.getCreateRequest(queue, longURL, "asdf", { fail("unexpected success") }, { error = it })
+        val req = L4f.getCreateRequest(queue, targetURL(longURL), "asdf", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(500, "server exploded".toByteArray(), false, 0L, emptyList())))
 
@@ -150,7 +150,7 @@ class L4fTest {
     @Test
     fun `network error with a null response body maps to Unknown with that status code`() {
         var error: GenerateURLError? = null
-        val req = L4f.getCreateRequest(queue, longURL, "asdf", { fail("unexpected success") }, { error = it })
+        val req = L4f.getCreateRequest(queue, targetURL(longURL), "asdf", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(500, ByteArray(0), false, 0L, emptyList())))
 
@@ -160,7 +160,7 @@ class L4fTest {
     @Test
     fun `response with no error and no shorturl falls back to Custom`() {
         var error: GenerateURLError? = null
-        val req = L4f.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = L4f.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject("""{"error":false,"message":"unexpected shape"}"""))
 
@@ -168,8 +168,10 @@ class L4fTest {
     }
 
     @Test
-    fun `sanitizeLongURL url-encodes ampersands`() {
-        L4f.sanitizeLongURL("https://example.com?a=1&b=2") shouldBe "https://example.com?a=1%26b=2"
+    fun `request url keeps the ampersands of the long URL encoded as %26`() {
+        val req = L4f.getCreateRequest(queue, targetURL("https://example.com/a?b=1&c=2"), "abc", { }, { fail("unexpected error") })
+
+        req.url shouldBe "https://l4f.com/shorten?url=https://example.com/a?b=1%26c=2&custom=abc"
     }
 
     @Test

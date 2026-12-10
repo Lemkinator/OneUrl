@@ -64,9 +64,10 @@ class UlvisTest {
     }
 
     @Test
-    fun `normalizeLongURL adds https and encodes ampersands`() {
-        Ulvis.normalizeLongURL("example.com") shouldBe "https://example.com"
-        Ulvis.normalizeLongURL("https://example.com?a=1&b=2") shouldBe "https://example.com?a=1%26b=2"
+    fun `request url keeps the ampersands of the long URL encoded as %26`() {
+        val req = Ulvis.getCreateRequest(queue, targetURL("https://example.com/a?b=1&c=2"), "abc", { }, { fail("unexpected error") })
+
+        req.url shouldBe "https://ulvis.net/API/write/get?custom=abc&url=https://example.com/a?b=1%26c=2"
     }
 
     @Test
@@ -89,7 +90,7 @@ class UlvisTest {
     @Test
     fun `create request succeeds with the short url from the response`() {
         var result: String? = null
-        val req = Ulvis.getCreateRequest(queue, longURL, "example12", { result = it }, { fail("unexpected error: $it") })
+        val req = Ulvis.getCreateRequest(queue, targetURL(longURL), "example12", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse(JSONObject().put("data", JSONObject().put("url", " https://ulvis.net/example12 ")))
 
@@ -99,7 +100,7 @@ class UlvisTest {
     @Test
     fun `create request custom-taken status maps to AliasAlreadyExists`() {
         var error: GenerateURLError? = null
-        val req = Ulvis.getCreateRequest(queue, longURL, "example12", { fail("unexpected success") }, { error = it })
+        val req = Ulvis.getCreateRequest(queue, targetURL(longURL), "example12", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject().put("data", JSONObject().put("status", "custom-taken")))
 
@@ -116,7 +117,7 @@ class UlvisTest {
             )
         cases.forEach { (code, expected) ->
             var error: GenerateURLError? = null
-            val req = Ulvis.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+            val req = Ulvis.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
             req.deliverResponse(JSONObject().put("error", JSONObject().put("code", code).put("msg", "some message")))
 
@@ -127,7 +128,7 @@ class UlvisTest {
     @Test
     fun `create request falls back to Custom when the error code is unrecognized but a message is present`() {
         var error: GenerateURLError? = null
-        val req = Ulvis.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Ulvis.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject().put("error", JSONObject().put("code", 5).put("msg", "custom name too long")))
 
@@ -137,7 +138,7 @@ class UlvisTest {
     @Test
     fun `create request falls back to Custom with the code and no text when the error code is unrecognized and no message is present`() {
         var error: GenerateURLError? = null
-        val req = Ulvis.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Ulvis.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject().put("error", JSONObject().put("code", 5)))
 
@@ -147,7 +148,7 @@ class UlvisTest {
     @Test
     fun `create request falls back to Unknown when the response has no data and no error`() {
         var error: GenerateURLError? = null
-        val req = Ulvis.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Ulvis.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject())
 
@@ -157,7 +158,7 @@ class UlvisTest {
     @Test
     fun `create request falls back to Unknown when the data url and status are JSON null`() {
         var error: GenerateURLError? = null
-        val req = Ulvis.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Ulvis.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject("""{"data":{"url":null,"status":null}}"""))
 
@@ -167,7 +168,7 @@ class UlvisTest {
     @Test
     fun `create request falls back to Custom with the code and no text when the error msg is JSON null`() {
         var error: GenerateURLError? = null
-        val req = Ulvis.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Ulvis.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject("""{"error":{"code":5,"msg":null}}"""))
 
@@ -177,7 +178,7 @@ class UlvisTest {
     @Test
     fun `create request falls back to Unknown when the error object has no code`() {
         var error: GenerateURLError? = null
-        val req = Ulvis.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Ulvis.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject().put("error", JSONObject().put("msg", "something went wrong")))
 
@@ -187,7 +188,7 @@ class UlvisTest {
     @Test
     fun `create request falls back to Unknown when the error code cannot be parsed as a number`() {
         var error: GenerateURLError? = null
-        val req = Ulvis.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Ulvis.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject().put("error", JSONObject().put("code", "not-a-number")))
 
@@ -197,7 +198,7 @@ class UlvisTest {
     @Test
     fun `create request falls back to Unknown when data status is neither custom-taken nor a usable url`() {
         var error: GenerateURLError? = null
-        val req = Ulvis.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Ulvis.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject().put("data", JSONObject().put("status", "queued")))
 
@@ -207,7 +208,7 @@ class UlvisTest {
     @Test
     fun `create request with a null error body maps to Unknown with the status code`() {
         var error: GenerateURLError? = null
-        val req = Ulvis.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Ulvis.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(500, ByteArray(0), false, 0L, emptyList())))
 
@@ -228,7 +229,7 @@ class UlvisTest {
             )
         cases.forEach { (volleyError, expected) ->
             var error: GenerateURLError? = null
-            val req = Ulvis.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+            val req = Ulvis.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
             req.deliverError(volleyError)
 

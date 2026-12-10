@@ -22,7 +22,6 @@ import com.android.volley.NoConnectionError
 import com.android.volley.Request
 import com.android.volley.VolleyError
 import com.android.volley.toolbox.JsonObjectRequest
-import de.lemke.commonutils.ui.utils.urlEncodeAmpersand
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
 import org.json.JSONObject
@@ -91,17 +90,15 @@ object L4f : ShortURLProvider {
             ),
         )
 
-    override fun sanitizeLongURL(url: String) = url.urlEncodeAmpersand()
-
     override fun getCreateRequest(
         queue: VolleyQueue,
-        longURL: String,
+        longURL: TargetURL,
         alias: String,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
     ): JsonObjectRequest {
         val tag = "CreateRequest_check_$name"
-        val url = "$apiURL?url=$longURL&custom=$alias"
+        val url = "$apiURL?url=${longURL.ampersandEncodedWire()}&custom=$alias"
         Log.d(tag, "start request: $url")
         return JsonObjectRequest(
             Request.Method.POST,
