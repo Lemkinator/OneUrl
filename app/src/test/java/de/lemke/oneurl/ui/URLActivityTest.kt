@@ -580,6 +580,37 @@ class URLActivityTest {
     }
 
     @Test
+    fun `an old row without a scheme shows its text and opens and scans the long url with https`() {
+        val old = seededUrl.copy(shortURL = "https://da.gd/old1", longURL = "example.com/a?b=1%26c=2")
+        runBlocking { urlRepository.addURL(old) }
+        withUrlActivity(old.shortURL) { activity ->
+            val longButton = activity.findViewById<android.widget.TextView>(R.id.url_long_button)
+            longButton.text.toString() shouldBe "example.com/a?b=1%26c=2"
+
+            longButton.performClick()
+            shadowOf(activity).nextStartedActivity.data shouldBe "https://example.com/a?b=1%26c=2".toUri()
+        }
+        withUrlActivity(old.shortURL) { activity ->
+            activity.onOptionsItemSelected(menuItem(R.id.url_toolbar_urlhaus)).shouldBeTrue()
+
+            shadowOf(activity).nextStartedActivity.data shouldBe
+                "https://urlhaus.abuse.ch/browse.php?search=https%3A%2F%2Fexample.com%2Fa%3Fb%3D1%2526c%3D2".toUri()
+        }
+    }
+
+    @Test
+    fun `a row with a blank long url opens and scans nothing`() {
+        val blank = seededUrl.copy(shortURL = "https://da.gd/blank1", longURL = "")
+        runBlocking { urlRepository.addURL(blank) }
+        withUrlActivity(blank.shortURL) { activity ->
+            activity.findViewById<android.view.View>(R.id.url_long_button).performClick()
+            activity.onOptionsItemSelected(menuItem(R.id.url_toolbar_urlhaus)).shouldBeFalse()
+
+            shadowOf(activity).nextStartedActivity shouldBe null
+        }
+    }
+
+    @Test
     fun `long-clicking the long url button copies it to the clipboard`() {
         withUrlActivity { activity ->
             val handled = activity.findViewById<android.view.View>(R.id.url_long_button).performLongClick()
