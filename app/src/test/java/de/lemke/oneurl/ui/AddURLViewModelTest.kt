@@ -266,7 +266,7 @@ class AddURLViewModelTest : ShouldSpec(
             shortURLClient.created.size shouldBe 1
         }
 
-        should("submit keeps the long URL of a provider whose sanitizer already added https unchanged") {
+        should("submit keeps the http scheme of a Dagd URL and encodes its ampersands") {
             userSettings.selectedShortURLProvider = Dagd
             shortURLClient.results[Dagd] = GenerateURLResult.Success("https://da.gd/abc")
             val viewModel = newViewModel()

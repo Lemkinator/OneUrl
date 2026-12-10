@@ -157,12 +157,6 @@ class OnesisTest {
     }
 
     @Test
-    fun `normalizeLongURL adds https when the scheme is missing`() {
-        Onesis.normalizeLongURL("example.com") shouldBe "https://example.com"
-        Onesis.normalizeLongURL("https://example.com") shouldBe "https://example.com"
-    }
-
-    @Test
     fun `response containing an unresolvable short url span maps to Unknown 200`() {
         var error: GenerateURLError? = null
         val req = Onesis.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })

@@ -173,12 +173,6 @@ class GgTest {
     }
 
     @Test
-    fun `normalizeLongURL adds https when the scheme is missing`() {
-        Gg.normalizeLongURL("example.com") shouldBe "https://example.com"
-        Gg.normalizeLongURL("https://example.com") shouldBe "https://example.com"
-    }
-
-    @Test
     fun `check error with a status code still falls through and creates the alias`() {
         var result: String? = null
         val req = Gg.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })

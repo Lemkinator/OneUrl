@@ -228,4 +228,9 @@ class MurlTest {
 
         clicks shouldBe null
     }
+
+    @Test
+    fun `normalizeLongURL adds https and encodes ampersands`() {
+        Murl.normalizeLongURL("example.com?a=1&b=2") shouldBe "https://example.com?a=1%26b=2"
+    }
 }

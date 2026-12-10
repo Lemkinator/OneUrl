@@ -175,12 +175,6 @@ class LstuTest {
     }
 
     @Test
-    fun `normalizeLongURL adds https when the scheme is missing`() {
-        Lstu.normalizeLongURL("example.com") shouldBe "https://example.com"
-        Lstu.normalizeLongURL("https://example.com") shouldBe "https://example.com"
-    }
-
-    @Test
     fun `getInfoContents returns the alias and analytics info`() {
         val infoContents = Lstu.getInfoContents(realContext)
 

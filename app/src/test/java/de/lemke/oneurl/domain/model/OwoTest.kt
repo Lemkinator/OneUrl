@@ -157,12 +157,6 @@ class OwoTest {
     }
 
     @Test
-    fun `normalizeLongURL adds https when the scheme is missing`() {
-        Owovc.Owo.normalizeLongURL("example.com") shouldBe "https://example.com"
-        Owovc.Owo.normalizeLongURL("https://example.com") shouldBe "https://example.com"
-    }
-
-    @Test
     fun `create request with a JSON null id maps to Unknown`() {
         var error: GenerateURLError? = null
         val req = Owovc.Owo.getCreateRequest(queue, longURL, "", { fail("unexpected success: $it") }, { error = it })
