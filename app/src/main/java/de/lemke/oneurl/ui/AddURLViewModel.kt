@@ -26,6 +26,7 @@ import de.lemke.oneurl.domain.AddURLUseCase
 import de.lemke.oneurl.domain.GetURLTitleUseCase
 import de.lemke.oneurl.domain.GetURLUseCase
 import de.lemke.oneurl.domain.generateURL.GenerateURLUseCase
+import de.lemke.oneurl.domain.model.AddURLResult
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
 import de.lemke.oneurl.domain.model.ShortURLProvider
@@ -125,18 +126,29 @@ class AddURLViewModel @Inject constructor(
                 }
 
                 is GenerateURLResult.Success -> {
-                    addURL(
-                        URL(
-                            shortURL = result.shortURL,
-                            longURL = longURL,
-                            shortURLProvider = provider,
-                            favorite = false,
-                            title = title,
-                            description = description,
-                            added = ZonedDateTime.now(),
-                        ),
+                    val addResult =
+                        addURL(
+                            URL(
+                                shortURL = result.shortURL,
+                                longURL = longURL,
+                                shortURLProvider = provider,
+                                favorite = false,
+                                title = title,
+                                description = description,
+                                added = ZonedDateTime.now(),
+                            ),
+                        )
+                    complete(
+                        when (addResult) {
+                            AddURLResult.AlreadyStored -> {
+                                AddUrlOutcome.AlreadyShortened(result.shortURL)
+                            }
+
+                            AddURLResult.Added -> {
+                                if (userSettings.autoCopyOnCreate) AddUrlOutcome.Copy(result.shortURL, title) else AddUrlOutcome.Saved
+                            }
+                        },
                     )
-                    complete(if (userSettings.autoCopyOnCreate) AddUrlOutcome.Copy(result.shortURL, title) else AddUrlOutcome.Saved)
                 }
             }
         }

@@ -144,7 +144,8 @@ class UrlBackupSectionTest : UrlBackupSectionContract() {
     @Test
     fun `export writes added with its offset`(): Unit =
         runBlocking {
-            database.urlDao().insert(urlDb("https://da.gd/a", ZonedDateTime.of(2026, 10, 27, 14, 30, 0, 0, ZoneId.of("Asia/Tokyo"))))
+            val tokyo = ZonedDateTime.of(2026, 10, 27, 14, 30, 0, 0, ZoneId.of("Asia/Tokyo"))
+            database.urlDao().insertIfAbsent(urlDb("https://da.gd/a", tokyo))
 
             section.exportEntries().single().added shouldBe "2026-10-27T14:30:00+09:00"
         }
@@ -165,7 +166,7 @@ class UrlBackupSectionTest : UrlBackupSectionContract() {
     fun `replace changes only the favorite flag and keeps the stored zone`(): Unit =
         runBlocking {
             val tokyo = ZonedDateTime.of(2026, 10, 27, 14, 30, 0, 0, ZoneId.of("Asia/Tokyo"))
-            database.urlDao().insert(urlDb("https://da.gd/a", tokyo))
+            database.urlDao().insertIfAbsent(urlDb("https://da.gd/a", tokyo))
             val local = section.exportEntries().single()
 
             section.replace(local, local.copy(favorite = true, title = "other"))

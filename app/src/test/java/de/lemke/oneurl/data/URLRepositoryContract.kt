@@ -18,6 +18,7 @@ package de.lemke.oneurl.data
 
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import de.lemke.oneurl.domain.model.AddURLResult
 import de.lemke.oneurl.domain.model.Dagd
 import de.lemke.oneurl.domain.model.ShortURLProvider
 import de.lemke.oneurl.domain.model.Tinyurl
@@ -171,31 +172,29 @@ abstract class URLRepositoryContract {
         }
 
     @Test
-    fun `addURL of a stored short url replaces it and keeps the added order`() =
+    fun `addURL of a stored short url keeps the stored url and the added order`() =
         runTest(dispatcher) {
             val repository = createRepository()
             val older = url("https://da.gd/older", added = ZonedDateTime.of(2024, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC))
             val newer = url("https://da.gd/newer", added = ZonedDateTime.of(2024, 6, 1, 0, 0, 0, 0, ZoneOffset.UTC))
-            repository.addURL(older)
-            repository.addURL(newer)
-            val replacement = older.copy(title = "replaced")
+            repository.addURL(older) shouldBe AddURLResult.Added
+            repository.addURL(newer) shouldBe AddURLResult.Added
 
-            repository.addURL(replacement)
+            repository.addURL(older.copy(title = "replaced")) shouldBe AddURLResult.AlreadyStored
 
-            repository.stored() shouldBe listOf(newer, replacement)
+            repository.stored() shouldBe listOf(newer, older)
         }
 
     @Test
-    fun `addURL of a stored short url lists it first among equal added instants`() =
+    fun `addURL of a stored short url keeps its place among equal added instants`() =
         runTest(dispatcher) {
             val repository = createRepository()
             repository.addURL(first)
             repository.addURL(second)
-            val replacement = first.copy(title = "replaced")
 
-            repository.addURL(replacement)
+            repository.addURL(first.copy(title = "replaced")) shouldBe AddURLResult.AlreadyStored
 
-            repository.stored() shouldBe listOf(replacement, second)
+            repository.stored() shouldBe listOf(second, first)
         }
 
     @Test
@@ -306,13 +305,14 @@ abstract class URLRepositoryContract {
         }
 
     @Test
-    fun `observeURLs emits after addURL, also for an unchanged url`() =
+    fun `observeURLs emits after addURL but not for a stored short url`() =
         observeWhileWriting { repository ->
             repository.addURL(third)
             awaitItem() shouldBe listOf(third, second, first)
 
-            repository.addURL(third)
-            awaitItem() shouldBe listOf(third, second, first)
+            repository.addURL(third) shouldBe AddURLResult.AlreadyStored
+            settle()
+            expectNoEvents()
         }
 
     @Test

@@ -26,8 +26,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface URLDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(url: URLDb)
+    /** Returns the new row id, or -1 when a row with the same short URL is stored; that row stays untouched. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIfAbsent(url: URLDb): Long
 
     @Query("SELECT * FROM url WHERE shortURL = :shortURL")
     suspend fun getURL(shortURL: String): URLDb?

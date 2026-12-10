@@ -177,6 +177,21 @@ class AddURLViewModelTest : ShouldSpec(
             shortURLClient.created shouldBe emptyList()
         }
 
+        should("submit holds AlreadyShortened and keeps the row when the provider returns a stored short URL") {
+            val stored =
+                testUrl(shortURL = "https://is.gd/X", provider = VgdIsgd.Isgd, favorite = true).copy(longURL = "https://example.com/a/")
+            repository = FakeURLRepository(listOf(stored))
+            shortURLClient.results[VgdIsgd.Isgd] = GenerateURLResult.Success("https://is.gd/X")
+            userSettings.selectedShortURLProvider = VgdIsgd.Isgd
+            val viewModel = newViewModel()
+
+            viewModel.submit("https://example.com/a", "", "Neu")
+
+            viewModel.outcome.value shouldBe AddUrlOutcome.AlreadyShortened("https://is.gd/X")
+            repository.urls shouldBe listOf(stored)
+            shortURLClient.created.size shouldBe 1
+        }
+
         should("submit generates a URL when the alias does not match an existing entry") {
             val other = testUrl(shortURL = "${provider.baseURL}/other", provider = provider)
             repository = FakeURLRepository(listOf(other))
@@ -357,6 +372,7 @@ class AddURLViewModelTest : ShouldSpec(
             viewModel.onOutcomeHandled(AddUrlOutcome.Saved)
 
             viewModel.outcome.value shouldBe AddUrlOutcome.None
+            shortURLClient.results[provider] = GenerateURLResult.Success("https://short.url/def")
             viewModel.submit("https://example.org", "", "")
             viewModel.outcome.value shouldBe AddUrlOutcome.Saved
             shortURLClient.created shouldBe

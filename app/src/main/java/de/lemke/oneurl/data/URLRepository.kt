@@ -19,6 +19,7 @@ package de.lemke.oneurl.data
 import de.lemke.oneurl.data.database.URLDao
 import de.lemke.oneurl.data.database.urlFromDb
 import de.lemke.oneurl.data.database.urlToDb
+import de.lemke.oneurl.domain.model.AddURLResult
 import de.lemke.oneurl.domain.model.ShortURLProvider
 import de.lemke.oneurl.domain.model.URL
 import java.time.chrono.ChronoZonedDateTime
@@ -37,8 +38,8 @@ interface URLRepository {
         longURL: String,
     ): List<URL>
 
-    /** Stores [url]; a stored URL with the same short URL is replaced, and [url] lists first among URLs with an equal `added` instant. */
-    suspend fun addURL(url: URL)
+    /** Stores [url] unless its short URL is stored; then changes nothing. */
+    suspend fun addURL(url: URL): AddURLResult
 
     /** Replaces the stored URL with the short URL of [url] in place; stores nothing for an unknown short URL. */
     suspend fun updateURL(url: URL)
@@ -62,7 +63,8 @@ class DefaultURLRepository @Inject constructor(
         longURL: String,
     ): List<URL> = urlDao.getURL(provider.name, longURL).map(::urlFromDb).newestAddedFirst()
 
-    override suspend fun addURL(url: URL) = urlDao.insert(urlToDb(url))
+    override suspend fun addURL(url: URL): AddURLResult =
+        if (urlDao.insertIfAbsent(urlToDb(url)) == ROW_EXISTS) AddURLResult.AlreadyStored else AddURLResult.Added
 
     override suspend fun updateURL(url: URL) = urlDao.update(urlToDb(url))
 
@@ -72,6 +74,8 @@ class DefaultURLRepository @Inject constructor(
 
     override suspend fun deleteURLs(urls: List<URL>) = urlDao.delete(urls.map(::urlToDb))
 }
+
+private const val ROW_EXISTS = -1L
 
 internal val newestAddedFirstOrder: Comparator<URL> = compareByDescending(ChronoZonedDateTime.timeLineOrder()) { it.added }
 

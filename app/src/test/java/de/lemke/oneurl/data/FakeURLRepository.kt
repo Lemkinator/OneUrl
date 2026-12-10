@@ -16,6 +16,7 @@
 
 package de.lemke.oneurl.data
 
+import de.lemke.oneurl.domain.model.AddURLResult
 import de.lemke.oneurl.domain.model.ShortURLProvider
 import de.lemke.oneurl.domain.model.URL
 import kotlinx.coroutines.channels.BufferOverflow
@@ -23,7 +24,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 
 /**
- * Keeps [urls] in memory, latest `added` first and the newer insert first among equals, with the replace-on-add and update-in-place rules of [DefaultURLRepository].
+ * Keeps [urls] in memory, latest `added` first and the newer insert first among equals, with the keep-on-add and update-in-place rules of [DefaultURLRepository].
  * Like Room, [observeURLs] emits after every write that touches a row, even when the rows stay equal.
  */
 internal class FakeURLRepository(
@@ -49,9 +50,11 @@ internal class FakeURLRepository(
         longURL: String,
     ): List<URL> = urls.filter { it.shortURLProvider.name == provider.name && it.longURL == longURL }
 
-    override suspend fun addURL(url: URL) {
+    override suspend fun addURL(url: URL): AddURLResult {
+        if (urls.any { it.shortURL == url.shortURL }) return AddURLResult.AlreadyStored
         sequences[url.shortURL] = ++lastSequence
-        rows.emit((urls.filterNot { it.shortURL == url.shortURL } + url).byAddedAndInsert())
+        rows.emit((urls + url).byAddedAndInsert())
+        return AddURLResult.Added
     }
 
     override suspend fun updateURL(url: URL) = updateURLs(listOf(url))
