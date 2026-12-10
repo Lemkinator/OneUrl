@@ -19,6 +19,7 @@ package de.lemke.oneurl.domain.model
 import android.annotation.SuppressLint
 import android.content.Context
 import android.util.Log
+import androidx.core.net.toUri
 import com.android.volley.Request
 import de.lemke.commonutils.ui.utils.urlEncodeAmpersand
 import de.lemke.oneurl.data.VolleyQueue
@@ -121,6 +122,18 @@ object ShortURLProviderCompanion {
  * unproven send this form.
  */
 internal fun TargetURL.ampersandEncodedWire(): String = value.urlEncodeAmpersand()
+
+/** [base] with each non-null parameter appended as a fully percent-encoded query parameter, in order. */
+internal fun apiRequestURL(
+    base: String,
+    vararg params: Pair<String, String?>,
+): String =
+    base
+        .toUri()
+        .buildUpon()
+        .apply { params.forEach { (key, value) -> if (value != null) appendQueryParameter(key, value) } }
+        .build()
+        .toString()
 
 /** A provider that only names stored links; it cannot create new ones. */
 abstract class UnavailableProvider : ShortURLProvider {

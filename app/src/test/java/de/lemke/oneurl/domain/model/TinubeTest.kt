@@ -27,6 +27,7 @@ import de.lemke.oneurl.data.FakeVolleyQueue
 import de.lemke.oneurl.data.deliverResponse
 import io.kotest.matchers.shouldBe
 import java.time.ZonedDateTime
+import org.json.JSONArray
 import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,7 +54,7 @@ class TinubeTest {
     fun `create request body contains the longURL and alias as urlCode`() {
         val req = Tinube.getCreateRequest(queue, targetURL(longURL), "abc", { }, { fail("unexpected error") })
 
-        String(req.body!!, Charsets.UTF_8) shouldBe """[{"longUrl":"$longURL","urlCode":"abc"}]"""
+        String(req.body!!, Charsets.UTF_8) shouldBe """[{"longUrl":"https:\/\/example.com","urlCode":"abc"}]"""
     }
 
     @Test
@@ -210,10 +211,20 @@ class TinubeTest {
     }
 
     @Test
-    fun `request body keeps the ampersands of the long URL encoded as %26`() {
-        val req = Tinube.getCreateRequest(queue, targetURL("https://example.com/a?b=1&c=2"), "abc", { }, { fail("unexpected error") })
+    fun `request body is a JSON array that carries the long URL unchanged`() {
+        val req =
+            Tinube.getCreateRequest(
+                queue,
+                targetURL("https://example.com/a b?q=1&r=2+3#top"),
+                "abc",
+                { },
+                { fail("unexpected error") },
+            )
 
-        String(req.body!!, Charsets.UTF_8) shouldBe """[{"longUrl":"https://example.com/a?b=1%26c=2","urlCode":"abc"}]"""
+        val entry = JSONArray(String(req.body!!, Charsets.UTF_8)).getJSONObject(0)
+
+        entry.getString("longUrl") shouldBe "https://example.com/a b?q=1&r=2+3#top"
+        entry.getString("urlCode") shouldBe "abc"
     }
 
     @Test

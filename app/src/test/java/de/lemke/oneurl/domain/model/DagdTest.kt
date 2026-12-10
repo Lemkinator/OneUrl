@@ -123,10 +123,20 @@ class DagdTest {
     }
 
     @Test
-    fun `request url keeps the ampersands of the long URL encoded as %26`() {
-        val req = Dagd.getCreateRequest(queue, targetURL("https://example.com/a?b=1&c=2"), "", { }, { fail("unexpected error") })
+    fun `request url encodes the whole long URL as one query parameter`() {
+        val req = Dagd.getCreateRequest(queue, targetURL("https://example.com/a b?q=1&r=2+3#top"), "", { }, { fail("unexpected error") })
 
-        req.url shouldBe "https://da.gd/shorten?url=https://example.com/a?b=1%26c=2"
+        req.url shouldBe "https://da.gd/shorten?url=https%3A%2F%2Fexample.com%2Fa%20b%3Fq%3D1%26r%3D2%2B3%23top"
+    }
+
+    @Test
+    fun `alias create request after a 404 encodes the long URL and appends the alias`() {
+        val req = Dagd.getCreateRequest(queue, targetURL("https://example.com/a b?q=1&r=2+3#top"), "abc", { }, { fail("unexpected error") })
+
+        req.deliverError(VolleyError(NetworkResponse(404, ByteArray(0), false, 0L, emptyList())))
+
+        queue.added.single().url shouldBe
+            "https://da.gd/shorten?url=https%3A%2F%2Fexample.com%2Fa%20b%3Fq%3D1%26r%3D2%2B3%23top&shorturl=abc"
     }
 
     @Test

@@ -56,7 +56,14 @@ sealed class VgdIsgd : ShortURLProvider {
         errorCallback: (error: GenerateURLError) -> Unit,
     ): JsonObjectRequest {
         val tag = "CreateRequest_$name"
-        val url = apiURL + "?format=json&url=" + longURL.ampersandEncodedWire() + if (alias.isBlank()) "" else "&shorturl=$alias&logstats=1"
+        val url =
+            apiRequestURL(
+                apiURL,
+                "format" to "json",
+                "url" to longURL.value,
+                "shorturl" to alias.takeIf { it.isNotBlank() },
+                "logstats" to "1".takeIf { alias.isNotBlank() },
+            )
         Log.d(tag, "start request: $url")
         return JsonObjectRequest(
             Request.Method.GET,

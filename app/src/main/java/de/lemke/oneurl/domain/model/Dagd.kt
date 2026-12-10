@@ -149,7 +149,7 @@ object Dagd : ShortURLProvider {
         errorCallback: (error: GenerateURLError) -> Unit,
     ): StringRequest {
         val tag = "CreateRequest_create_$name"
-        val url = apiURL + "?url=" + longURL.ampersandEncodedWire() + if (alias.isBlank()) "" else "&shorturl=$alias"
+        val url = apiRequestURL(apiURL, "url" to longURL.value, "shorturl" to alias.takeIf { it.isNotBlank() })
         Log.d(tag, "start request: $url")
         return StringRequest(
             Request.Method.GET,

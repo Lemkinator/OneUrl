@@ -23,6 +23,7 @@ import com.android.volley.Request
 import com.android.volley.toolbox.StringRequest
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -124,7 +125,7 @@ object Tinube : ShortURLProvider {
         errorCallback: (error: GenerateURLError) -> Unit,
     ): StringRequest {
         val tag = "CreateRequest_$name"
-        Log.d(tag, "start request: $apiURL [{longUrl: ${longURL.ampersandEncodedWire()}, urlCode: $alias}]")
+        Log.d(tag, "start request: $apiURL [{longUrl: $longURL, urlCode: $alias}]")
         return object : StringRequest(
             Method.POST,
             apiURL,
@@ -171,7 +172,10 @@ object Tinube : ShortURLProvider {
             override fun getHeaders() = mapOf("next-action" to "74b2f223fe2b6e65737e07eeabae72c67abf76b2")
 
             override fun getBody() =
-                "[{\"longUrl\":\"${longURL.ampersandEncodedWire()}\",\"urlCode\":\"$alias\"}]".toByteArray(Charsets.UTF_8)
+                JSONArray()
+                    .put(JSONObject().put("longUrl", longURL.value).put("urlCode", alias))
+                    .toString()
+                    .toByteArray(Charsets.UTF_8)
         }
     }
 }
