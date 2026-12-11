@@ -37,7 +37,7 @@ class QRCodeCache @Inject constructor() {
     private val fullSizeCache = newBitmapCache()
     private val sizedCache = newBitmapCache()
 
-    operator fun get(url: String): Bitmap? = fullSizeCache.get(url)
+    operator fun get(url: String): Bitmap? = fullSizeCache[url]
 
     operator fun set(
         url: String,
@@ -49,7 +49,7 @@ class QRCodeCache @Inject constructor() {
     operator fun get(
         url: String,
         sizePx: Int,
-    ): Bitmap? = sizedCache.get(key(url, sizePx))
+    ): Bitmap? = sizedCache[key(url, sizePx)]
 
     operator fun set(
         url: String,

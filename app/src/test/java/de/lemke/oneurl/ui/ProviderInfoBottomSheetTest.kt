@@ -288,7 +288,9 @@ class ProviderInfoBottomSheetTest {
     @Test
     fun `a pasted key with line breaks and tabs keeps only the key in the field and the store`() {
         withBottomSheet(Tly.Default) { fragment ->
-            keyInputOf(fragment).setText("abc\n12\t3\r\n")
+            @Suppress("StringShouldBeRawString")
+            val pastedKey = "abc\n12\t3\r\n"
+            keyInputOf(fragment).setText(pastedKey)
             idleMainLooper()
 
             keyInputOf(fragment).text.toString() shouldBe "abc123"
