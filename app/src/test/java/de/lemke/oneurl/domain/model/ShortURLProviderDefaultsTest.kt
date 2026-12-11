@@ -61,7 +61,7 @@ class ShortURLProviderDefaultsTest : ShouldSpec(
 
         should("getURLClickCount defaults to reporting null clicks") {
             var clicks: Int? = -1
-            provider.getURLClickCount(FakeVolleyQueue(), testUrl("https://minimal.example/abc"), { clicks = it })
+            provider.getURLClickCount(FakeVolleyQueue(), testUrl("https://minimal.example/abc")) { clicks = it }
 
             clicks.shouldBeNull()
         }

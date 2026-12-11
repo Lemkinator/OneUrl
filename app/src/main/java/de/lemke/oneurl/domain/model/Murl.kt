@@ -77,6 +77,7 @@ object Murl : ShortURLProvider {
                 Request.Method.GET,
                 requestURL,
                 { response ->
+                    @Suppress("StringShouldBeRawString")
                     val clicks = response.substringAfter("\" title=\"Views\">").substringBefore("</span>").toIntOrNull()
                     Log.d(tag, response.substringAfter("entry-date").substringBefore("entry-links"))
                     Log.d(tag, "clicks: $clicks")

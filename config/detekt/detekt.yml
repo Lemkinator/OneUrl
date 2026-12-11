@@ -10,6 +10,12 @@ complexity:
   LargeClass:
     excludes: ['**/test/**', '**/androidTest/**', '**/testFixtures/**', '**/commonTest/**', '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/jsTest/**', '**/iosTest/**']
 
+standard-library:
+  UnnecessaryLet:
+    active: true
+  UseIfEmptyOrIfBlank:
+    active: true
+
 style:
   MagicNumber:
     ignorePropertyDeclaration: false
@@ -17,13 +23,7 @@ style:
     maxLineLength: 140
   RedundantExplicitType:
     active: true
-  UnnecessaryLet:
-    active: true
   UnnecessaryParentheses:
-    active: true
-  UnusedImport:
-    active: true
-  UseIfEmptyOrIfBlank:
     active: true
   VarCouldBeVal:
     ignoreAnnotated: ['org.robolectric.annotation.RealObject']

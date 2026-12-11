@@ -39,5 +39,5 @@ internal fun Intent.shouldBePngPicker(fileNamePrefix: String) {
     action shouldBe Intent.ACTION_CREATE_DOCUMENT
     type shouldBe "image/png"
     getStringExtra(Intent.EXTRA_TITLE)!! shouldMatch
-        Regex("${Regex.escape(fileNamePrefix)}_\\d{4}_\\d{2}_\\d{2}_\\d{2}_\\d{2}_\\d{2}\\.png")
+        Regex("""${Regex.escape(fileNamePrefix)}_\d{4}_\d{2}_\d{2}_\d{2}_\d{2}_\d{2}\.png""")
 }

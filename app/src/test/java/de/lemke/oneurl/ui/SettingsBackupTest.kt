@@ -128,7 +128,7 @@ class SettingsBackupTest {
 
             picker.action shouldBe Intent.ACTION_CREATE_DOCUMENT
             picker.type shouldBe "application/octet-stream"
-            picker.getStringExtra(Intent.EXTRA_TITLE)!! shouldMatch Regex(".+_backup_\\d{4}_\\d{2}_\\d{2}_\\d{2}_\\d{2}_\\d{2}\\.oneurl")
+            picker.getStringExtra(Intent.EXTRA_TITLE)!! shouldMatch Regex(""".+_backup_\d{4}_\d{2}_\d{2}_\d{2}_\d{2}_\d{2}\.oneurl""")
         }
     }
 

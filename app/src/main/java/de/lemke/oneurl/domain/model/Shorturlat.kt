@@ -175,6 +175,7 @@ object Shorturlat : ShortURLProvider {
             apiURL,
             { response ->
                 Log.d(tag, "response: $response")
+                @Suppress("StringShouldBeRawString")
                 val shortURL =
                     response
                         .split("shortenurl\" type=\"text\" value=\"")
