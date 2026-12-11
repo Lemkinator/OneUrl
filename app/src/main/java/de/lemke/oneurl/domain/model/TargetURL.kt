@@ -60,11 +60,16 @@ data class CanonicalURL private constructor(private val origin: String, val tail
             return CanonicalURL(origin, rest.substring(authorityEnd))
         }
 
-        /** The port is empty when [hostPort] has none; a colon inside brackets belongs to an IPv6 host. */
+        /** The port is empty when [hostPort] has none; a bracket host takes a port only right after `]:`. */
         private fun splitHostPort(hostPort: String): Pair<String, String> {
-            val colon = hostPort.lastIndexOf(':')
+            val colon =
+                if (hostPort.startsWith('[')) {
+                    hostPort.lastIndexOf("]:").takeIf { it >= 0 }?.plus(1) ?: -1
+                } else {
+                    hostPort.lastIndexOf(':')
+                }
             val port = hostPort.substring(colon + 1)
-            val hasPort = colon > hostPort.lastIndexOf(']') && port.isNotEmpty() && port.all { it in '0'..'9' }
+            val hasPort = colon >= 0 && port.isNotEmpty() && port.all { it in '0'..'9' }
             return if (hasPort) hostPort.substring(0, colon) to port else hostPort to ""
         }
 
