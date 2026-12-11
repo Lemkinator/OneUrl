@@ -19,6 +19,7 @@ package de.lemke.oneurl.data
 import android.app.Application
 import com.android.volley.NetworkResponse
 import com.android.volley.VolleyError
+import de.lemke.oneurl.domain.model.targetURL
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -45,7 +46,7 @@ class DefaultPageTitleFetcherTest {
                 it.deliverResponse("<html><head><title> My Page </title></head></html>")
             }
 
-            pageTitleFetcher.title("https://example.com") shouldBe "My Page"
+            pageTitleFetcher.title(targetURL("https://example.com")) shouldBe "My Page"
         }
 
     @Test
@@ -53,7 +54,7 @@ class DefaultPageTitleFetcherTest {
         runTest {
             queue.onAdd = { it.deliverResponse("<title>Page</title>") }
 
-            pageTitleFetcher.title("https://example.com/page")
+            pageTitleFetcher.title(targetURL("https://example.com/page"))
 
             queue.added.single().url shouldBe "https://example.com/page"
         }
@@ -65,7 +66,7 @@ class DefaultPageTitleFetcherTest {
                 it.deliverResponse("<html><body>no title here</body></html>")
             }
 
-            pageTitleFetcher.title("https://example.com") shouldBe null
+            pageTitleFetcher.title(targetURL("https://example.com")) shouldBe null
         }
 
     @Test
@@ -75,7 +76,7 @@ class DefaultPageTitleFetcherTest {
                 it.deliverError(VolleyError(NetworkResponse(404, ByteArray(0), false, 0L, emptyList())))
             }
 
-            pageTitleFetcher.title("https://example.com") shouldBe null
+            pageTitleFetcher.title(targetURL("https://example.com")) shouldBe null
         }
 
     @Test
@@ -86,7 +87,7 @@ class DefaultPageTitleFetcherTest {
                 request.deliverResponse("<html><head><title>Second</title></head></html>")
             }
 
-            pageTitleFetcher.title("https://example.com") shouldBe "First"
+            pageTitleFetcher.title(targetURL("https://example.com")) shouldBe "First"
         }
 
     @Test
@@ -98,13 +99,13 @@ class DefaultPageTitleFetcherTest {
                 request.deliverError(error)
             }
 
-            pageTitleFetcher.title("https://example.com") shouldBe null
+            pageTitleFetcher.title(targetURL("https://example.com")) shouldBe null
         }
 
     @Test
     fun `cancelling the coroutine cancels the underlying request`() =
         runTest {
-            val job = launch { pageTitleFetcher.title("https://example.com") }
+            val job = launch { pageTitleFetcher.title(targetURL("https://example.com")) }
             runCurrent()
             job.cancel()
             runCurrent()

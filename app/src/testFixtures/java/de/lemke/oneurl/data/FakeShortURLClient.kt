@@ -18,6 +18,7 @@ package de.lemke.oneurl.data
 
 import de.lemke.oneurl.domain.model.GenerateURLResult
 import de.lemke.oneurl.domain.model.ShortURLProvider
+import de.lemke.oneurl.domain.model.TargetURL
 import de.lemke.oneurl.domain.model.URL
 import kotlinx.coroutines.CompletableDeferred
 
@@ -35,10 +36,10 @@ class FakeShortURLClient : ShortURLClient {
 
     override suspend fun create(
         provider: ShortURLProvider,
-        longURL: String,
+        longURL: TargetURL,
         alias: String,
     ): GenerateURLResult {
-        created += Create(provider, longURL, alias)
+        created += Create(provider, longURL.value, alias)
         gate?.await()
         return checkNotNull(results[provider]) { "no result set for ${provider.name}" }
     }

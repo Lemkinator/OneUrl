@@ -23,7 +23,6 @@ import com.android.volley.NoConnectionError
 import com.android.volley.ParseError
 import com.android.volley.VolleyError
 import com.android.volley.toolbox.JsonObjectRequest
-import de.lemke.commonutils.ui.utils.urlEncodeAmpersand
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
 import org.json.JSONException
@@ -65,8 +64,6 @@ object Oneptco : ShortURLProvider {
         }
     private const val REQUEST_TIMEOUT_MS = 20000
 
-    override fun sanitizeLongURL(url: String) = url.urlEncodeAmpersand()
-
     override fun getInfoContents(context: Context): List<ProviderInfo> =
         listOf(
             ProviderInfo(
@@ -83,13 +80,13 @@ object Oneptco : ShortURLProvider {
 
     override fun getCreateRequest(
         queue: VolleyQueue,
-        longURL: String,
+        longURL: TargetURL,
         alias: String,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
     ): JsonObjectRequest {
         val tag = "CreateRequest_$name"
-        val url = apiURL + "?long=$longURL" + if (alias.isBlank()) "" else "&short=$alias"
+        val url = apiURL + "?long=${longURL.ampersandEncodedWire()}" + if (alias.isBlank()) "" else "&short=$alias"
         Log.d(tag, "start request: $url")
         return object : JsonObjectRequest(
             Method.POST,

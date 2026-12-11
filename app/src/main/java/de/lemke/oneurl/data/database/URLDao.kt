@@ -26,16 +26,21 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface URLDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(url: URLDb)
+    /** Returns the new row id, or -1 when a row with the same short URL is stored; that row stays untouched. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIfAbsent(url: URLDb): Long
 
     @Query("SELECT * FROM url WHERE shortURL = :shortURL")
     suspend fun getURL(shortURL: String): URLDb?
 
-    @Query("SELECT * FROM url WHERE shortURLProvider = :shortURLProvider AND longURL = :longURL ORDER BY rowid DESC")
-    suspend fun getURL(
+    /** Rows of the provider whose long URL, with `%26` read as `&`, contains [tail]; every row of the provider for an empty [tail]. */
+    @Query(
+        "SELECT * FROM url WHERE shortURLProvider = :shortURLProvider " +
+            "AND (:tail = '' OR instr(replace(longURL, '%26', '&'), :tail) > 0) ORDER BY rowid DESC",
+    )
+    suspend fun getByProviderContaining(
         shortURLProvider: String,
-        longURL: String,
+        tail: String,
     ): List<URLDb>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

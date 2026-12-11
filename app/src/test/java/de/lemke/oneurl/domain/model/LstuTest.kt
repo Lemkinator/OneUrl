@@ -54,7 +54,7 @@ class LstuTest {
     @Test
     fun `create request succeeds when the short url ends with the requested alias`() {
         var result: String? = null
-        val req = Lstu.getCreateRequest(queue, longURL, "test", { result = it }, { fail("unexpected error: $it") })
+        val req = Lstu.getCreateRequest(queue, targetURL(longURL), "test", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse("""{"success":true,"short":"https://lstu.fr/test"}""")
 
@@ -64,7 +64,7 @@ class LstuTest {
     @Test
     fun `create request succeeds for a blank alias regardless of the returned short url`() {
         var result: String? = null
-        val req = Lstu.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })
+        val req = Lstu.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse("""{"success":true,"short":"https://lstu.fr/random123"}""")
 
@@ -74,7 +74,7 @@ class LstuTest {
     @Test
     fun `create request fails with AliasAlreadyExists when the short url does not end with the alias`() {
         var error: GenerateURLError? = null
-        val req = Lstu.getCreateRequest(queue, longURL, "test", { fail("unexpected success") }, { error = it })
+        val req = Lstu.getCreateRequest(queue, targetURL(longURL), "test", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse("""{"success":true,"short":"https://lstu.fr/other"}""")
 
@@ -84,7 +84,7 @@ class LstuTest {
     @Test
     fun `create request fails with Custom when the response reports a msg`() {
         var error: GenerateURLError? = null
-        val req = Lstu.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Lstu.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse("""{"msg":"example.com is not a valid URL.","success":false}""")
 
@@ -94,7 +94,7 @@ class LstuTest {
     @Test
     fun `create request fails with Unknown when the response has neither success nor msg`() {
         var error: GenerateURLError? = null
-        val req = Lstu.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Lstu.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse("""{"foo":"bar"}""")
 
@@ -104,7 +104,7 @@ class LstuTest {
     @Test
     fun `reply that is not JSON maps to ServiceTemporarilyUnavailable`() {
         var error: GenerateURLError? = null
-        val req = Lstu.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Lstu.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.answerThroughQueue(NetworkResponse(200, "<html>maintenance</html>".toByteArray(), false, 0L, emptyList()))
 
@@ -114,7 +114,7 @@ class LstuTest {
     @Test
     fun `create request offline error maps to ServiceOffline`() {
         var error: GenerateURLError? = null
-        val req = Lstu.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Lstu.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(NoConnectionError())
 
@@ -124,7 +124,7 @@ class LstuTest {
     @Test
     fun `create request with no status code maps to Unknown`() {
         var error: GenerateURLError? = null
-        val req = Lstu.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Lstu.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError("no network"))
 
@@ -134,7 +134,7 @@ class LstuTest {
     @Test
     fun `create request with a status code maps to Unknown with that code`() {
         var error: GenerateURLError? = null
-        val req = Lstu.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Lstu.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(500, ByteArray(0), false, 0L, emptyList())))
 
@@ -175,12 +175,6 @@ class LstuTest {
     }
 
     @Test
-    fun `sanitizeLongURL adds https when the scheme is missing`() {
-        Lstu.sanitizeLongURL("example.com") shouldBe "https://example.com"
-        Lstu.sanitizeLongURL("https://example.com") shouldBe "https://example.com"
-    }
-
-    @Test
     fun `getInfoContents returns the alias and analytics info`() {
         val infoContents = Lstu.getInfoContents(realContext)
 
@@ -200,7 +194,7 @@ class LstuTest {
     @Test
     fun `create request falls through to Unknown when success is true but short is missing`() {
         var error: GenerateURLError? = null
-        val req = Lstu.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Lstu.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse("""{"success":true}""")
 
@@ -210,7 +204,7 @@ class LstuTest {
     @Test
     fun `create request with a status code and a null response body maps to Unknown with that status`() {
         var error: GenerateURLError? = null
-        val req = Lstu.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Lstu.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(500, ByteArray(0), false, 0L, emptyList())))
 
@@ -219,14 +213,28 @@ class LstuTest {
 
     @Test
     fun `getParams returns the lsturl, alias, and format params`() {
-        val req = Lstu.getCreateRequest(queue, longURL, "test", { fail("unexpected success") }, { fail("unexpected error: $it") })
+        val req =
+            Lstu.getCreateRequest(
+                queue,
+                targetURL(longURL),
+                "test",
+                { fail("unexpected success") },
+                { fail("unexpected error: $it") },
+            )
 
         req.body.decodeToString() shouldBe "lsturl=https%3A%2F%2Fexample.com&lsturl-custom=test&format=json&"
     }
 
     @Test
     fun `getRetryPolicy returns a policy with the request timeout and default retry settings`() {
-        val req = Lstu.getCreateRequest(queue, longURL, "test", { fail("unexpected success") }, { fail("unexpected error: $it") })
+        val req =
+            Lstu.getCreateRequest(
+                queue,
+                targetURL(longURL),
+                "test",
+                { fail("unexpected success") },
+                { fail("unexpected error: $it") },
+            )
 
         val retryPolicy = req.retryPolicy
 
@@ -238,7 +246,7 @@ class LstuTest {
     @Test
     fun `create request with JSON null short and msg maps to Unknown`() {
         var error: GenerateURLError? = null
-        val req = Lstu.getCreateRequest(queue, longURL, "", { fail("unexpected success: $it") }, { error = it })
+        val req = Lstu.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success: $it") }, { error = it })
 
         req.deliverResponse("""{"success":true,"short":null,"msg":null}""")
 

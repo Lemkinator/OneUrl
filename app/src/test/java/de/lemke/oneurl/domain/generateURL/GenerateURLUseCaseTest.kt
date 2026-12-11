@@ -26,6 +26,7 @@ import de.lemke.oneurl.domain.model.Dagd
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
 import de.lemke.oneurl.domain.model.UrlhausResult
+import de.lemke.oneurl.domain.model.targetURL
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -51,7 +52,7 @@ class GenerateURLUseCaseTest : ShouldSpec(
             networkMonitor.online = false
             val progress = mutableListOf<Int>()
 
-            val result = generateURL(Dagd, "https://example.com", "alias", progress::add)
+            val result = generateURL(Dagd, targetURL("https://example.com"), "alias", progress::add)
 
             result shouldBe GenerateURLResult.Failure(GenerateURLError.NoInternet)
             progress shouldBe listOf(R.string.checking_internet)
@@ -63,18 +64,18 @@ class GenerateURLUseCaseTest : ShouldSpec(
             urlhausClient.results["https://example.com"] = UrlhausResult.Blacklisted("blacklisted", "urlhaus-link", "vt-link")
             val progress = mutableListOf<Int>()
 
-            val result = generateURL(Dagd, "https://example.com", "alias", progress::add)
+            val result = generateURL(Dagd, targetURL("https://example.com"), "alias", progress::add)
 
             result shouldBe GenerateURLResult.Failure(GenerateURLError.BlacklistedURL("blacklisted", "urlhaus-link", "vt-link"))
             progress shouldBe listOf(R.string.checking_internet, R.string.checking_url)
             shortURLClient.created shouldBe emptyList()
         }
 
-        should("check and shorten the url with an https scheme and report each step") {
+        should("check and shorten the url as given and report each step") {
             shortURLClient.results[Dagd] = GenerateURLResult.Success("https://da.gd/xyz")
             val progress = mutableListOf<Int>()
 
-            val result = generateURL(Dagd, "example.com", "alias", progress::add)
+            val result = generateURL(Dagd, targetURL("https://example.com"), "alias", progress::add)
 
             result shouldBe GenerateURLResult.Success("https://da.gd/xyz")
             progress shouldBe listOf(R.string.checking_internet, R.string.checking_url, R.string.generating_url)
@@ -85,7 +86,7 @@ class GenerateURLUseCaseTest : ShouldSpec(
         should("return the provider's Failure") {
             shortURLClient.results[Dagd] = GenerateURLResult.Failure(GenerateURLError.RateLimitExceeded)
 
-            val result = generateURL(Dagd, "https://example.com", "alias") {}
+            val result = generateURL(Dagd, targetURL("https://example.com"), "alias") {}
 
             result shouldBe GenerateURLResult.Failure(GenerateURLError.RateLimitExceeded)
         }

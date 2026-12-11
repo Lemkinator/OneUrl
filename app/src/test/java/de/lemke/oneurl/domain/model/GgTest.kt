@@ -51,7 +51,7 @@ class GgTest {
     @Test
     fun `check response reporting a duplicate path fails with AliasAlreadyExists`() {
         var error: GenerateURLError? = null
-        val req = Gg.getCreateRequest(queue, longURL, "abc", { fail("unexpected success") }, { error = it })
+        val req = Gg.getCreateRequest(queue, targetURL(longURL), "abc", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse("Link with this path already exists. Choose another path.")
 
@@ -61,7 +61,7 @@ class GgTest {
     @Test
     fun `check response without a duplicate falls through and creates the alias`() {
         var result: String? = null
-        val req = Gg.getCreateRequest(queue, longURL, "abc", { result = it }, { fail("unexpected error: $it") })
+        val req = Gg.getCreateRequest(queue, targetURL(longURL), "abc", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse("ok")
         queue.added.single().deliverResponse("https://gg.gg/abc")
@@ -72,7 +72,7 @@ class GgTest {
     @Test
     fun `check error falls through and creates the alias`() {
         var result: String? = null
-        val req = Gg.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })
+        val req = Gg.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverError(VolleyError("no network"))
         queue.added.single().deliverResponse("https://gg.gg/random")
@@ -83,7 +83,7 @@ class GgTest {
     @Test
     fun `create response equal to the root url fails with Unknown redirect code`() {
         var error: GenerateURLError? = null
-        val req = Gg.getCreateRequest(queue, longURL, "abc", { fail("unexpected success") }, { error = it })
+        val req = Gg.getCreateRequest(queue, targetURL(longURL), "abc", { fail("unexpected success") }, { error = it })
         req.deliverResponse("ok")
 
         queue.added.single().deliverResponse("https://gg.gg/")
@@ -94,7 +94,7 @@ class GgTest {
     @Test
     fun `create response not ending with a non-blank alias fails with Unknown mismatch code`() {
         var error: GenerateURLError? = null
-        val req = Gg.getCreateRequest(queue, longURL, "abc", { fail("unexpected success") }, { error = it })
+        val req = Gg.getCreateRequest(queue, targetURL(longURL), "abc", { fail("unexpected success") }, { error = it })
         req.deliverResponse("ok")
 
         queue.added.single().deliverResponse("https://gg.gg/other")
@@ -105,7 +105,7 @@ class GgTest {
     @Test
     fun `create response succeeds for a blank alias regardless of the returned path`() {
         var result: String? = null
-        val req = Gg.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })
+        val req = Gg.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
         req.deliverResponse("ok")
 
         queue.added.single().deliverResponse("https://gg.gg/random")
@@ -116,7 +116,7 @@ class GgTest {
     @Test
     fun `create error offline maps to ServiceOffline`() {
         var error: GenerateURLError? = null
-        val req = Gg.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Gg.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
         req.deliverResponse("ok")
 
         queue.added.single().deliverError(NoConnectionError())
@@ -127,7 +127,7 @@ class GgTest {
     @Test
     fun `create error with no status code maps to Unknown`() {
         var error: GenerateURLError? = null
-        val req = Gg.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Gg.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
         req.deliverResponse("ok")
 
         queue.added.single().deliverError(VolleyError("no network"))
@@ -138,7 +138,7 @@ class GgTest {
     @Test
     fun `create error with a status code maps to Unknown with that code`() {
         var error: GenerateURLError? = null
-        val req = Gg.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Gg.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
         req.deliverResponse("ok")
 
         queue.added.single().deliverError(VolleyError(NetworkResponse(500, ByteArray(0), false, 0L, emptyList())))
@@ -149,7 +149,7 @@ class GgTest {
     @Test
     fun `create error with a null response body maps to Unknown with that status code`() {
         var error: GenerateURLError? = null
-        val req = Gg.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Gg.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
         req.deliverResponse("ok")
 
         queue.added.single().deliverError(VolleyError(NetworkResponse(500, ByteArray(0), false, 0L, emptyList())))
@@ -173,15 +173,9 @@ class GgTest {
     }
 
     @Test
-    fun `sanitizeLongURL adds https when the scheme is missing`() {
-        Gg.sanitizeLongURL("example.com") shouldBe "https://example.com"
-        Gg.sanitizeLongURL("https://example.com") shouldBe "https://example.com"
-    }
-
-    @Test
     fun `check error with a status code still falls through and creates the alias`() {
         var result: String? = null
-        val req = Gg.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })
+        val req = Gg.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverError(VolleyError(NetworkResponse(500, "body".toByteArray(), false, 0L, emptyList())))
         queue.added.single().deliverResponse("https://gg.gg/random")
@@ -192,7 +186,7 @@ class GgTest {
     @Test
     fun `check error with a null response body still falls through and creates the alias`() {
         var result: String? = null
-        val req = Gg.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })
+        val req = Gg.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverError(VolleyError(NetworkResponse(500, ByteArray(0), false, 0L, emptyList())))
         queue.added.single().deliverResponse("https://gg.gg/random")
@@ -202,14 +196,14 @@ class GgTest {
 
     @Test
     fun `check request getParams returns the long url and custom path params`() {
-        val req = Gg.getCreateRequest(queue, longURL, "abc", { fail("unexpected success") }, { fail("unexpected error: $it") })
+        val req = Gg.getCreateRequest(queue, targetURL(longURL), "abc", { fail("unexpected success") }, { fail("unexpected error: $it") })
 
         req.body.decodeToString() shouldBe "long_url=https%3A%2F%2Fexample.com&custom_path=abc&"
     }
 
     @Test
     fun `create request getParams returns the long url and custom path params`() {
-        val req = Gg.getCreateRequest(queue, longURL, "abc", { fail("unexpected success") }, { fail("unexpected error: $it") })
+        val req = Gg.getCreateRequest(queue, targetURL(longURL), "abc", { fail("unexpected success") }, { fail("unexpected error: $it") })
 
         req.deliverResponse("ok")
 

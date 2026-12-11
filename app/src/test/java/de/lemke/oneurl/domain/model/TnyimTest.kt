@@ -48,7 +48,7 @@ class TnyimTest {
     @Test
     fun `succeeds when a blank alias gets a short url back`() {
         var result: String? = null
-        val req = Tnyim.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })
+        val req = Tnyim.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse("""{"shorturl":"http://tny.im/k1Ka"}""")
 
@@ -58,7 +58,7 @@ class TnyimTest {
     @Test
     fun `succeeds when the short url matches the requested alias`() {
         var result: String? = null
-        val req = Tnyim.getCreateRequest(queue, longURL, "abc12", { result = it }, { fail("unexpected error: $it") })
+        val req = Tnyim.getCreateRequest(queue, targetURL(longURL), "abc12", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse("""{"shorturl":"https://tny.im/abc12"}""")
 
@@ -68,7 +68,7 @@ class TnyimTest {
     @Test
     fun `fails with URLExistsWithDifferentAlias when the short url does not match the requested alias`() {
         var error: GenerateURLError? = null
-        val req = Tnyim.getCreateRequest(queue, longURL, "abc12", { fail("unexpected success") }, { error = it })
+        val req = Tnyim.getCreateRequest(queue, targetURL(longURL), "abc12", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse("""{"shorturl":"https://tny.im/k1Ka"}""")
 
@@ -78,7 +78,7 @@ class TnyimTest {
     @Test
     fun `fails with Unknown when the response has no shorturl`() {
         var error: GenerateURLError? = null
-        val req = Tnyim.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Tnyim.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse("""{"status":"fail","code":"error:nourl"}""")
 
@@ -88,7 +88,7 @@ class TnyimTest {
     @Test
     fun `reply that is not JSON maps to ServiceTemporarilyUnavailable`() {
         var error: GenerateURLError? = null
-        val req = Tnyim.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Tnyim.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.answerThroughQueue(NetworkResponse(200, "<html>maintenance</html>".toByteArray(), false, 0L, emptyList()))
 
@@ -98,7 +98,7 @@ class TnyimTest {
     @Test
     fun `offline error maps to ServiceOffline`() {
         var error: GenerateURLError? = null
-        val req = Tnyim.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Tnyim.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(NoConnectionError())
 
@@ -108,7 +108,7 @@ class TnyimTest {
     @Test
     fun `error with no status code maps to Unknown`() {
         var error: GenerateURLError? = null
-        val req = Tnyim.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Tnyim.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError("no network"))
 
@@ -118,7 +118,7 @@ class TnyimTest {
     @Test
     fun `error with a blank body maps to Unknown with the status code`() {
         var error: GenerateURLError? = null
-        val req = Tnyim.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Tnyim.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(400, ByteArray(0), false, 0L, emptyList())))
 
@@ -128,7 +128,7 @@ class TnyimTest {
     @Test
     fun `500 status maps to Unknown with the status code`() {
         var error: GenerateURLError? = null
-        val req = Tnyim.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Tnyim.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(500, "server exploded".toByteArray(), false, 0L, emptyList())))
 
@@ -138,7 +138,7 @@ class TnyimTest {
     @Test
     fun `an unrecognized status code falls back to Custom`() {
         var error: GenerateURLError? = null
-        val req = Tnyim.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Tnyim.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(404, "not found".toByteArray(), false, 0L, emptyList())))
 
@@ -148,7 +148,7 @@ class TnyimTest {
     @Test
     fun `error with a null body maps to Unknown with the status code`() {
         var error: GenerateURLError? = null
-        val req = Tnyim.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Tnyim.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(404, ByteArray(0), false, 0L, emptyList())))
 
@@ -156,8 +156,10 @@ class TnyimTest {
     }
 
     @Test
-    fun `sanitizeLongURL encodes ampersands`() {
-        Tnyim.sanitizeLongURL("https://example.com?a=1&b=2") shouldBe "https://example.com?a=1%26b=2"
+    fun `request url keeps the ampersands of the long URL encoded as %26`() {
+        val req = Tnyim.getCreateRequest(queue, targetURL("https://example.com/a?b=1&c=2"), "abc", { }, { fail("unexpected error") })
+
+        req.url shouldBe "https://tny.im/yourls-api.php?action=shorturl&format=json&url=https://example.com/a?b=1%26c=2&keyword=abc"
     }
 
     @Test
@@ -240,7 +242,7 @@ class TnyimTest {
 
     @Test
     fun `getRetryPolicy returns a policy with the request timeout and default retry settings`() {
-        val req = Tnyim.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { fail("unexpected error: $it") })
+        val req = Tnyim.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { fail("unexpected error: $it") })
 
         val retryPolicy = req.retryPolicy as DefaultRetryPolicy
 
@@ -252,7 +254,7 @@ class TnyimTest {
     @Test
     fun `create request with a JSON null shorturl maps to Unknown`() {
         var error: GenerateURLError? = null
-        val req = Tnyim.getCreateRequest(queue, longURL, "", { fail("unexpected success: $it") }, { error = it })
+        val req = Tnyim.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success: $it") }, { error = it })
 
         req.deliverResponse("""{"shorturl":null}""")
 

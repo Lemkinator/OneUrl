@@ -20,7 +20,6 @@ import android.content.Context
 import android.util.Log
 import com.android.volley.NoConnectionError
 import com.android.volley.toolbox.StringRequest
-import de.lemke.commonutils.ui.utils.withHttps
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
 
@@ -68,17 +67,15 @@ object Gg : ShortURLProvider {
             ),
         )
 
-    override fun sanitizeLongURL(url: String) = url.withHttps()
-
     override fun getCreateRequest(
         queue: VolleyQueue,
-        longURL: String,
+        longURL: TargetURL,
         alias: String,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
     ): StringRequest {
         val tag = "CreateRequest_check_$name"
-        Log.d(tag, "start request: $apiURLCheck {long_url=$longURL custom_path=$alias}")
+        Log.d(tag, "start request: $apiURLCheck {long_url=${longURL.value} custom_path=$alias}")
         return object : StringRequest(
             Method.POST,
             apiURLCheck,
@@ -103,18 +100,18 @@ object Gg : ShortURLProvider {
                 )
             },
         ) {
-            override fun getParams() = mapOf("long_url" to longURL, "custom_path" to alias)
+            override fun getParams() = mapOf("long_url" to longURL.value, "custom_path" to alias)
         }
     }
 
     private fun requestCreateGg(
-        longURL: String,
+        longURL: TargetURL,
         alias: String,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
     ): StringRequest {
         val tag = "CreateRequest_create_$name"
-        Log.d(tag, "start request: $apiURL {long_url=$longURL custom_path=$alias}")
+        Log.d(tag, "start request: $apiURL {long_url=${longURL.value} custom_path=$alias}")
         return object : StringRequest(
             Method.POST,
             apiURL,
@@ -147,7 +144,7 @@ object Gg : ShortURLProvider {
                 }
             },
         ) {
-            override fun getParams() = mapOf("long_url" to longURL, "custom_path" to alias)
+            override fun getParams() = mapOf("long_url" to longURL.value, "custom_path" to alias)
         }
     }
 }

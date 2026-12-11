@@ -52,8 +52,10 @@ class OneptcoTest {
     }
 
     @Test
-    fun `sanitizeLongURL encodes ampersands`() {
-        Oneptco.sanitizeLongURL("https://example.com?a=1&b=2") shouldBe "https://example.com?a=1%26b=2"
+    fun `request url keeps the ampersands of the long URL encoded as %26`() {
+        val req = Oneptco.getCreateRequest(queue, targetURL("https://example.com/a?b=1&c=2"), "", { }, { fail("unexpected error") })
+
+        req.url shouldBe "https://csclub.uwaterloo.ca/~phthakka/1pt-express/addurl?long=https://example.com/a?b=1%26c=2"
     }
 
     @Test
@@ -74,7 +76,7 @@ class OneptcoTest {
     @Test
     fun `create request succeeds when short is present and receivedRequestedShort is absent`() {
         var result: String? = null
-        val req = Oneptco.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })
+        val req = Oneptco.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse(JSONObject("""{"message":"Added!","short":"ajodd","long":"t"}"""))
 
@@ -84,7 +86,7 @@ class OneptcoTest {
     @Test
     fun `create request succeeds when receivedRequestedShort is true`() {
         var result: String? = null
-        val req = Oneptco.getCreateRequest(queue, longURL, "ajodd", { result = it }, { fail("unexpected error: $it") })
+        val req = Oneptco.getCreateRequest(queue, targetURL(longURL), "ajodd", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse(
             JSONObject("""{"message":"Added!","short":"ajodd","long":"t","receivedRequestedShort":true}"""),
@@ -96,7 +98,7 @@ class OneptcoTest {
     @Test
     fun `create request fails with AliasAlreadyExists when receivedRequestedShort is false`() {
         var error: GenerateURLError? = null
-        val req = Oneptco.getCreateRequest(queue, longURL, "test", { fail("unexpected success") }, { error = it })
+        val req = Oneptco.getCreateRequest(queue, targetURL(longURL), "test", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(
             JSONObject("""{"message":"Added!","short":"asdfg","long":"asdfasdf","receivedRequestedShort":false}"""),
@@ -108,7 +110,7 @@ class OneptcoTest {
     @Test
     fun `create request fails with Unknown when the response has no message`() {
         var error: GenerateURLError? = null
-        val req = Oneptco.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Oneptco.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject("""{"short":"ajodd"}"""))
 
@@ -118,7 +120,7 @@ class OneptcoTest {
     @Test
     fun `create request fails with Custom when the message is not Added`() {
         var error: GenerateURLError? = null
-        val req = Oneptco.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Oneptco.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject("""{"message":"Bad request"}"""))
 
@@ -128,7 +130,7 @@ class OneptcoTest {
     @Test
     fun `create request fails with Unknown when the response has no short`() {
         var error: GenerateURLError? = null
-        val req = Oneptco.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Oneptco.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject("""{"message":"Added!"}"""))
 
@@ -138,7 +140,7 @@ class OneptcoTest {
     @Test
     fun `create request fails with Unknown when receivedRequestedShort is not a boolean`() {
         var error: GenerateURLError? = null
-        val req = Oneptco.getCreateRequest(queue, longURL, "test", { fail("unexpected success") }, { error = it })
+        val req = Oneptco.getCreateRequest(queue, targetURL(longURL), "test", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject("""{"message":"Added!","short":"ajodd","receivedRequestedShort":42}"""))
 
@@ -148,7 +150,7 @@ class OneptcoTest {
     @Test
     fun `create request offline error maps to ServiceOffline`() {
         var error: GenerateURLError? = null
-        val req = Oneptco.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Oneptco.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(NoConnectionError())
 
@@ -158,7 +160,7 @@ class OneptcoTest {
     @Test
     fun `create request reply that is not JSON maps to ServiceTemporarilyUnavailable`() {
         var error: GenerateURLError? = null
-        val req = Oneptco.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Oneptco.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.answerThroughQueue(NetworkResponse(200, "<html>maintenance</html>".toByteArray(), false, 0L, emptyList()))
 
@@ -168,7 +170,7 @@ class OneptcoTest {
     @Test
     fun `create request with no status code maps to Unknown`() {
         var error: GenerateURLError? = null
-        val req = Oneptco.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Oneptco.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError("no network"))
 
@@ -178,7 +180,7 @@ class OneptcoTest {
     @Test
     fun `create request with a blank error body maps to Unknown with the status code`() {
         var error: GenerateURLError? = null
-        val req = Oneptco.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Oneptco.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(400, ByteArray(0), false, 0L, emptyList())))
 
@@ -188,7 +190,7 @@ class OneptcoTest {
     @Test
     fun `create request maps 404 with a body to Unknown with the status code`() {
         var error: GenerateURLError? = null
-        val req = Oneptco.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Oneptco.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(HttpStatusCode.NOT_FOUND, "body".toByteArray(), false, 0L, emptyList())))
 
@@ -198,7 +200,7 @@ class OneptcoTest {
     @Test
     fun `create request maps 500 with a body to InternalServerError`() {
         var error: GenerateURLError? = null
-        val req = Oneptco.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Oneptco.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(HttpStatusCode.INTERNAL_SERVER_ERROR, "body".toByteArray(), false, 0L, emptyList())))
 
@@ -208,7 +210,7 @@ class OneptcoTest {
     @Test
     fun `create request maps 503 with a body to ServiceTemporarilyUnavailable`() {
         var error: GenerateURLError? = null
-        val req = Oneptco.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Oneptco.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(HttpStatusCode.SERVICE_UNAVAILABLE, "body".toByteArray(), false, 0L, emptyList())))
 
@@ -218,7 +220,7 @@ class OneptcoTest {
     @Test
     fun `create request falls back to Custom for an unrecognized status code`() {
         var error: GenerateURLError? = null
-        val req = Oneptco.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Oneptco.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(400, "server exploded".toByteArray(), false, 0L, emptyList())))
 
@@ -228,7 +230,7 @@ class OneptcoTest {
     @Test
     fun `create request with a null error body maps to Unknown with the status code`() {
         var error: GenerateURLError? = null
-        val req = Oneptco.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Oneptco.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(400, ByteArray(0), false, 0L, emptyList())))
 
@@ -237,7 +239,7 @@ class OneptcoTest {
 
     @Test
     fun `getRetryPolicy returns a policy with the request timeout and default retry settings`() {
-        val req = Oneptco.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { fail("unexpected error: $it") })
+        val req = Oneptco.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { fail("unexpected error: $it") })
 
         val retryPolicy = req.retryPolicy as DefaultRetryPolicy
 
@@ -249,7 +251,7 @@ class OneptcoTest {
     @Test
     fun `create request with a JSON null short maps to Unknown`() {
         var error: GenerateURLError? = null
-        val req = Oneptco.getCreateRequest(queue, longURL, "", { fail("unexpected success: $it") }, { error = it })
+        val req = Oneptco.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success: $it") }, { error = it })
 
         req.deliverResponse(JSONObject("""{"message":"Added!","short":null}"""))
 
@@ -259,7 +261,7 @@ class OneptcoTest {
     @Test
     fun `create request with a JSON null message maps to Unknown`() {
         var error: GenerateURLError? = null
-        val req = Oneptco.getCreateRequest(queue, longURL, "", { fail("unexpected success: $it") }, { error = it })
+        val req = Oneptco.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success: $it") }, { error = it })
 
         req.deliverResponse(JSONObject("""{"message":null,"short":"ajodd"}"""))
 

@@ -39,7 +39,7 @@ class TlyKeyedTest {
         provider: Tly = Tly.Default,
         onSuccess: (String) -> Unit = { fail("unexpected success") },
         onError: (GenerateURLError) -> Unit = { fail("unexpected error: $it") },
-    ) = provider.getTlyCreateRequest(apiKey, longURL, onSuccess, onError)
+    ) = provider.getTlyCreateRequest(apiKey, targetURL(longURL), onSuccess, onError)
 
     private fun errorOf(
         statusCode: Int,
@@ -47,7 +47,7 @@ class TlyKeyedTest {
         apiKey: TlyApiKey? = this.apiKey,
     ): GenerateURLError {
         var error: GenerateURLError? = null
-        val req = Tly.Default.getTlyCreateRequest(apiKey, longURL, { fail("unexpected success") }, { error = it })
+        val req = Tly.Default.getTlyCreateRequest(apiKey, targetURL(longURL), { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(statusCode, body.toByteArray(), false, 0L, emptyList())))
 
@@ -89,7 +89,7 @@ class TlyKeyedTest {
 
     @Test
     fun `without a key the request still posts to the keyless endpoint`() {
-        val req = Tly.Default.getTlyCreateRequest(null, longURL, { }, { })
+        val req = Tly.Default.getTlyCreateRequest(null, targetURL(longURL), { }, { })
 
         req.url shouldBe "https://t.ly/api/v1/link/shorten"
         JSONObject(String(req.body!!, Charsets.UTF_8)).getString("provider") shouldBe "t.ly"

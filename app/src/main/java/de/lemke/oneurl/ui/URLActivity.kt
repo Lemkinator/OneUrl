@@ -98,7 +98,8 @@ class URLActivity : AppCompatActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         val longURL =
             viewModel.state.value.url
-                ?.longURL
+                ?.target
+                ?.value
         val urlScanTemplate = longURL?.let { urlScanTemplateFor(item.itemId) }
         return when {
             longURL == null -> {
@@ -160,7 +161,7 @@ class URLActivity : AppCompatActivity() {
             searchHighlighter(url.longURL, highlightText).apply {
                 setSpan(UnderlineSpan(), 0, url.longURL.length, 0)
             }
-        binding.urlLongButton.onSingleLaunchClick { openURL(url.longURL.withHttps()) }
+        binding.urlLongButton.onSingleLaunchClick { url.target?.let { target -> openURL(target.value) } }
         binding.urlLongButton.setOnLongClickListener { copyToClipboard(url.longURL, "Long URL") }
         binding.urlLongShareButton.onSingleLaunchClick { shareText(url.longURL) }
         binding.urlTitleLayout.isVisible = url.title.isNotBlank()

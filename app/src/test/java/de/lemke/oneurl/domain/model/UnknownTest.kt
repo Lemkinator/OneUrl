@@ -44,7 +44,14 @@ class UnknownTest {
     fun `getCreateRequest reports Unknown once, never succeeds and returns no request`() {
         val errors = mutableListOf<GenerateURLError>()
 
-        val request = unknown.getCreateRequest(queue, "https://example.com", "alias", { fail("unexpected success") }, errors::add)
+        val request =
+            unknown.getCreateRequest(
+                queue,
+                targetURL("https://example.com"),
+                "alias",
+                { fail("unexpected success") },
+                errors::add,
+            )
 
         errors shouldBe listOf(GenerateURLError.Unknown())
         request.shouldBeNull()

@@ -45,11 +45,6 @@ class ZwsimTest {
     private val longURL = "https://example.com"
 
     @Test
-    fun `sanitizeLongURL adds https when the scheme is missing`() {
-        Zwsim.sanitizeLongURL("example.com") shouldBe "https://example.com"
-    }
-
-    @Test
     fun `getTipsCardTitleAndInfo returns the info title and zws text`() {
         val (title, info) = Zwsim.getTipsCardTitleAndInfo(realContext)
 
@@ -60,7 +55,7 @@ class ZwsimTest {
     @Test
     fun `create request succeeds using the short field`() {
         var result: String? = null
-        val req = Zwsim.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })
+        val req = Zwsim.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse(JSONObject(mapOf("short" to "abc123")))
 
@@ -71,7 +66,7 @@ class ZwsimTest {
     fun `create request succeeds when short consists only of invisible characters`() {
         var result: String? = null
         val short = "\u200B\u200C"
-        val req = Zwsim.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })
+        val req = Zwsim.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse(JSONObject(mapOf("short" to short)))
 
@@ -81,7 +76,7 @@ class ZwsimTest {
     @Test
     fun `create request succeeds using the url field when short is absent`() {
         var result: String? = null
-        val req = Zwsim.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })
+        val req = Zwsim.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse(JSONObject(mapOf("url" to "https://zws.im/abc123")))
 
@@ -91,7 +86,7 @@ class ZwsimTest {
     @Test
     fun `create request fails with Unknown when the response has neither short nor url`() {
         var error: GenerateURLError? = null
-        val req = Zwsim.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Zwsim.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject(mapOf("foo" to "bar")))
 
@@ -101,7 +96,7 @@ class ZwsimTest {
     @Test
     fun `create request offline error maps to ServiceOffline`() {
         var error: GenerateURLError? = null
-        val req = Zwsim.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Zwsim.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(NoConnectionError())
 
@@ -111,7 +106,7 @@ class ZwsimTest {
     @Test
     fun `create request reply that is not JSON maps to ServiceTemporarilyUnavailable`() {
         var error: GenerateURLError? = null
-        val req = Zwsim.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Zwsim.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.answerThroughQueue(NetworkResponse(200, "<html>maintenance</html>".toByteArray(), false, 0L, emptyList()))
 
@@ -121,7 +116,7 @@ class ZwsimTest {
     @Test
     fun `create request with no status code maps to Unknown`() {
         var error: GenerateURLError? = null
-        val req = Zwsim.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Zwsim.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError("no network"))
 
@@ -131,7 +126,7 @@ class ZwsimTest {
     @Test
     fun `create request with a blank error body maps to Unknown with the status code`() {
         var error: GenerateURLError? = null
-        val req = Zwsim.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Zwsim.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(500, ByteArray(0), false, 0L, emptyList())))
 
@@ -141,7 +136,7 @@ class ZwsimTest {
     @Test
     fun `create request with a null error body maps to Unknown with the status code`() {
         var error: GenerateURLError? = null
-        val req = Zwsim.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Zwsim.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(500, ByteArray(0), false, 0L, emptyList())))
 
@@ -151,7 +146,7 @@ class ZwsimTest {
     @Test
     fun `create request maps 422 invalid url to InvalidURL`() {
         var error: GenerateURLError? = null
-        val req = Zwsim.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Zwsim.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
         val body = """{"message":["url: Invalid url"],"error":"Unprocessable Entity","statusCode":422}"""
 
         req.deliverError(
@@ -164,7 +159,7 @@ class ZwsimTest {
     @Test
     fun `create request maps 422 without an invalid url message to Custom`() {
         var error: GenerateURLError? = null
-        val req = Zwsim.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Zwsim.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
         val body = """{"message":["something else"]}"""
 
         req.deliverError(
@@ -177,7 +172,7 @@ class ZwsimTest {
     @Test
     fun `create request maps 503 to ServiceTemporarilyUnavailable`() {
         var error: GenerateURLError? = null
-        val req = Zwsim.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Zwsim.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(
             VolleyError(NetworkResponse(HttpStatusCode.SERVICE_UNAVAILABLE, "down".toByteArray(), false, 0L, emptyList())),
@@ -189,7 +184,7 @@ class ZwsimTest {
     @Test
     fun `create request maps any other status code to Custom`() {
         var error: GenerateURLError? = null
-        val req = Zwsim.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Zwsim.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
         val body = "server exploded"
 
         req.deliverError(VolleyError(NetworkResponse(500, body.toByteArray(), false, 0L, emptyList())))
@@ -200,7 +195,7 @@ class ZwsimTest {
     @Test
     fun `create request with JSON null short and url maps to Unknown`() {
         var error: GenerateURLError? = null
-        val req = Zwsim.getCreateRequest(queue, longURL, "", { fail("unexpected success: $it") }, { error = it })
+        val req = Zwsim.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success: $it") }, { error = it })
 
         req.deliverResponse(JSONObject("""{"short":null,"url":null}"""))
 

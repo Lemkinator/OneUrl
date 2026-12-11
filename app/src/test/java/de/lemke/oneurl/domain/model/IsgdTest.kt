@@ -42,7 +42,7 @@ class IsgdTest {
     @Test
     fun `succeeds when the response contains shorturl`() {
         var result: String? = null
-        val req = VgdIsgd.Isgd.getCreateRequest(queue, longURL, "abc", { result = it }, { fail("unexpected error: $it") })
+        val req = VgdIsgd.Isgd.getCreateRequest(queue, targetURL(longURL), "abc", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse(JSONObject("""{"shorturl":"https://is.gd/abc"}"""))
 
@@ -51,14 +51,14 @@ class IsgdTest {
 
     @Test
     fun `request url omits the shorturl param when alias is blank`() {
-        val req = VgdIsgd.Isgd.getCreateRequest(queue, longURL, "", { }, { fail("unexpected error") })
+        val req = VgdIsgd.Isgd.getCreateRequest(queue, targetURL(longURL), "", { }, { fail("unexpected error") })
 
         req.url.contains("&shorturl=") shouldBe false
     }
 
     @Test
     fun `request url includes shorturl and logstats params when alias is given`() {
-        val req = VgdIsgd.Isgd.getCreateRequest(queue, longURL, "abc", { }, { fail("unexpected error") })
+        val req = VgdIsgd.Isgd.getCreateRequest(queue, targetURL(longURL), "abc", { }, { fail("unexpected error") })
 
         req.url.contains("&shorturl=abc&logstats=1") shouldBe true
     }
@@ -66,7 +66,7 @@ class IsgdTest {
     @Test
     fun `fails with Unknown when the response has neither errorcode nor shorturl`() {
         var error: GenerateURLError? = null
-        val req = VgdIsgd.Isgd.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = VgdIsgd.Isgd.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject("""{"foo":"bar"}"""))
 
@@ -89,7 +89,7 @@ class IsgdTest {
             )
         cases.forEach { (json, expected) ->
             var error: GenerateURLError? = null
-            val req = VgdIsgd.Isgd.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+            val req = VgdIsgd.Isgd.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
             req.deliverResponse(JSONObject(json))
 
@@ -100,7 +100,7 @@ class IsgdTest {
     @Test
     fun `error ServiceOffline on NoConnectionError`() {
         var error: GenerateURLError? = null
-        val req = VgdIsgd.Isgd.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = VgdIsgd.Isgd.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(NoConnectionError())
 
@@ -110,7 +110,7 @@ class IsgdTest {
     @Test
     fun `error Unknown when there is no status code`() {
         var error: GenerateURLError? = null
-        val req = VgdIsgd.Isgd.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = VgdIsgd.Isgd.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError("no network"))
 
@@ -120,7 +120,7 @@ class IsgdTest {
     @Test
     fun `error Unknown with status code when the error body is blank`() {
         var error: GenerateURLError? = null
-        val req = VgdIsgd.Isgd.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = VgdIsgd.Isgd.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(500, ByteArray(0), false, 0L, emptyList())))
 
@@ -130,7 +130,7 @@ class IsgdTest {
     @Test
     fun `error Unknown with status code when the error body is null`() {
         var error: GenerateURLError? = null
-        val req = VgdIsgd.Isgd.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = VgdIsgd.Isgd.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(404, ByteArray(0), false, 0L, emptyList())))
 
@@ -140,7 +140,7 @@ class IsgdTest {
     @Test
     fun `error ServiceTemporarilyUnavailable when the reply is not JSON`() {
         var error: GenerateURLError? = null
-        val req = VgdIsgd.Isgd.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = VgdIsgd.Isgd.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.answerThroughQueue(NetworkResponse(200, "Error, database insert failed".toByteArray(), false, 0L, emptyList()))
 
@@ -150,7 +150,7 @@ class IsgdTest {
     @Test
     fun `error ServiceTemporarilyUnavailable when the reply is a JSON array`() {
         var error: GenerateURLError? = null
-        val req = VgdIsgd.Isgd.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = VgdIsgd.Isgd.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.answerThroughQueue(NetworkResponse(200, "[]".toByteArray(), false, 0L, emptyList()))
 
@@ -160,7 +160,7 @@ class IsgdTest {
     @Test
     fun `error Custom with the raw body otherwise`() {
         var error: GenerateURLError? = null
-        val req = VgdIsgd.Isgd.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = VgdIsgd.Isgd.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(500, "server exploded".toByteArray(), false, 0L, emptyList())))
 
@@ -175,8 +175,32 @@ class IsgdTest {
     }
 
     @Test
-    fun `sanitizeLongURL encodes ampersands`() {
-        VgdIsgd.Isgd.sanitizeLongURL("https://example.com?a=1&b=2") shouldBe "https://example.com?a=1%26b=2"
+    fun `request url encodes the whole long URL as one query parameter`() {
+        val req =
+            VgdIsgd.Isgd.getCreateRequest(
+                queue,
+                targetURL("https://example.com/a b?q=1&r=2+3#top"),
+                "",
+                { },
+                { fail("unexpected error") },
+            )
+
+        req.url shouldBe "https://is.gd/create.php?format=json&url=https%3A%2F%2Fexample.com%2Fa%20b%3Fq%3D1%26r%3D2%2B3%23top"
+    }
+
+    @Test
+    fun `request url encodes the long URL before the alias parameters`() {
+        val req =
+            VgdIsgd.Isgd.getCreateRequest(
+                queue,
+                targetURL("https://example.com/a b?q=1&r=2+3#top"),
+                "abc",
+                { },
+                { fail("unexpected error") },
+            )
+
+        req.url shouldBe
+            "https://is.gd/create.php?format=json&url=https%3A%2F%2Fexample.com%2Fa%20b%3Fq%3D1%26r%3D2%2B3%23top&shorturl=abc&logstats=1"
     }
 
     @Test

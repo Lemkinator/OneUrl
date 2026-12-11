@@ -41,7 +41,7 @@ class DagdTest {
     @Test
     fun `blank alias succeeds when da-gd returns a short url`() {
         var result: String? = null
-        val req = Dagd.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })
+        val req = Dagd.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse("https://da.gd/abc")
 
@@ -51,7 +51,7 @@ class DagdTest {
     @Test
     fun `blank alias fails with Unknown when the response is unrecognized`() {
         var error: GenerateURLError? = null
-        val req = Dagd.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Dagd.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse("not a da.gd url")
 
@@ -61,7 +61,7 @@ class DagdTest {
     @Test
     fun `alias coshorten check succeeds when the existing short url points to the same long url`() {
         var result: String? = null
-        val req = Dagd.getCreateRequest(queue, longURL, "abc", { result = it }, { fail("unexpected error: $it") })
+        val req = Dagd.getCreateRequest(queue, targetURL(longURL), "abc", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse(longURL)
 
@@ -71,7 +71,7 @@ class DagdTest {
     @Test
     fun `alias coshorten check ignores a trailing newline in the existing short url response`() {
         var result: String? = null
-        val req = Dagd.getCreateRequest(queue, longURL, "abc", { result = it }, { fail("unexpected error: $it") })
+        val req = Dagd.getCreateRequest(queue, targetURL(longURL), "abc", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse("$longURL\n")
 
@@ -79,9 +79,70 @@ class DagdTest {
     }
 
     @Test
+    fun `alias coshorten check accepts a response without scheme and with encoded ampersands`() {
+        var result: String? = null
+        val req =
+            Dagd.getCreateRequest(
+                queue,
+                targetURL("https://example.com?a=1&b=2"),
+                "abc",
+                { result = it },
+                { fail("unexpected error: $it") },
+            )
+
+        req.deliverResponse("example.com?a=1%26b=2\n")
+
+        result shouldBe "https://da.gd/abc"
+    }
+
+    @Test
+    fun `alias coshorten check accepts a response with a raw ampersand`() {
+        var result: String? = null
+        val req =
+            Dagd.getCreateRequest(
+                queue,
+                targetURL("https://example.com?a=1&b=2"),
+                "abc",
+                { result = it },
+                { fail("unexpected error: $it") },
+            )
+
+        req.deliverResponse("https://example.com?a=1&b=2\n")
+
+        result shouldBe "https://da.gd/abc"
+    }
+
+    @Test
+    fun `alias coshorten check fails with AliasAlreadyExists for an empty response`() {
+        var error: GenerateURLError? = null
+        val req = Dagd.getCreateRequest(queue, targetURL(longURL), "abc", { fail("unexpected success") }, { error = it })
+
+        req.deliverResponse("")
+
+        error shouldBe GenerateURLError.AliasAlreadyExists
+    }
+
+    @Test
+    fun `request url encodes the whole long URL as one query parameter`() {
+        val req = Dagd.getCreateRequest(queue, targetURL("https://example.com/a b?q=1&r=2+3#top"), "", { }, { fail("unexpected error") })
+
+        req.url shouldBe "https://da.gd/shorten?url=https%3A%2F%2Fexample.com%2Fa%20b%3Fq%3D1%26r%3D2%2B3%23top"
+    }
+
+    @Test
+    fun `alias create request after a 404 encodes the long URL and appends the alias`() {
+        val req = Dagd.getCreateRequest(queue, targetURL("https://example.com/a b?q=1&r=2+3#top"), "abc", { }, { fail("unexpected error") })
+
+        req.deliverError(VolleyError(NetworkResponse(404, ByteArray(0), false, 0L, emptyList())))
+
+        queue.added.single().url shouldBe
+            "https://da.gd/shorten?url=https%3A%2F%2Fexample.com%2Fa%20b%3Fq%3D1%26r%3D2%2B3%23top&shorturl=abc"
+    }
+
+    @Test
     fun `alias coshorten check fails with AliasAlreadyExists when it points elsewhere`() {
         var error: GenerateURLError? = null
-        val req = Dagd.getCreateRequest(queue, longURL, "abc", { fail("unexpected success") }, { error = it })
+        val req = Dagd.getCreateRequest(queue, targetURL(longURL), "abc", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse("https://other.example.com")
 
@@ -91,7 +152,7 @@ class DagdTest {
     @Test
     fun `alias coshorten check offline error maps to ServiceOffline`() {
         var error: GenerateURLError? = null
-        val req = Dagd.getCreateRequest(queue, longURL, "abc", { fail("unexpected success") }, { error = it })
+        val req = Dagd.getCreateRequest(queue, targetURL(longURL), "abc", { fail("unexpected success") }, { error = it })
 
         req.deliverError(NoConnectionError())
 
@@ -101,7 +162,7 @@ class DagdTest {
     @Test
     fun `alias coshorten check with no status code maps to Unknown`() {
         var error: GenerateURLError? = null
-        val req = Dagd.getCreateRequest(queue, longURL, "abc", { fail("unexpected success") }, { error = it })
+        val req = Dagd.getCreateRequest(queue, targetURL(longURL), "abc", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError("no network"))
 
@@ -111,7 +172,7 @@ class DagdTest {
     @Test
     fun `alias coshorten check 404 falls through to creating the alias`() {
         var result: String? = null
-        val req = Dagd.getCreateRequest(queue, longURL, "abc", { result = it }, { fail("unexpected error: $it") })
+        val req = Dagd.getCreateRequest(queue, targetURL(longURL), "abc", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverError(VolleyError(NetworkResponse(404, ByteArray(0), false, 0L, emptyList())))
         queue.added.single().deliverResponse("https://da.gd/abc")
@@ -122,7 +183,7 @@ class DagdTest {
     @Test
     fun `alias coshorten check with a non-404 status still falls through to creating the alias`() {
         var result: String? = null
-        val req = Dagd.getCreateRequest(queue, longURL, "abc", { result = it }, { fail("unexpected error: $it") })
+        val req = Dagd.getCreateRequest(queue, targetURL(longURL), "abc", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverError(VolleyError(NetworkResponse(500, ByteArray(0), false, 0L, emptyList())))
         queue.added.single().deliverResponse("https://da.gd/abc")
@@ -132,7 +193,7 @@ class DagdTest {
 
     @Test
     fun `cancel also cancels the inner create request once the coshorten check has queued it`() {
-        val req = Dagd.getCreateRequest(queue, longURL, "abc", { fail("unexpected success") }, { fail("unexpected error") })
+        val req = Dagd.getCreateRequest(queue, targetURL(longURL), "abc", { fail("unexpected success") }, { fail("unexpected error") })
 
         req.deliverError(VolleyError(NetworkResponse(404, ByteArray(0), false, 0L, emptyList())))
         req.cancel()
@@ -142,7 +203,7 @@ class DagdTest {
 
     @Test
     fun `cancel before the inner create request exists only cancels the check request`() {
-        val req = Dagd.getCreateRequest(queue, longURL, "abc", { fail("unexpected success") }, { fail("unexpected error") })
+        val req = Dagd.getCreateRequest(queue, targetURL(longURL), "abc", { fail("unexpected success") }, { fail("unexpected error") })
 
         req.cancel()
 
@@ -161,7 +222,7 @@ class DagdTest {
             )
         cases.forEach { (message, expected) ->
             var error: GenerateURLError? = null
-            val req = Dagd.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+            val req = Dagd.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
             req.deliverError(VolleyError(NetworkResponse(400, message.toByteArray(), false, 0L, emptyList())))
 
@@ -172,7 +233,7 @@ class DagdTest {
     @Test
     fun `create request falls back to Custom for an unrecognized error message`() {
         var error: GenerateURLError? = null
-        val req = Dagd.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Dagd.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(500, "server exploded".toByteArray(), false, 0L, emptyList())))
 
@@ -182,7 +243,7 @@ class DagdTest {
     @Test
     fun `create request maps a blank error body to Unknown with the status code`() {
         var error: GenerateURLError? = null
-        val req = Dagd.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Dagd.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(500, ByteArray(0), false, 0L, emptyList())))
 
@@ -192,7 +253,7 @@ class DagdTest {
     @Test
     fun `create request maps a null error body to Unknown with the status code`() {
         var error: GenerateURLError? = null
-        val req = Dagd.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Dagd.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(500, ByteArray(0), false, 0L, emptyList())))
 
@@ -202,7 +263,7 @@ class DagdTest {
     @Test
     fun `create request offline error maps to ServiceOffline`() {
         var error: GenerateURLError? = null
-        val req = Dagd.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Dagd.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(NoConnectionError())
 
@@ -212,7 +273,7 @@ class DagdTest {
     @Test
     fun `create request with no status code maps to Unknown`() {
         var error: GenerateURLError? = null
-        val req = Dagd.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Dagd.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError("no network"))
 

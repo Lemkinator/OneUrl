@@ -18,6 +18,7 @@ package de.lemke.oneurl.domain
 
 import de.lemke.commonutils.di.DefaultDispatcher
 import de.lemke.oneurl.data.URLRepository
+import de.lemke.oneurl.domain.model.AddURLResult
 import de.lemke.oneurl.domain.model.URL
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -27,7 +28,7 @@ class AddURLUseCase @Inject constructor(
     private val urlRepository: URLRepository,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) {
-    suspend operator fun invoke(url: URL): Unit =
+    suspend operator fun invoke(url: URL): AddURLResult =
         withContext(defaultDispatcher) {
             urlRepository.addURL(url)
         }

@@ -102,7 +102,7 @@ sealed class Tly : ShortURLProvider {
 
     final override fun getCreateRequest(
         queue: VolleyQueue,
-        longURL: String,
+        longURL: TargetURL,
         alias: String,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
@@ -111,7 +111,7 @@ sealed class Tly : ShortURLProvider {
     /** Creates under the account of [apiKey] through the documented API, or without an account when it is null. */
     fun getTlyCreateRequest(
         apiKey: TlyApiKey?,
-        longURL: String,
+        longURL: TargetURL,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
     ): JsonObjectRequest {
@@ -119,9 +119,9 @@ sealed class Tly : ShortURLProvider {
         val url = if (apiKey == null) apiURL else KEYED_API_URL
         val body =
             if (apiKey == null) {
-                mapOf("long_url" to longURL, "provider" to domain)
+                mapOf("long_url" to longURL.value, "provider" to domain)
             } else {
-                mapOf("long_url" to longURL, "domain" to "https://$domain/")
+                mapOf("long_url" to longURL.value, "domain" to "https://$domain/")
             }
         Log.d(tag, "start request: $url $body")
         return object : JsonObjectRequest(

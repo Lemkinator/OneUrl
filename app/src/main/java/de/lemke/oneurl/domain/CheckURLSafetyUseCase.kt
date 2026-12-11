@@ -17,11 +17,12 @@
 package de.lemke.oneurl.domain
 
 import de.lemke.oneurl.data.UrlhausClient
+import de.lemke.oneurl.domain.model.TargetURL
 import de.lemke.oneurl.domain.model.UrlhausResult
 import javax.inject.Inject
 
 class CheckURLSafetyUseCase @Inject constructor(
     private val urlhausClient: UrlhausClient,
 ) {
-    suspend operator fun invoke(url: String): UrlhausResult = urlhausClient.check(url)
+    suspend operator fun invoke(url: TargetURL): UrlhausResult = urlhausClient.check(url)
 }

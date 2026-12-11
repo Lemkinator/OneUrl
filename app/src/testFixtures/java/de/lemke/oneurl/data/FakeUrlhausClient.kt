@@ -16,6 +16,7 @@
 
 package de.lemke.oneurl.data
 
+import de.lemke.oneurl.domain.model.TargetURL
 import de.lemke.oneurl.domain.model.UrlhausResult
 
 /** Answers [UrlhausResult.Ok] for every URL without a result in [results]; records each checked URL. */
@@ -23,8 +24,8 @@ class FakeUrlhausClient : UrlhausClient {
     val results = mutableMapOf<String, UrlhausResult>()
     val checked = mutableListOf<String>()
 
-    override suspend fun check(url: String): UrlhausResult {
-        checked += url
-        return results[url] ?: UrlhausResult.Ok
+    override suspend fun check(url: TargetURL): UrlhausResult {
+        checked += url.value
+        return results[url.value] ?: UrlhausResult.Ok
     }
 }

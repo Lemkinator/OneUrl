@@ -20,6 +20,7 @@ import com.android.volley.Request
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
 import de.lemke.oneurl.domain.model.ShortURLProvider
+import de.lemke.oneurl.domain.model.TargetURL
 import de.lemke.oneurl.domain.model.Tly
 import de.lemke.oneurl.domain.model.URL
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -31,7 +32,7 @@ interface ShortURLClient {
     /** Asks [provider] to shorten [longURL], under [alias] unless it is blank. */
     suspend fun create(
         provider: ShortURLProvider,
-        longURL: String,
+        longURL: TargetURL,
         alias: String,
     ): GenerateURLResult
 
@@ -45,7 +46,7 @@ class DefaultShortURLClient @Inject constructor(
 ) : ShortURLClient {
     override suspend fun create(
         provider: ShortURLProvider,
-        longURL: String,
+        longURL: TargetURL,
         alias: String,
     ): GenerateURLResult {
         val tlyKey =

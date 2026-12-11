@@ -22,6 +22,7 @@ import com.android.volley.toolbox.StringRequest
 import dagger.hilt.android.qualifiers.ApplicationContext
 import de.lemke.oneurl.BuildConfig
 import de.lemke.oneurl.R
+import de.lemke.oneurl.domain.model.TargetURL
 import de.lemke.oneurl.domain.model.UrlhausResult
 import de.lemke.oneurl.domain.model.optStringOrNull
 import javax.inject.Inject
@@ -32,7 +33,7 @@ import org.json.JSONObject
 
 interface UrlhausClient {
     /** Looks [url] up on URLhaus; any failure to get an answer counts as [UrlhausResult.Ok]. */
-    suspend fun check(url: String): UrlhausResult
+    suspend fun check(url: TargetURL): UrlhausResult
 }
 
 class DefaultUrlhausClient @Inject constructor(
@@ -41,7 +42,7 @@ class DefaultUrlhausClient @Inject constructor(
 ) : UrlhausClient {
     private val tag = "DefaultUrlhausClient"
 
-    override suspend fun check(url: String): UrlhausResult =
+    override suspend fun check(url: TargetURL): UrlhausResult =
         suspendCancellableCoroutine { cont ->
             val checkUrlApi = "https://urlhaus-api.abuse.ch/v1/url"
             Log.d(tag, "start request: $checkUrlApi")
@@ -61,7 +62,7 @@ class DefaultUrlhausClient @Inject constructor(
                         }
                     },
                 ) {
-                    override fun getParams() = mapOf("url" to url)
+                    override fun getParams() = mapOf("url" to url.value)
 
                     override fun getHeaders() = mapOf("Auth-Key" to BuildConfig.URL_HAUS_AUTH_KEY)
                 }
@@ -70,7 +71,7 @@ class DefaultUrlhausClient @Inject constructor(
         }
 
     private fun parseUrlhausResponse(
-        url: String,
+        url: TargetURL,
         response: String,
     ): UrlhausResult =
         try {

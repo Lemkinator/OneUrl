@@ -58,7 +58,7 @@ class OnesisTest {
     @Test
     fun `blank alias succeeds when the response contains the short url span`() {
         var result: String? = null
-        val req = Onesis.getCreateRequest(queue, longURL, "", { result = it }, { fail("unexpected error: $it") })
+        val req = Onesis.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse(
             """<span id="shortlink-url" style="color: #007bff; font-weight: bold;">https://1s.is/K5F8WO</span>""",
@@ -70,7 +70,7 @@ class OnesisTest {
     @Test
     fun `matching custom alias succeeds`() {
         var result: String? = null
-        val req = Onesis.getCreateRequest(queue, longURL, "K5F8WO", { result = it }, { fail("unexpected error: $it") })
+        val req = Onesis.getCreateRequest(queue, targetURL(longURL), "K5F8WO", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse(
             """<span id="shortlink-url" style="color: #007bff; font-weight: bold;">https://1s.is/K5F8WO</span>""",
@@ -82,7 +82,7 @@ class OnesisTest {
     @Test
     fun `differing custom alias fails with URLExistsWithDifferentAlias`() {
         var error: GenerateURLError? = null
-        val req = Onesis.getCreateRequest(queue, longURL, "custom", { fail("unexpected success") }, { error = it })
+        val req = Onesis.getCreateRequest(queue, targetURL(longURL), "custom", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(
             """<span id="shortlink-url" style="color: #007bff; font-weight: bold;">https://1s.is/K5F8WO</span>""",
@@ -94,7 +94,7 @@ class OnesisTest {
     @Test
     fun `alias already taken maps to AliasAlreadyExists`() {
         var error: GenerateURLError? = null
-        val req = Onesis.getCreateRequest(queue, longURL, "abc", { fail("unexpected success") }, { error = it })
+        val req = Onesis.getCreateRequest(queue, targetURL(longURL), "abc", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse("Short URL already exists. Please choose another one.")
 
@@ -104,7 +104,7 @@ class OnesisTest {
     @Test
     fun `invalid alias format maps to InvalidAlias`() {
         var error: GenerateURLError? = null
-        val req = Onesis.getCreateRequest(queue, longURL, "a b", { fail("unexpected success") }, { error = it })
+        val req = Onesis.getCreateRequest(queue, targetURL(longURL), "a b", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse("The custom short URL must follow the correct format: no spaces, no accents.")
 
@@ -114,7 +114,7 @@ class OnesisTest {
     @Test
     fun `unrecognized response body maps to Unknown 200`() {
         var error: GenerateURLError? = null
-        val req = Onesis.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Onesis.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse("something unexpected")
 
@@ -133,7 +133,7 @@ class OnesisTest {
             )
         cases.forEach { (volleyError, expected) ->
             var error: GenerateURLError? = null
-            val req = Onesis.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+            val req = Onesis.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
             req.deliverError(volleyError)
 
@@ -157,15 +157,9 @@ class OnesisTest {
     }
 
     @Test
-    fun `sanitizeLongURL adds https when the scheme is missing`() {
-        Onesis.sanitizeLongURL("example.com") shouldBe "https://example.com"
-        Onesis.sanitizeLongURL("https://example.com") shouldBe "https://example.com"
-    }
-
-    @Test
     fun `response containing an unresolvable short url span maps to Unknown 200`() {
         var error: GenerateURLError? = null
-        val req = Onesis.getCreateRequest(queue, longURL, "", { fail("unexpected success") }, { error = it })
+        val req = Onesis.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(
             """<span id="shortlink-url" style="color: #007bff; font-weight: bold;">https://other.example/K5F8WO</span>""",
@@ -176,7 +170,14 @@ class OnesisTest {
 
     @Test
     fun `getParams returns the original url and custom short url params`() {
-        val req = Onesis.getCreateRequest(queue, longURL, "abc", { fail("unexpected success") }, { fail("unexpected error: $it") })
+        val req =
+            Onesis.getCreateRequest(
+                queue,
+                targetURL(longURL),
+                "abc",
+                { fail("unexpected success") },
+                { fail("unexpected error: $it") },
+            )
 
         req.body.decodeToString() shouldBe "original_url=https%3A%2F%2Fexample.com&custom_short_url=abc&"
     }

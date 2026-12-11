@@ -19,8 +19,12 @@ package de.lemke.oneurl.data.database
 import android.app.Application
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import de.lemke.oneurl.domain.model.sameSpellings
+import de.lemke.oneurl.domain.model.targetURL
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import kotlinx.coroutines.flow.Flow
@@ -75,7 +79,7 @@ class URLDaoTest {
         runTest {
             val entity = url("https://short.url/abc")
 
-            dao.insert(entity)
+            dao.insertIfAbsent(entity)
 
             dao.getURL("https://short.url/abc") shouldBe entity
         }
@@ -87,35 +91,66 @@ class URLDaoTest {
         }
 
     @Test
-    fun `insert with a conflicting primary key replaces the existing row`() =
+    fun `insertIfAbsent keeps the stored row and returns -1`() =
         runTest {
-            dao.insert(url("https://short.url/abc", favorite = false))
+            dao.insertIfAbsent(url("https://short.url/abc", favorite = true)) shouldNotBe -1L
 
-            dao.insert(url("https://short.url/abc", favorite = true))
+            dao.insertIfAbsent(url("https://short.url/abc", favorite = false)) shouldBe -1L
 
             dao.getURL("https://short.url/abc")?.favorite shouldBe true
         }
 
     @Test
-    fun `getURL by provider and longURL returns only matching rows`() =
+    fun `getByProviderContaining returns only the rows of the provider that contain the tail`() =
         runTest {
-            val matching = url("https://short.url/a", longURL = "https://match.com", provider = "da.gd")
-            dao.insert(matching)
-            dao.insert(url("https://short.url/b", longURL = "https://other.com", provider = "da.gd"))
-            dao.insert(url("https://short.url/c", longURL = "https://match.com", provider = "is.gd"))
+            val matching = url("https://short.url/a", longURL = "example.com/a?b=1%26c=2", provider = "is.gd")
+            dao.insertIfAbsent(matching)
+            dao.insertIfAbsent(url("https://short.url/b", longURL = "https://example.com/b", provider = "is.gd"))
+            dao.insertIfAbsent(url("https://short.url/c", longURL = "example.com/a?b=1&c=2", provider = "da.gd"))
 
-            dao.getURL("da.gd", "https://match.com") shouldBe listOf(matching)
+            dao.getByProviderContaining("is.gd", "/a?b=1&c=2") shouldBe listOf(matching)
         }
 
     @Test
-    fun `getURL by provider and longURL returns the newest row first`() =
+    fun `getByProviderContaining returns every row of the provider for an empty tail`() =
         runTest {
-            dao.insert(url("https://short.url/first", longURL = "https://match.com"))
-            dao.insert(url("https://short.url/second", longURL = "https://match.com"))
-            dao.insert(url("https://short.url/third", longURL = "https://match.com"))
+            dao.insertIfAbsent(url("https://short.url/a", longURL = "example.com/a", provider = "is.gd"))
+            dao.insertIfAbsent(url("https://short.url/b", longURL = "https://example.com/b", provider = "is.gd"))
+            dao.insertIfAbsent(url("https://short.url/c", longURL = "example.com/a", provider = "da.gd"))
 
-            dao.getURL("da.gd", "https://match.com").map { it.shortURL } shouldBe
+            dao.getByProviderContaining("is.gd", "").map { it.shortURL } shouldBe listOf("https://short.url/b", "https://short.url/a")
+        }
+
+    @Test
+    fun `getByProviderContaining returns the newest row first`() =
+        runTest {
+            dao.insertIfAbsent(url("https://short.url/first", longURL = "https://match.com/x"))
+            dao.insertIfAbsent(url("https://short.url/second", longURL = "https://match.com/x"))
+            dao.insertIfAbsent(url("https://short.url/third", longURL = "https://match.com/x"))
+
+            dao.getByProviderContaining("da.gd", "/x").map { it.shortURL } shouldBe
                 listOf("https://short.url/third", "https://short.url/second", "https://short.url/first")
+        }
+
+    @Test
+    fun `getByProviderContaining compares the tail literally and case-sensitively`() =
+        runTest {
+            dao.insertIfAbsent(url("https://short.url/a", longURL = "https://example.com/Ab%_c", provider = "is.gd"))
+
+            dao.getByProviderContaining("is.gd", "/ab") shouldBe emptyList()
+            dao.getByProviderContaining("is.gd", "/Ab%_c").size shouldBe 1
+            dao.getByProviderContaining("is.gd", "/A_c") shouldBe emptyList()
+        }
+
+    @Test
+    fun `getByProviderContaining cannot miss a row that spells the same URL differently`() =
+        runTest {
+            sameSpellings.forEachIndexed { index, (stored, queried) ->
+                dao.insertIfAbsent(url("https://short.url/$index", longURL = stored, provider = "is.gd"))
+
+                dao.getByProviderContaining("is.gd", targetURL(queried).canonical.tail).map { it.shortURL } shouldContain
+                    "https://short.url/$index"
+            }
         }
 
     @Test
@@ -123,7 +158,7 @@ class URLDaoTest {
         runTest {
             val replaced = url("https://short.url/a")
             val kept = url("https://short.url/b")
-            dao.insert(replaced)
+            dao.insertIfAbsent(replaced)
 
             dao.insertAll(listOf(replaced.copy(title = "replacement"), kept))
 
@@ -147,8 +182,8 @@ class URLDaoTest {
         runTest {
             val first = url("https://short.url/a")
             val second = url("https://short.url/b")
-            dao.insert(first)
-            dao.insert(second)
+            dao.insertIfAbsent(first)
+            dao.insertIfAbsent(second)
 
             dao.getAll() shouldContainExactly listOf(first, second)
         }
@@ -156,9 +191,9 @@ class URLDaoTest {
     @Test
     fun `observeAll emits the newest row first`() =
         runTest {
-            dao.insert(url("https://short.url/first"))
-            dao.insert(url("https://short.url/second"))
-            dao.insert(url("https://short.url/third"))
+            dao.insertIfAbsent(url("https://short.url/first"))
+            dao.insertIfAbsent(url("https://short.url/second"))
+            dao.insertIfAbsent(url("https://short.url/third"))
 
             dao.observeAll().first().map { it.shortURL } shouldBe
                 listOf("https://short.url/third", "https://short.url/second", "https://short.url/first")
@@ -167,9 +202,9 @@ class URLDaoTest {
     @Test
     fun `observeAll lists a replaced row as the newest`() =
         runTest {
-            dao.insert(url("https://short.url/first"))
-            dao.insert(url("https://short.url/second"))
-            dao.insert(url("https://short.url/first", favorite = true))
+            dao.insertIfAbsent(url("https://short.url/first"))
+            dao.insertIfAbsent(url("https://short.url/second"))
+            dao.insertAll(listOf(url("https://short.url/first", favorite = true)))
 
             dao.observeAll().first().map { it.shortURL } shouldBe listOf("https://short.url/first", "https://short.url/second")
         }
@@ -178,7 +213,7 @@ class URLDaoTest {
     fun `observeAll emits the current rows`() =
         runTest {
             val entity = url("https://short.url/abc")
-            dao.insert(entity)
+            dao.insertIfAbsent(entity)
 
             dao.observeAll().first() shouldBe listOf(entity)
         }
@@ -187,7 +222,7 @@ class URLDaoTest {
     fun `update replaces the row's fields`() =
         runTest {
             val entity = url("https://short.url/abc", favorite = false)
-            dao.insert(entity)
+            dao.insertIfAbsent(entity)
 
             dao.update(entity.copy(favorite = true))
 
@@ -199,8 +234,8 @@ class URLDaoTest {
         runTest {
             val first = url("https://short.url/a", favorite = false)
             val second = url("https://short.url/b", favorite = false)
-            dao.insert(first)
-            dao.insert(second)
+            dao.insertIfAbsent(first)
+            dao.insertIfAbsent(second)
 
             dao.updateMultiple(listOf(first.copy(favorite = true), second.copy(favorite = true)))
 
@@ -211,8 +246,8 @@ class URLDaoTest {
     fun `delete by shortURL removes only that row`() =
         runTest {
             val kept = url("https://short.url/keep")
-            dao.insert(kept)
-            dao.insert(url("https://short.url/remove"))
+            dao.insertIfAbsent(kept)
+            dao.insertIfAbsent(url("https://short.url/remove"))
 
             dao.delete("https://short.url/remove")
 
@@ -224,8 +259,8 @@ class URLDaoTest {
         runTest {
             val kept = url("https://short.url/keep")
             val removed = listOf(url("https://short.url/a"), url("https://short.url/b"))
-            dao.insert(kept)
-            removed.forEach { dao.insert(it) }
+            dao.insertIfAbsent(kept)
+            removed.forEach { dao.insertIfAbsent(it) }
 
             dao.delete(removed)
 
@@ -241,7 +276,7 @@ class URLDaoTest {
             val deleted = mutableListOf<String>()
             val fakeDao =
                 object : URLDao {
-                    override suspend fun insert(url: URLDb) = Unit
+                    override suspend fun insertIfAbsent(url: URLDb): Long = 0L
 
                     override suspend fun insertAll(urls: List<URLDb>) = Unit
 
@@ -249,9 +284,9 @@ class URLDaoTest {
 
                     override suspend fun getByShortURLs(shortURLs: List<String>): List<URLDb> = emptyList()
 
-                    override suspend fun getURL(
+                    override suspend fun getByProviderContaining(
                         shortURLProvider: String,
-                        longURL: String,
+                        tail: String,
                     ): List<URLDb> = emptyList()
 
                     override suspend fun getAll(): List<URLDb> = emptyList()
@@ -283,8 +318,8 @@ class URLDaoTest {
     @Test
     fun `deleteAll empties the table`() =
         runTest {
-            dao.insert(url("https://short.url/a"))
-            dao.insert(url("https://short.url/b"))
+            dao.insertIfAbsent(url("https://short.url/a"))
+            dao.insertIfAbsent(url("https://short.url/b"))
 
             dao.deleteAll()
 

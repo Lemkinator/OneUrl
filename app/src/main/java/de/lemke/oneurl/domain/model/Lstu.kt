@@ -22,7 +22,6 @@ import com.android.volley.DefaultRetryPolicy
 import com.android.volley.NoConnectionError
 import com.android.volley.Request
 import com.android.volley.toolbox.StringRequest
-import de.lemke.commonutils.ui.utils.withHttps
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
 import org.json.JSONException
@@ -100,8 +99,6 @@ object Lstu : ShortURLProvider {
             ),
         )
 
-    override fun sanitizeLongURL(url: String) = url.withHttps()
-
     override fun getURLClickCount(
         queue: VolleyQueue,
         url: URL,
@@ -135,13 +132,13 @@ object Lstu : ShortURLProvider {
 
     override fun getCreateRequest(
         queue: VolleyQueue,
-        longURL: String,
+        longURL: TargetURL,
         alias: String,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
     ): StringRequest {
         val tag = "CreateRequest_$name"
-        Log.d(tag, "start request: $apiURL {lsturl=$longURL lsturl-custom=$alias format=json}")
+        Log.d(tag, "start request: $apiURL {lsturl=${longURL.value} lsturl-custom=$alias format=json}")
         return object : StringRequest(
             Method.POST,
             apiURL,
@@ -187,7 +184,7 @@ object Lstu : ShortURLProvider {
                 }
             },
         ) {
-            override fun getParams() = mapOf("lsturl" to longURL, "lsturl-custom" to alias, "format" to "json")
+            override fun getParams() = mapOf("lsturl" to longURL.value, "lsturl-custom" to alias, "format" to "json")
 
             override fun getRetryPolicy() =
                 DefaultRetryPolicy(

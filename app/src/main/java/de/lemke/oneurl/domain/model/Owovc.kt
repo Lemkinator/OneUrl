@@ -22,7 +22,6 @@ import android.util.Log
 import com.android.volley.NoConnectionError
 import com.android.volley.Request
 import com.android.volley.toolbox.JsonObjectRequest
-import de.lemke.commonutils.ui.utils.withHttps
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
 import org.json.JSONException
@@ -78,8 +77,6 @@ sealed class Owovc : ShortURLProvider {
     final override val baseURL = "https://owo.vc"
     final override val apiURL = "$baseURL/api/v2/link"
 
-    override fun sanitizeLongURL(url: String) = url.withHttps()
-
     override fun getURLClickCount(
         queue: VolleyQueue,
         url: URL,
@@ -114,7 +111,7 @@ sealed class Owovc : ShortURLProvider {
 
     fun getOwovcCreateRequest(
         generator: String,
-        longURL: String,
+        longURL: TargetURL,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
     ): JsonObjectRequest {
@@ -125,7 +122,7 @@ sealed class Owovc : ShortURLProvider {
             apiURL,
             JSONObject(
                 mapOf(
-                    "link" to longURL,
+                    "link" to longURL.value,
                     "generator" to generator,
                     "metadata" to "IGNORE", // IGNORE, OWOIFY, PROXY
                 ),
@@ -196,7 +193,7 @@ sealed class Owovc : ShortURLProvider {
 
         override fun getCreateRequest(
             queue: VolleyQueue,
-            longURL: String,
+            longURL: TargetURL,
             alias: String,
             successCallback: (shortURL: String) -> Unit,
             errorCallback: (error: GenerateURLError) -> Unit,
@@ -228,7 +225,7 @@ sealed class Owovc : ShortURLProvider {
 
         override fun getCreateRequest(
             queue: VolleyQueue,
-            longURL: String,
+            longURL: TargetURL,
             alias: String,
             successCallback: (shortURL: String) -> Unit,
             errorCallback: (error: GenerateURLError) -> Unit,
@@ -260,7 +257,7 @@ sealed class Owovc : ShortURLProvider {
 
         override fun getCreateRequest(
             queue: VolleyQueue,
-            longURL: String,
+            longURL: TargetURL,
             alias: String,
             successCallback: (shortURL: String) -> Unit,
             errorCallback: (error: GenerateURLError) -> Unit,
@@ -292,7 +289,7 @@ sealed class Owovc : ShortURLProvider {
 
         override fun getCreateRequest(
             queue: VolleyQueue,
-            longURL: String,
+            longURL: TargetURL,
             alias: String,
             successCallback: (shortURL: String) -> Unit,
             errorCallback: (error: GenerateURLError) -> Unit,

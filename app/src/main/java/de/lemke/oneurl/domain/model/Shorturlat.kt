@@ -163,13 +163,13 @@ object Shorturlat : ShortURLProvider {
 
     override fun getCreateRequest(
         queue: VolleyQueue,
-        longURL: String,
+        longURL: TargetURL,
         alias: String,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
     ): StringRequest {
         val tag = "CreateRequest_$name"
-        Log.d(tag, "start request: $apiURL {u=$longURL}")
+        Log.d(tag, "start request: $apiURL {u=${longURL.value}}")
         return object : StringRequest(
             Method.POST,
             apiURL,
@@ -202,7 +202,7 @@ object Shorturlat : ShortURLProvider {
             },
         ) {
             // form-urlencoded: u=https://example.com doesnt work
-            override fun getBody() = "u=$longURL".toByteArray(Charsets.UTF_8)
+            override fun getBody() = "u=${longURL.value}".toByteArray(Charsets.UTF_8)
 
             override fun getBodyContentType() = "application/x-www-form-urlencoded; charset=UTF-8"
         }

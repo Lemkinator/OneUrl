@@ -40,6 +40,7 @@ import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
 import de.lemke.oneurl.domain.model.Spoome
 import de.lemke.oneurl.domain.model.Tinube
 import de.lemke.oneurl.domain.model.UrlhausResult
+import de.lemke.oneurl.domain.model.VgdIsgd
 import de.lemke.oneurl.domain.model.Zwsim
 import de.lemke.oneurl.domain.testUrl
 import io.kotest.core.spec.style.ShouldSpec
@@ -176,6 +177,21 @@ class AddURLViewModelTest : ShouldSpec(
             shortURLClient.created shouldBe emptyList()
         }
 
+        should("submit holds AlreadyShortened and keeps the row when the provider returns a stored short URL") {
+            val stored =
+                testUrl(shortURL = "https://is.gd/X", provider = VgdIsgd.Isgd, favorite = true).copy(longURL = "https://example.com/a/")
+            repository = FakeURLRepository(listOf(stored))
+            shortURLClient.results[VgdIsgd.Isgd] = GenerateURLResult.Success("https://is.gd/X")
+            userSettings.selectedShortURLProvider = VgdIsgd.Isgd
+            val viewModel = newViewModel()
+
+            viewModel.submit("https://example.com/a", "", "Neu")
+
+            viewModel.outcome.value shouldBe AddUrlOutcome.AlreadyShortened("https://is.gd/X")
+            repository.urls shouldBe listOf(stored)
+            shortURLClient.created.size shouldBe 1
+        }
+
         should("submit generates a URL when the alias does not match an existing entry") {
             val other = testUrl(shortURL = "${provider.baseURL}/other", provider = provider)
             repository = FakeURLRepository(listOf(other))
@@ -188,7 +204,7 @@ class AddURLViewModelTest : ShouldSpec(
             shortURLClient.created shouldBe listOf(Create(provider, "https://example.com", "not-taken"))
         }
 
-        should("submit fetches the title, checks and generates the URL with the sanitized long URL") {
+        should("submit fetches the title, checks and generates the URL with the real long URL") {
             val viewModel = newViewModel()
 
             viewModel.submit("example.com", "", "")
@@ -215,7 +231,45 @@ class AddURLViewModelTest : ShouldSpec(
             }
         }
 
-        should("submit trims the long URL for a provider without a sanitizer of its own") {
+        should("submit stores, checks and fetches the title of the real address") {
+            val isgd = VgdIsgd.Isgd
+            userSettings.selectedShortURLProvider = isgd
+            shortURLClient.results[isgd] = GenerateURLResult.Success("https://is.gd/abc")
+            pageTitleFetcher.titles["https://example.com/a?b=1&c=2"] = "real"
+            val viewModel = newViewModel()
+
+            viewModel.submit(" example.com/a?b=1&c=2 ", "", "")
+
+            viewModel.outcome.value shouldBe AddUrlOutcome.Saved
+            repository.urls.single().longURL shouldBe "https://example.com/a?b=1&c=2"
+            repository.urls.single().title shouldBe "real"
+            pageTitleFetcher.requested shouldBe listOf("https://example.com/a?b=1&c=2")
+            urlhausClient.checked shouldBe listOf("https://example.com/a?b=1&c=2")
+            shortURLClient.created shouldBe listOf(Create(isgd, "https://example.com/a?b=1&c=2", ""))
+        }
+
+        should("submit stores an upper-case scheme in lower case") {
+            val viewModel = newViewModel()
+
+            viewModel.submit("HTTPS://x.com", "", "")
+
+            viewModel.outcome.value shouldBe AddUrlOutcome.Saved
+            repository.urls.single().longURL shouldBe "https://x.com"
+        }
+
+        should("submit holds Failed with InvalidURL for blank text and sends nothing") {
+            val viewModel = newViewModel()
+
+            viewModel.submit("   ", "", "")
+
+            viewModel.outcome.value shouldBe AddUrlOutcome.Failed(GenerateURLError.InvalidURL)
+            viewModel.state.value.isLoading
+                .shouldBeFalse()
+            shortURLClient.created shouldBe emptyList()
+            repository.urls shouldBe emptyList()
+        }
+
+        should("submit adds https for a provider without a sanitizer of its own") {
             listOf(" example.com", "example.com ").forEach { raw ->
                 repository = FakeURLRepository()
                 userSettings.selectedShortURLProvider = Kurzelinks.Kurzelinksde
@@ -225,8 +279,38 @@ class AddURLViewModelTest : ShouldSpec(
                 viewModel.submit(raw, "", "")
 
                 viewModel.outcome.value shouldBe AddUrlOutcome.Saved
-                repository.urls.single().longURL shouldBe "example.com"
+                repository.urls.single().longURL shouldBe "https://example.com"
             }
+        }
+
+        should("submit finds the stored entry again with and without the scheme") {
+            val isgd = VgdIsgd.Isgd
+            userSettings.selectedShortURLProvider = isgd
+            shortURLClient.results[isgd] = GenerateURLResult.Success("https://is.gd/abc")
+            val first = newViewModel()
+            first.submit("example.com/a?b=1&c=2", "", "")
+            first.outcome.value shouldBe AddUrlOutcome.Saved
+
+            listOf("example.com/a?b=1&c=2", "https://example.com/a?b=1&c=2").forEach { raw ->
+                val again = newViewModel()
+
+                again.submit(raw, "", "")
+
+                again.outcome.value shouldBe AddUrlOutcome.AlreadyShortened("https://is.gd/abc")
+            }
+            repository.urls.size shouldBe 1
+            shortURLClient.created.size shouldBe 1
+        }
+
+        should("submit keeps the http scheme and the real ampersands of a Dagd URL") {
+            userSettings.selectedShortURLProvider = Dagd
+            shortURLClient.results[Dagd] = GenerateURLResult.Success("https://da.gd/abc")
+            val viewModel = newViewModel()
+
+            viewModel.submit("http://example.com/a?b=1&c=2", "", "")
+
+            repository.urls.single().longURL shouldBe "http://example.com/a?b=1&c=2"
+            shortURLClient.created shouldBe listOf(Create(Dagd, "http://example.com/a?b=1&c=2", ""))
         }
 
         should("submit holds Failed and stores nothing without internet") {
@@ -309,6 +393,7 @@ class AddURLViewModelTest : ShouldSpec(
             viewModel.onOutcomeHandled(AddUrlOutcome.Saved)
 
             viewModel.outcome.value shouldBe AddUrlOutcome.None
+            shortURLClient.results[provider] = GenerateURLResult.Success("https://short.url/def")
             viewModel.submit("https://example.org", "", "")
             viewModel.outcome.value shouldBe AddUrlOutcome.Saved
             shortURLClient.created shouldBe

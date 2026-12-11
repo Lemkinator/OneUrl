@@ -33,6 +33,7 @@ import de.lemke.oneurl.domain.model.Dagd
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.Gg
 import de.lemke.oneurl.domain.model.Shrtlnk
+import de.lemke.oneurl.domain.model.targetURL
 import de.lemke.oneurl.ui.configureFor
 import io.kotest.matchers.shouldBe
 import java.util.concurrent.LinkedBlockingQueue
@@ -98,11 +99,21 @@ class GuardedProviderRequestTest {
 
     @Test
     fun `a da-gd create response whose success callback throws shows the unknown error dialog`() {
-        val queue = queueAnswering(mapOf("https://da.gd/shorten?url=$longURL" to NetworkResponse("https://da.gd/abc".toByteArray())))
+        val queue =
+            queueAnswering(
+                mapOf("https://da.gd/shorten?url=https%3A%2F%2Fexample.com" to NetworkResponse("https://da.gd/abc".toByteArray())),
+            )
+        val shortURLs = mutableListOf<String>()
 
-        queue.add(Dagd.getCreateRequest(queue, longURL, "", { error("success boom") }, errors::add))
+        queue.add(
+            Dagd.getCreateRequest(queue, targetURL(longURL), "", {
+                shortURLs += it
+                error("success boom")
+            }, errors::add),
+        )
 
         val error = awaitError()
+        shortURLs shouldBe listOf("https://da.gd/abc")
         error shouldBe GenerateURLError.Unknown()
         dialogTexts(error) shouldBe ("Error" to "Unknown error\nIf this keeps happening, try another provider.")
     }
@@ -117,7 +128,7 @@ class GuardedProviderRequestTest {
                 ),
             )
 
-        queue.add(Gg.getCreateRequest(queue, longURL, "abc", { error("success boom") }, errors::add))
+        queue.add(Gg.getCreateRequest(queue, targetURL(longURL), "abc", { error("success boom") }, errors::add))
 
         val error = awaitError()
         error shouldBe GenerateURLError.Unknown()
@@ -135,7 +146,7 @@ class GuardedProviderRequestTest {
             )
         val shortURLs = LinkedBlockingQueue<String>()
 
-        queue.add(Gg.getCreateRequest(queue, longURL, "abc", shortURLs::add) { error("error boom") })
+        queue.add(Gg.getCreateRequest(queue, targetURL(longURL), "abc", shortURLs::add) { error("error boom") })
 
         awaitResult(shortURLs) shouldBe "https://gg.gg/abc"
     }
@@ -145,7 +156,7 @@ class GuardedProviderRequestTest {
         val redirect = NetworkResponse(204, ByteArray(0), false, 0L, listOf(Header("X-Remix-Redirect", "/new-link-added?key=h1aja4")))
         val queue = queueAnswering(mapOf(Shrtlnk.apiURL to redirect))
 
-        queue.add(Shrtlnk.getCreateRequest(queue, longURL, "", { error("success boom") }, errors::add))
+        queue.add(Shrtlnk.getCreateRequest(queue, targetURL(longURL), "", { error("success boom") }, errors::add))
 
         val error = awaitError()
         error shouldBe GenerateURLError.Unknown()
@@ -157,7 +168,7 @@ class GuardedProviderRequestTest {
         val queue =
             queueAnswering(mapOf(Shrtlnk.apiURL to NetworkResponse(204, ByteArray(0), false, 0L, listOf(Header("Server", "Vercel")))))
 
-        queue.add(Shrtlnk.getCreateRequest(queue, longURL, "", { error("unexpected success") }, errors::add))
+        queue.add(Shrtlnk.getCreateRequest(queue, targetURL(longURL), "", { error("unexpected success") }, errors::add))
 
         val error = awaitError()
         error shouldBe GenerateURLError.Unknown()
@@ -168,7 +179,7 @@ class GuardedProviderRequestTest {
     fun `a shrtlnk request without a connection shows the offline dialog`() {
         val queue = queueAnswering(Network { throw NoConnectionError() })
 
-        queue.add(Shrtlnk.getCreateRequest(queue, longURL, "", { error("unexpected success") }, errors::add))
+        queue.add(Shrtlnk.getCreateRequest(queue, targetURL(longURL), "", { error("unexpected success") }, errors::add))
 
         val error = awaitError()
         error shouldBe GenerateURLError.ServiceOffline
@@ -178,8 +189,8 @@ class GuardedProviderRequestTest {
     @Test
     fun `a shrtlnk error callback that throws on a failed request does not stop the queue`() {
         val queue = queueAnswering(Network { throw NoConnectionError() })
-        queue.add(Shrtlnk.getCreateRequest(queue, longURL, "", { error("unexpected success") }) { error("error boom") })
-        queue.add(Shrtlnk.getCreateRequest(queue, longURL, "", { error("unexpected success") }, errors::add))
+        queue.add(Shrtlnk.getCreateRequest(queue, targetURL(longURL), "", { error("unexpected success") }) { error("error boom") })
+        queue.add(Shrtlnk.getCreateRequest(queue, targetURL(longURL), "", { error("unexpected success") }, errors::add))
 
         awaitError() shouldBe GenerateURLError.ServiceOffline
     }

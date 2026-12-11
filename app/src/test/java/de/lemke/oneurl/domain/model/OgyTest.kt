@@ -40,7 +40,7 @@ class OgyTest {
     @Test
     fun `create request succeeds when the response contains a shorturl`() {
         var result: String? = null
-        val req = Kurzelinks.Ogy.getCreateRequest(queue, longURL, "abc", { result = it }, { fail("unexpected error: $it") })
+        val req = Kurzelinks.Ogy.getCreateRequest(queue, targetURL(longURL), "abc", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse("""{"status":"ok","shorturl":{"url":"https://ogy.de/014q"}}""")
 
@@ -50,7 +50,7 @@ class OgyTest {
     @Test
     fun `create request fails with Unknown when shorturl is missing from the response`() {
         var error: GenerateURLError? = null
-        val req = Kurzelinks.Ogy.getCreateRequest(queue, longURL, "abc", { fail("unexpected success") }, { error = it })
+        val req = Kurzelinks.Ogy.getCreateRequest(queue, targetURL(longURL), "abc", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse("""{"status":"ok"}""")
 
@@ -60,7 +60,7 @@ class OgyTest {
     @Test
     fun `create request fails with ServiceTemporarilyUnavailable when the response is not valid json`() {
         var error: GenerateURLError? = null
-        val req = Kurzelinks.Ogy.getCreateRequest(queue, longURL, "abc", { fail("unexpected success") }, { error = it })
+        val req = Kurzelinks.Ogy.getCreateRequest(queue, targetURL(longURL), "abc", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse("not json")
 
@@ -70,7 +70,7 @@ class OgyTest {
     @Test
     fun `error offline maps to ServiceOffline`() {
         var error: GenerateURLError? = null
-        val req = Kurzelinks.Ogy.getCreateRequest(queue, longURL, "abc", { fail("unexpected success") }, { error = it })
+        val req = Kurzelinks.Ogy.getCreateRequest(queue, targetURL(longURL), "abc", { fail("unexpected success") }, { error = it })
 
         req.deliverError(NoConnectionError())
 
@@ -80,7 +80,7 @@ class OgyTest {
     @Test
     fun `error with no status code maps to Unknown`() {
         var error: GenerateURLError? = null
-        val req = Kurzelinks.Ogy.getCreateRequest(queue, longURL, "abc", { fail("unexpected success") }, { error = it })
+        val req = Kurzelinks.Ogy.getCreateRequest(queue, targetURL(longURL), "abc", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError("no network"))
 
@@ -90,7 +90,7 @@ class OgyTest {
     @Test
     fun `error with blank body maps to Unknown with status code`() {
         var error: GenerateURLError? = null
-        val req = Kurzelinks.Ogy.getCreateRequest(queue, longURL, "abc", { fail("unexpected success") }, { error = it })
+        val req = Kurzelinks.Ogy.getCreateRequest(queue, targetURL(longURL), "abc", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(500, ByteArray(0), false, 0L, emptyList())))
 
@@ -109,7 +109,7 @@ class OgyTest {
             )
         cases.forEach { (statusCode, expected) ->
             var error: GenerateURLError? = null
-            val req = Kurzelinks.Ogy.getCreateRequest(queue, longURL, "abc", { fail("unexpected success") }, { error = it })
+            val req = Kurzelinks.Ogy.getCreateRequest(queue, targetURL(longURL), "abc", { fail("unexpected success") }, { error = it })
 
             req.deliverError(VolleyError(NetworkResponse(statusCode, "body".toByteArray(), false, 0L, emptyList())))
 
@@ -120,7 +120,7 @@ class OgyTest {
     @Test
     fun `error falls back to Custom for an unrecognized status code`() {
         var error: GenerateURLError? = null
-        val req = Kurzelinks.Ogy.getCreateRequest(queue, longURL, "abc", { fail("unexpected success") }, { error = it })
+        val req = Kurzelinks.Ogy.getCreateRequest(queue, targetURL(longURL), "abc", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(500, "server exploded".toByteArray(), false, 0L, emptyList())))
 

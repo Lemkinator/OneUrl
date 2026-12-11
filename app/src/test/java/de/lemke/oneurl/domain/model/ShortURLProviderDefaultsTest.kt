@@ -65,9 +65,5 @@ class ShortURLProviderDefaultsTest : ShouldSpec(
 
             clicks.shouldBeNull()
         }
-
-        should("sanitizeLongURL defaults to trimming the URL") {
-            provider.sanitizeLongURL("  https://example.com  ") shouldBe "https://example.com"
-        }
     },
 )

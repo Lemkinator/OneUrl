@@ -21,7 +21,6 @@ import android.util.Log
 import com.android.volley.NoConnectionError
 import com.android.volley.Request
 import com.android.volley.toolbox.StringRequest
-import de.lemke.commonutils.ui.utils.urlEncodeAmpersand
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
 
@@ -50,8 +49,6 @@ object Tinyurl : ShortURLProvider {
             override fun isAliasValid(alias: String) = alias.matches(Regex("[a-zA-Z0-9_]+"))
         }
 
-    override fun sanitizeLongURL(url: String) = url.urlEncodeAmpersand()
-
     override fun getInfoContents(context: Context): List<ProviderInfo> =
         listOf(
             ProviderInfo(
@@ -68,13 +65,13 @@ object Tinyurl : ShortURLProvider {
 
     override fun getCreateRequest(
         queue: VolleyQueue,
-        longURL: String,
+        longURL: TargetURL,
         alias: String,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
     ): StringRequest {
         val tag = "CreateRequest_$name"
-        val url = apiURL + "?url=" + longURL + if (alias.isBlank()) "" else "&alias=$alias"
+        val url = apiURL + "?url=" + longURL.ampersandEncodedWire() + if (alias.isBlank()) "" else "&alias=$alias"
         Log.d(tag, "start request: $url")
         return StringRequest(
             Request.Method.POST,
