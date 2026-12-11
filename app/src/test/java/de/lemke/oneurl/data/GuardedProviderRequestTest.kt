@@ -99,11 +99,21 @@ class GuardedProviderRequestTest {
 
     @Test
     fun `a da-gd create response whose success callback throws shows the unknown error dialog`() {
-        val queue = queueAnswering(mapOf("https://da.gd/shorten?url=$longURL" to NetworkResponse("https://da.gd/abc".toByteArray())))
+        val queue =
+            queueAnswering(
+                mapOf("https://da.gd/shorten?url=https%3A%2F%2Fexample.com" to NetworkResponse("https://da.gd/abc".toByteArray())),
+            )
+        val shortURLs = mutableListOf<String>()
 
-        queue.add(Dagd.getCreateRequest(queue, targetURL(longURL), "", { error("success boom") }, errors::add))
+        queue.add(
+            Dagd.getCreateRequest(queue, targetURL(longURL), "", {
+                shortURLs += it
+                error("success boom")
+            }, errors::add),
+        )
 
         val error = awaitError()
+        shortURLs shouldBe listOf("https://da.gd/abc")
         error shouldBe GenerateURLError.Unknown()
         dialogTexts(error) shouldBe ("Error" to "Unknown error\nIf this keeps happening, try another provider.")
     }
