@@ -16,8 +16,8 @@
 
 package de.lemke.oneurl.data.backup
 
-import de.lemke.commonutils.backup.formatOffsetStamp
-import de.lemke.commonutils.backup.parseOffsetStamp
+import de.lemke.commonutils.backup.core.formatOffsetStamp
+import de.lemke.commonutils.backup.core.parseOffsetStamp
 import de.lemke.oneurl.data.database.URLDb
 import java.time.ZoneId
 import java.time.ZonedDateTime
