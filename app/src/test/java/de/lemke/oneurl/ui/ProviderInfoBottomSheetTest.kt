@@ -46,12 +46,15 @@ import de.lemke.oneurl.domain.model.Tinyurl
 import de.lemke.oneurl.domain.model.Tly
 import de.lemke.oneurl.domain.model.TlyApiKey
 import de.lemke.oneurl.domain.model.VgdIsgd
+import de.lemke.oneurl.domain.model.retiredProviders
 import de.lemke.oneurl.ui.ProviderInfoBottomSheet.Companion.showProviderInfoBottomSheet
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Before
@@ -76,6 +79,13 @@ class ProviderInfoBottomSheetTest {
     @Before
     fun setup() {
         hiltRule.inject()
+    }
+
+    @Test
+    fun `no active or retired provider reports more info contents than the sheet has rows`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val providers = ShortURLProviderCompanion.providersFor(Locale.GERMAN) + retiredProviders
+        providers.filter { it.getInfoContents(context).size > 3 }.map { it.name }.shouldBeEmpty()
     }
 
     @Test
@@ -250,7 +260,7 @@ class ProviderInfoBottomSheetTest {
         withBottomSheet(ShortURLProviderCompanion.fromString("owo.vc (zws)")) { fragment ->
             titleOf(fragment).text.toString() shouldBe "owo.vc (zws)"
             groupTextOf(fragment).text.toString() shouldBe "owo.vc (zws, sketchy, gay)"
-            (0..3).forEach { index ->
+            (0..2).forEach { index ->
                 infoButtonOf(fragment, index).isVisible.shouldBeFalse()
                 infoTextOf(fragment, index).isVisible.shouldBeFalse()
             }
@@ -424,7 +434,7 @@ class ProviderInfoBottomSheetTest {
                 isVisible.shouldBeTrue()
             }
         }
-        (expected.size..3).forEach { index ->
+        (expected.size..2).forEach { index ->
             infoButtonOf(fragment, index).isVisible.shouldBeFalse()
             infoTextOf(fragment, index).isVisible.shouldBeFalse()
         }
@@ -478,7 +488,6 @@ class ProviderInfoBottomSheetTest {
                 0 -> R.id.providerBottomSheetInfo1
                 1 -> R.id.providerBottomSheetInfo2
                 2 -> R.id.providerBottomSheetInfo3
-                3 -> R.id.providerBottomSheetInfo4
                 else -> error("no info content view at index $index")
             },
         )
@@ -493,7 +502,6 @@ class ProviderInfoBottomSheetTest {
                 0 -> R.id.providerBottomSheetInfoText1
                 1 -> R.id.providerBottomSheetInfoText2
                 2 -> R.id.providerBottomSheetInfoText3
-                3 -> R.id.providerBottomSheetInfoText4
                 else -> error("no info content view at index $index")
             },
         )

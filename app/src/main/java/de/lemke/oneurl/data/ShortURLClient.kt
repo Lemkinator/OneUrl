@@ -19,7 +19,6 @@ package de.lemke.oneurl.data
 import com.android.volley.Request
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
-import de.lemke.oneurl.domain.model.ShortURLProvider
 import de.lemke.oneurl.domain.model.ShorteningProvider
 import de.lemke.oneurl.domain.model.TargetURL
 import de.lemke.oneurl.domain.model.Tly

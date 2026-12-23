@@ -165,7 +165,6 @@ sealed interface ShortURLProvider {
 }
 
 /** A service that can create new links. */
-@Suppress("SameReturnValue")
 interface ShorteningProvider : ShortURLProvider {
     val enabled: Boolean
         get() = true
