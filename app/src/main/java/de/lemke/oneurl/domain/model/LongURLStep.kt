@@ -94,11 +94,7 @@ internal class UnwrapRedirects(
     private fun decodedTarget(encoded: String): TargetURL? {
         // A plain '?' starts parameters that the wrapper's '&' split cuts off; a plain '+' is a space or a plus.
         if ('?' in encoded || '+' in encoded) return null
-        return try {
-            httpTargetOrNull(URLDecoder.decode(encoded, "UTF-8"))
-        } catch (_: IllegalArgumentException) {
-            null
-        }
+        return decodedOrNull(encoded)?.let(::httpTargetOrNull)
     }
 }
 
@@ -109,12 +105,25 @@ internal class RemoveParameters(
     override fun apply(url: TargetURL): StepResult? {
         val parts = URLParts.of(url)
         val parameters = parts.parameters
-        val isSigned = parameters.any { it.name.lowercase() in SIGNATURE_NAMES }
-        val hostRules = if (isSigned) emptyList() else rules.filter { it.appliesTo(parts.host) }
+        val hostRules = if (parameters.holdSignature()) emptyList() else rules.filter { it.appliesTo(parts.host) }
         // Some servers split at ';' too, so such a piece can hold real data behind the tracking name.
         val (removed, kept) = parameters.partition { piece -> ';' !in piece.text && hostRules.any { it.covers(piece.name) } }
         if (removed.isEmpty()) return null
         val query = kept.joinToString("&") { it.text }.ifEmpty { null }
         return StepResult(parts.copy(query = query).toTargetURL(), RemovedPart.Parameters(removed.map { it.name }.distinct()))
     }
+
+    /** Looks for a signature name as a server can read it: percent-encoded, or behind a `;`. */
+    private fun List<QueryParameter>.holdSignature(): Boolean =
+        flatMap { it.text.split(';') }
+            .map { QueryParameter(it).name }
+            .any { (decodedOrNull(it) ?: it).lowercase() in SIGNATURE_NAMES }
 }
+
+/** Null for a broken escape such as `%zz`. */
+private fun decodedOrNull(encoded: String): String? =
+    try {
+        URLDecoder.decode(encoded, "UTF-8")
+    } catch (_: IllegalArgumentException) {
+        null
+    }

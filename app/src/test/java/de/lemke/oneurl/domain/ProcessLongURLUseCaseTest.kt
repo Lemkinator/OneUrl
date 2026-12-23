@@ -115,11 +115,18 @@ class ProcessLongURLUseCaseTest : ShouldSpec(
                 Row("see {https://example.com/a} now", "https://example.com/a", listOf(SurroundingText)),
                 Row("see 「https://example.com/a」 now", "https://example.com/a", listOf(SurroundingText)),
                 Row("(see https://example.com/a_(b)).", "https://example.com/a_(b)", listOf(SurroundingText)),
-                Row(
-                    "[https://example.com/a](https://example.com/a) nice",
-                    "https://example.com/a](https://example.com/a)",
-                    listOf(SurroundingText),
-                ),
+                Row("[https://example.com/a](https://example.com/b) nice", "https://example.com/b", listOf(SurroundingText)),
+                Row("[https://example.com/a](https://example.com/b)", "https://example.com/b", listOf(SurroundingText)),
+                Row("[my text](https://example.com/b)", "https://example.com/b", listOf(SurroundingText)),
+                Row("[https://[2001:db8::1]](https://example.com/b)", "https://example.com/b", listOf(SurroundingText)),
+                Row("[https://example.com/a](page.html) x", "https://[https://example.com/a](page.html) x"),
+                Row("see https://example.com/a?x[0](1) now", "https://example.com/a?x[0](1)", listOf(SurroundingText)),
+                Row("<https://example.com/a>", "https://example.com/a", listOf(SurroundingText)),
+                Row("(https://example.com/a)", "https://example.com/a", listOf(SurroundingText)),
+                Row("\"https://example.com/a\"", "https://example.com/a", listOf(SurroundingText)),
+                Row("https://example.com/a?x=<b", "https://example.com/a?x=<b"),
+                Row("see https://example.com/a\\b now", "https://example.com/a\\b", listOf(SurroundingText)),
+                Row("see https://[ now", "https://see https://[ now"),
                 Row(AFFILIATE, AFFILIATE),
             ) { row ->
                 result(row.text) shouldBe row.result
@@ -133,6 +140,10 @@ class ProcessLongURLUseCaseTest : ShouldSpec(
             should("return null for blank text") {
                 processLongURL(" \n") shouldBe null
             }
+        }
+
+        should("trim thousands of closing brackets after a link") {
+            result("see https://example.com/a" + ")".repeat(100_000) + " now") shouldBe "https://example.com/a"
         }
 
         context("a switch turns off its own feature only") {

@@ -42,6 +42,9 @@ private const val TRAILING_PUNCTUATION = ".,;:!?'»”“…。，、！？"
 /** Each closing bracket with its opening one. */
 private val OPENING_BRACKETS = mapOf(')' to '(', '）' to '（', ']' to '[', '}' to '{', '」' to '「')
 
+/** A text that starts with one of these holds its link in quotes or brackets. */
+private val TEXT_STARTS = OPENING_BRACKETS.values + '<' + '"'
+
 /** Cleans the long URL of a text by the features the user has switched on; null for blank text. */
 class ProcessLongURLUseCase @Inject constructor(
     private val userSettings: UserSettings,
@@ -76,29 +79,41 @@ class ProcessLongURLUseCase @Inject constructor(
 
     /** The first link with a host in a text that holds more than a link; null when that link is not clean. */
     private fun findLinkInText(text: String): TargetURL? {
-        if (text.trim().none { it.isWhitespace() }) return null
+        if (!text.trim().holdsMoreThanALink()) return null
         return LINK_START
             .findAll(text)
-            .mapNotNull { TargetURL.from(text.linkFrom(it.range.first)) }
+            .map { text.linkFrom(it.range.first) }
+            .filterNot { it.isMarkdownLabel() }
+            .mapNotNull { TargetURL.from(it.withoutPunctuation()) }
             .firstOrNull { URLParts.of(it).host.isNotEmpty() }
             ?.let { httpTargetOrNull(it.value) }
     }
 
-    private fun String.linkFrom(start: Int): String =
-        substring(start)
-            .takeWhile { !it.isWhitespace() && it !in LINK_END }
-            .withoutPunctuation()
+    private fun String.holdsMoreThanALink(): Boolean = any { it.isWhitespace() } || first() in TEXT_STARTS
 
-    private fun String.withoutPunctuation(): String {
-        var link = this
-        while (link.endsWithPunctuation()) link = link.dropLast(1)
-        return link
+    private fun String.linkFrom(start: Int): String = substring(start).takeWhile { !it.isWhitespace() && it !in LINK_END }
+
+    /** Whether a `](` follows whose `]` has no `[` in the link: what stands before it is the label of a Markdown link. */
+    private fun String.isMarkdownLabel(): Boolean {
+        var depth = 0
+        return indices.any { index ->
+            when (this[index]) {
+                '[' -> depth++
+                ']' -> depth--
+            }
+            depth < 0 && startsWith("](", index)
+        }
     }
 
     /** A closing bracket belongs to the link as long as the link holds an opening one for it. */
-    private fun String.endsWithPunctuation(): Boolean {
-        val last = last()
-        val opening = OPENING_BRACKETS[last] ?: return last in TRAILING_PUNCTUATION
-        return count { it == last } > count { it == opening }
+    private fun String.withoutPunctuation(): String {
+        // Counted once: a text can end in thousands of brackets.
+        val unmatched =
+            OPENING_BRACKETS.mapValuesTo(mutableMapOf()) { (closing, opening) -> count { it == closing } - count { it == opening } }
+        return dropLastWhile { char ->
+            val surplus = unmatched[char] ?: return@dropLastWhile char in TRAILING_PUNCTUATION
+            unmatched[char] = surplus - 1
+            surplus > 0
+        }
     }
 }

@@ -34,6 +34,7 @@ class LongURLStepTest : ShouldSpec(
                 Removal("https://example.com/a?fbclid=Q#top", "https://example.com/a#top", listOf("fbclid")),
                 Removal("https://example.com/a?fbclid=Q&", "https://example.com/a", listOf("fbclid")),
                 Removal("https://example.com/a?fbclid", "https://example.com/a", listOf("fbclid")),
+                Removal("https://example.com/f?utm_source=x&%zz=1", "https://example.com/f?%zz=1", listOf("utm_source")),
                 Removal("example.com/a ?fbclid=Q", "https://example.com/a", listOf("fbclid")),
                 Removal("https://example.com/a ?fbclid=Q", "https://example.com/a", listOf("fbclid")),
                 Removal(
@@ -89,6 +90,15 @@ class LongURLStepTest : ShouldSpec(
                 "https://example.com/a#?fbclid=Q",
                 "https://example.com/a?utm_source=x;id=5",
                 "https://example.com/a?utm_source;id=5",
+            ) { text ->
+                removeTracking.apply(target(text)) shouldBe null
+            }
+        }
+
+        context("leaves a link whole whose signature name is encoded or behind a semicolon") {
+            withData(
+                "https://example.com/f?utm_source=x&%73ig=ab",
+                "https://example.com/f?utm_source=x&id=5;sig=ab",
             ) { text ->
                 removeTracking.apply(target(text)) shouldBe null
             }
@@ -159,6 +169,7 @@ class LongURLStepTest : ShouldSpec(
                 "https://www.google.com/url?q=intent%3A%2F%2Fx",
                 "https://www.google.com/url?q=https%3A%2F%2Fexample.com%2F%zz",
                 "https://www.google.com/url?q=https%3A%2F%2Fexample.com%2F%FF",
+                "https://www.google.com/url?q=https%3A%2F%2F%5B",
                 "https://www.google.com/url?q=https%3A%2F%2Fexample.com%2Fa%20b",
                 "https://evil.com\\.google.com/url?q=https://example.com",
                 "https://www.google.com/url?sa=D",

@@ -38,6 +38,9 @@ internal data class URLParts(
                 .replace(PORT, "")
                 .lowercase()
 
+    /** A host in brackets, as an IPv6 address is written, must close them. */
+    val hasHost: Boolean get() = host.isNotEmpty() && (!host.startsWith('[') || host.endsWith(']'))
+
     val path: String get() = afterScheme.drop(authority.length)
 
     val hasFragment: Boolean get() = fragment != null
@@ -70,5 +73,5 @@ internal class QueryParameter(
 internal fun httpTargetOrNull(text: String): TargetURL? {
     val isClean = text.none { it.isWhitespace() || it.isISOControl() || it == '\uFFFD' }
     val target = TargetURL.from(text).takeIf { isClean && HTTP_SCHEME.containsMatchIn(text) }
-    return target?.takeIf { URLParts.of(it).host.isNotEmpty() }
+    return target?.takeIf { URLParts.of(it).hasHost }
 }

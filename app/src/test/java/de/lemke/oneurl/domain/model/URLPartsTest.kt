@@ -26,6 +26,7 @@ class URLPartsTest : ShouldSpec(
             withData(
                 "HTTPS://example.com/a" to "https://example.com/a",
                 "http://example.com" to "http://example.com",
+                "https://[2001:db8::1]:8443/a" to "https://[2001:db8::1]:8443/a",
             ) { (text, value) ->
                 httpTargetOrNull(text)?.value shouldBe value
             }
@@ -36,6 +37,8 @@ class URLPartsTest : ShouldSpec(
                 "intent://x",
                 "javascript:alert(1)",
                 "https://",
+                "https://[",
+                "https://[::1",
                 "https://a b",
                 "example.com",
                 "https://example.com/\u0000",
