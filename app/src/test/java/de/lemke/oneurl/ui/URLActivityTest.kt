@@ -58,7 +58,7 @@ import de.lemke.oneurl.data.QRCodeCache
 import de.lemke.oneurl.data.URLRepository
 import de.lemke.oneurl.di.BitmapExporterModule
 import de.lemke.oneurl.domain.model.Dagd
-import de.lemke.oneurl.domain.model.Gg
+import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
 import de.lemke.oneurl.domain.model.Spoome
 import de.lemke.oneurl.domain.model.URL
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
@@ -683,7 +683,11 @@ class URLActivityTest {
 
     @Test
     fun `visit views stay hidden when the provider never returns a visit count`() {
-        val url = seededUrl.copy(shortURL = "https://gg.gg/no-visit-count", shortURLProvider = Gg)
+        val url =
+            seededUrl.copy(
+                shortURL = "https://gg.gg/no-visit-count",
+                shortURLProvider = ShortURLProviderCompanion.fromString("gg.gg"),
+            )
         runBlocking { urlRepository.addURL(url) }
 
         withUrlActivity(shortURL = url.shortURL) { activity ->
@@ -748,7 +752,7 @@ class URLActivityTest {
 
     @Test
     fun `bnv analytics item is hidden and a no-op for a provider without analytics`() {
-        val url = seededUrl.copy(shortURL = "https://gg.gg/no-analytics", shortURLProvider = Gg)
+        val url = seededUrl.copy(shortURL = "https://gg.gg/no-analytics", shortURLProvider = ShortURLProviderCompanion.fromString("gg.gg"))
         runBlocking { urlRepository.addURL(url) }
 
         withUrlActivity(shortURL = url.shortURL) { activity ->

@@ -69,33 +69,17 @@ object ShortURLProviderCompanion {
             Kurzelinks.Ocn,
             Kurzelinks.T1p,
             Kurzelinks.Ogy,
-            Lstu,
             Tinube,
-            Ulvis,
             Tinyurl,
-            Onesis,
-            Gg,
-            L4f,
-            Oneptco,
-            Tnyim,
             Shareaholic,
             Murl,
             Tly.Default,
             Tly.Ibitly,
-            Twtrto,
             Tly.Jpegly,
-            Tly.Rebrandly,
-            Tly.Bitly,
-            Shrtlnk,
-            Shorturlat,
             Zwsim,
             Spoome.Default,
             Spoome.Emoji,
-            Owovc.Owo,
-            Owovc.Zws,
-            Owovc.Sketchy,
-            Owovc.Gay,
-        )
+        ) + retiredProviders
 
     // Follows the locale at process start; a locale change applies on the next app restart only.
     @SuppressLint("ConstantLocale")
@@ -155,14 +139,6 @@ abstract class UnavailableProvider : ShortURLProvider {
 class Unknown : UnavailableProvider() {
     override val name = "Unknown"
     override val baseURL = "https://www.leonard-lemke.com/apps/oneurl"
-}
-
-object Twtrto : UnavailableProvider() {
-    override val name = "t.ly (twtr.to)"
-    override val baseURL = "https://t.ly"
-    override val group = Tly.Default.group
-    override val privacyURL = Tly.Default.privacyURL
-    override val termsURL = Tly.Default.termsURL
 }
 
 @Suppress("SameReturnValue")

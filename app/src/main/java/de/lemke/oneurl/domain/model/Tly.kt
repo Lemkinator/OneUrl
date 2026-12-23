@@ -206,16 +206,4 @@ sealed class Tly : ShortURLProvider {
         override val name = "t.ly (jpeg.ly)"
         override val domain = "jpeg.ly"
     }
-
-    object Rebrandly : Tly() {
-        override val enabled = false // useless, only responds with t.ly??
-        override val name = "t.ly (rebrand.ly)"
-        override val domain = "rebrand.ly"
-    }
-
-    object Bitly : Tly() {
-        override val enabled = false // requires api key after some requests?
-        override val name = "t.ly (bit.ly)"
-        override val domain = "bit.ly"
-    }
 }

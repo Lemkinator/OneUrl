@@ -41,6 +41,7 @@ import de.lemke.oneurl.data.FakeTlyKeyStore
 import de.lemke.oneurl.domain.model.Dagd
 import de.lemke.oneurl.domain.model.Shareaholic
 import de.lemke.oneurl.domain.model.ShortURLProvider
+import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
 import de.lemke.oneurl.domain.model.Tinyurl
 import de.lemke.oneurl.domain.model.Tly
 import de.lemke.oneurl.domain.model.TlyApiKey
@@ -241,6 +242,29 @@ class ProviderInfoBottomSheetTest {
     fun `a provider other than T_LY hides the key entry`() {
         withBottomSheet(Dagd) { fragment ->
             viewOf<View>(fragment, R.id.providerBottomSheetTlyKey).isVisible.shouldBeFalse()
+        }
+    }
+
+    @Test
+    fun `a retired owo_vc provider shows its group and only the more information button`() {
+        withBottomSheet(ShortURLProviderCompanion.fromString("owo.vc (zws)")) { fragment ->
+            titleOf(fragment).text.toString() shouldBe "owo.vc (zws)"
+            groupTextOf(fragment).text.toString() shouldBe "owo.vc (zws, sketchy, gay)"
+            (0..3).forEach { index ->
+                infoButtonOf(fragment, index).isVisible.shouldBeFalse()
+                infoTextOf(fragment, index).isVisible.shouldBeFalse()
+            }
+            infoButtonButtonOf(fragment, 0).text.toString() shouldBe "More Information"
+            infoButtonButtonOf(fragment, 1).isVisible.shouldBeFalse()
+        }
+    }
+
+    @Test
+    fun `a retired T_LY provider hides the key entry and shows its three buttons`() {
+        withBottomSheet(ShortURLProviderCompanion.fromString("t.ly (bit.ly)")) { fragment ->
+            viewOf<View>(fragment, R.id.providerBottomSheetTlyKey).isVisible.shouldBeFalse()
+            (0..2).map { infoButtonButtonOf(fragment, it).text.toString() } shouldBe
+                listOf("Privacy Policy", "Terms of Service", "More Information")
         }
     }
 

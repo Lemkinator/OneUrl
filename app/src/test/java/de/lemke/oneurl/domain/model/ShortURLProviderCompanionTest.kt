@@ -67,7 +67,7 @@ class ShortURLProviderCompanionTest : ShouldSpec(
 
             providers.filterIsInstance<Kurzelinks>() shouldBe emptyList()
             providers.size shouldBe 29
-            providers.take(4) shouldBe listOf(VgdIsgd.Isgd, VgdIsgd.Vgd, Dagd, Lstu)
+            providers.take(4) shouldBe listOf(VgdIsgd.Isgd, VgdIsgd.Vgd, Dagd, Tinube)
         }
 
         should("default is is.gd and is enabled") {
