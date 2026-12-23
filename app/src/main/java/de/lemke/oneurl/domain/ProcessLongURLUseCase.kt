@@ -37,7 +37,10 @@ private val LINK_START = Regex("""(?<![A-Za-z0-9=&?/%#+._-])https?://""", RegexO
 
 /** Characters besides white space that end a link in a text; the last two are invisible spaces. */
 private const val LINK_END = "\"<>\u200B\uFEFF"
-private const val TRAILING_PUNCTUATION = ".,;:!?']}»”“…。，、！？」"
+private const val TRAILING_PUNCTUATION = ".,;:!?'»”“…。，、！？"
+
+/** Each closing bracket with its opening one. */
+private val OPENING_BRACKETS = mapOf(')' to '(', '）' to '（', ']' to '[', '}' to '{', '」' to '「')
 
 /** Cleans the long URL of a text by the features the user has switched on; null for blank text. */
 class ProcessLongURLUseCase @Inject constructor(
@@ -92,10 +95,10 @@ class ProcessLongURLUseCase @Inject constructor(
         return link
     }
 
-    private fun String.endsWithPunctuation(): Boolean =
-        when (val last = last()) {
-            ')' -> count { it == ')' } > count { it == '(' }
-            '）' -> count { it == '）' } > count { it == '（' }
-            else -> last in TRAILING_PUNCTUATION
-        }
+    /** A closing bracket belongs to the link as long as the link holds an opening one for it. */
+    private fun String.endsWithPunctuation(): Boolean {
+        val last = last()
+        val opening = OPENING_BRACKETS[last] ?: return last in TRAILING_PUNCTUATION
+        return count { it == last } > count { it == opening }
+    }
 }

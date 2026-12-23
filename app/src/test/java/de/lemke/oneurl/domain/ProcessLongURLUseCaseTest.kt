@@ -106,6 +106,20 @@ class ProcessLongURLUseCaseTest : ShouldSpec(
                     "https://example.com/a\uFFFD or https://other.example/b",
                     "https://example.com/a\uFFFD or https://other.example/b",
                 ),
+                Row("see https://[2001:db8::1] now", "https://[2001:db8::1]", listOf(SurroundingText)),
+                Row("see https://example.com/a?ids[] now", "https://example.com/a?ids[]", listOf(SurroundingText)),
+                Row("see https://example.com/a?x={b} now", "https://example.com/a?x={b}", listOf(SurroundingText)),
+                Row("https://example.com/「b」 now", "https://example.com/「b」", listOf(SurroundingText)),
+                Row("see (https://example.com/a) now", "https://example.com/a", listOf(SurroundingText)),
+                Row("see [https://example.com/a] now", "https://example.com/a", listOf(SurroundingText)),
+                Row("see {https://example.com/a} now", "https://example.com/a", listOf(SurroundingText)),
+                Row("see 「https://example.com/a」 now", "https://example.com/a", listOf(SurroundingText)),
+                Row("(see https://example.com/a_(b)).", "https://example.com/a_(b)", listOf(SurroundingText)),
+                Row(
+                    "[https://example.com/a](https://example.com/a) nice",
+                    "https://example.com/a](https://example.com/a)",
+                    listOf(SurroundingText),
+                ),
                 Row(AFFILIATE, AFFILIATE),
             ) { row ->
                 result(row.text) shouldBe row.result
