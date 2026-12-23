@@ -50,7 +50,7 @@ https://api.tinu.be/Nx1ByyelU/stats
   "urlCode": "Nx1ByyelU"
 }
  */
-object Tinube : ShortURLProvider {
+object Tinube : ShorteningProvider {
     private const val MAX_ALIAS_LENGTH = 100 // no info, tested up to 100
 
     override val name = "tinu.be"

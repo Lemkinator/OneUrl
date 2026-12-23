@@ -190,6 +190,13 @@ class UserSettingsTest {
     }
 
     @Test
+    fun `a switched off default provider reads as is_gd and stays stored`() {
+        prefs.edit().putString("selectedShortURLProvider", "ulvis.net").apply()
+        reload().selectedShortURLProvider shouldBe VgdIsgd.Isgd
+        prefs.getString("selectedShortURLProvider", null) shouldBe "ulvis.net"
+    }
+
+    @Test
     fun `selectedShortURLProvider stores the provider name as the raw string key`() {
         val nonDefault = ShortURLProviderCompanion.enabled.first { it != ShortURLProviderCompanion.default }
         settings.selectedShortURLProvider = nonDefault

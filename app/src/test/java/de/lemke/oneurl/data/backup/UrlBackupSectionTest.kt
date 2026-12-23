@@ -198,6 +198,35 @@ class UrlBackupSectionTest : UrlBackupSectionContract() {
     }
 
     @Test
+    fun `the links of every retired service import and export unchanged`(): Unit =
+        runBlocking {
+            val retired =
+                listOf(
+                    "lstu.fr",
+                    "ulvis.net",
+                    "1s.is",
+                    "gg.gg",
+                    "l4f.com",
+                    "1pt.co",
+                    "tny.im",
+                    "t.ly (twtr.to)",
+                    "t.ly (rebrand.ly)",
+                    "t.ly (bit.ly)",
+                    "shrtlnk.dev",
+                    "shorturl.at",
+                    "owo.vc",
+                    "owo.vc (zws)",
+                    "owo.vc (sketchy)",
+                    "owo.vc (gay)",
+                )
+            val entries = retired.mapIndexed { index, name -> entry("https://short.example/$index").copy(shortURLProvider = name) }
+
+            section.insert(entries)
+
+            section.exportEntries() shouldContainExactlyInAnyOrder entries
+        }
+
+    @Test
     fun `upgrade throws because version 1 has no earlier format`() {
         shouldThrow<IllegalStateException> { section.upgrade(1, JsonObject(emptyMap())) }
             .message shouldBe "The urls section has no format before version 1, cannot upgrade from 1"

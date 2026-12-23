@@ -45,14 +45,11 @@ internal fun AlertDialog.Builder.configureFor(error: GenerateURLError) {
         is GenerateURLError.Custom -> configureProviderError(error.statusCode, error.customMessage)
         is GenerateURLError.Unknown -> configureProviderError(error.statusCode, providerText = null)
         GenerateURLError.RateLimitExceeded -> configureSimpleProviderError(R.string.error_rate_limit_exceeded)
-        GenerateURLError.InternalServerError -> configureSimpleProviderError(R.string.error_internal_server_error)
         GenerateURLError.AliasAlreadyExists -> configureSimpleError(R.string.error_alias_already_exists)
-        GenerateURLError.URLExistsWithDifferentAlias -> configureSimpleError(R.string.error_url_already_exists_with_different_alias)
         GenerateURLError.InvalidURL -> configureSimpleError(R.string.error_invalid_url)
         GenerateURLError.InvalidAlias -> configureSimpleError(R.string.error_invalid_alias)
         GenerateURLError.InvalidURLOrAlias -> configureSimpleError(R.string.error_invalid_url_or_alias)
         GenerateURLError.ServiceOffline -> configureSimpleError(R.string.error_service_offline)
-        GenerateURLError.DomainNotAllowed -> configureSimpleError(R.string.error_domain_not_allowed)
         GenerateURLError.TlyKeyRejected -> configureSimpleError(R.string.error_tly_key_rejected)
     }
 }

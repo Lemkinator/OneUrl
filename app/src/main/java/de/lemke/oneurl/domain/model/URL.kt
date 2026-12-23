@@ -33,7 +33,7 @@ data class URL(
     val id: Long get() = shortURL.hashCode().toLong()
 
     val alias: String
-        get() = shortURL.trimEnd('/').substringAfterLast('/').substringBeforeLast('/') // does not work for Owovc(e.g. sketchy)
+        get() = shortURL.trimEnd('/').substringAfterLast('/').substringBeforeLast('/')
 
     val target: TargetURL? get() = TargetURL.from(longURL)
 

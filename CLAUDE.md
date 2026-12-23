@@ -90,9 +90,10 @@ never `URLDb`). Merge keys by short URL and keeps the phone's entry, favorite wh
 its offset. `RoomBackupTransaction` runs the engine in one Room transaction. OneUrl signs nothing, so its `.oneurl` files stay plain zips. The
 Backup category comes from `commonutilsR.xml.preferences_backup` in `settingsPreferences`, which `App.onCreate` passes to `setupCommonUtilsSettingsActivity`.
 
-**`domain/model/`** — Each shortener service is an `object` (or nested objects for grouped services like `Tly`, `Kurzelinks`) implementing
-`ShortURLProvider`. `ShortURLProviderCompanion` holds the master list; providers with `enabled = false` are instantiated but filtered out of
-`enabled`.
+**`domain/model/`** — Each shortener service with request code is an `object` (or nested objects for grouped services like `Tly`,
+`Kurzelinks`) implementing `ShorteningProvider`; only this type creates links. `ShortURLProviderCompanion` holds the master list; providers
+with `enabled = false` are instantiated but filtered out of `enabled`. A retired service is one `RetiredProvider` line in
+`retiredProviders`. Its name must stay forever, because saved links and backups store it.
 
 **DI** — `di/` holds the `SingletonComponent` Hilt modules: `PersistenceModule` (Room DB, `URLDao`), `SettingsModule.kt`
 (`UserSettings`, bound as `SettingsRepository`), `DispatchersModule` (includes the common-utils `CommonUtilsCoroutinesModule`: `@DefaultDispatcher`, `@IoDispatcher`, `@MainDispatcher`, `@ApplicationScope`),
@@ -112,13 +113,19 @@ and for the `mockkStatic(DeviceInfo::class)` One UI check.
 
 ## Adding a New URL Provider
 
-1. Create `app/src/main/java/de/lemke/oneurl/domain/model/ProviderName.kt` implementing `ShortURLProvider`.
+1. Create `app/src/main/java/de/lemke/oneurl/domain/model/ProviderName.kt` implementing `ShorteningProvider`.
 2. Implement `getCreateRequest()` using Volley and send each request through the `queue` parameter — follow the pattern in `Dagd.kt`
    (parse error body strings for specific `GenerateURLError`
    subtypes). A provider maps a 2xx body that is not a JSON object to `ServiceTemporarilyUnavailable(baseURL)`: the `ParseError` of a
    `JsonObjectRequest`, or the `JSONException` from `JSONObject(response)` in a `StringRequest` listener.
 3. Add to the `provider` list in `ShortURLProviderCompanion` in `ShortURLProvider.kt`.
 4. If the provider supports aliases, implement `AliasConfig`.
+
+## Retire a service
+
+1. Delete the provider's file and test, and remove it from the `provider` list in `ShortURLProviderCompanion`.
+2. Add its name, address, group, privacy and terms links to `retiredProviders` in `RetiredProvider.kt`.
+3. Remove its strings.
 
 ## Static Analysis
 

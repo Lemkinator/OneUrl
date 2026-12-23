@@ -45,16 +45,11 @@
     <string name="analytics">Analytics</string>
     <string name="analytics_text">This provider offers the possibility to use analytics to get insights into the performance of the shortened links.</string>
     <string name="analytics_dagd">The provider da.gd offers the possibility to use analytics to get insights into the performance of the shortened links. With da.gd, the links must have been accessed at least once within the last 60 days, otherwise an error will be displayed (404).</string>
-    <string name="owovc_fun_text">In addition to the normal URL shortener, owo.vc also offers other URL shorteners. These are intended for entertainment purposes and should be used respectfully, responsibly and with caution.</string>
-    <string name="owovc_zws">The URL shortener \"owo.vc (zws)\" uses Zero-Width Spaces in the generated links. These spaces are invisible, which is why all links appear the same (\"owo.vc/\"). When copying and pasting in certain apps, these spaces may be removed. In such cases, the standard owo.vc page will open instead of the intended destination URL. Therefore, use this service with caution.</string>
-    <string name="owovc_sketchy">The URL shortener \"owo.vc (sketchy)\" generates suspicious-looking URLs containing keywords like \"bank-login\", \"password\", \"hidden\", \"grab\" or \"account\" along with popular website names.</string>
-    <string name="owovc_gay">The URL shortener \"owo.vc (gay)\" employs offensive and sexist language and may represent inappropriate or offensive content. Be aware that the generated links may contain sexist terms and could be considered offensive and disrespectful by others. Use this service with respect and responsibility.</string>
     <string name="zwsim_zws">The URL shortener \"zws.im\" uses Zero-Width Spaces in the generated links. These spaces are invisible, which is why all links appear the same (\"zws.im/\"). When copying and pasting in certain apps, these spaces may be removed. In such cases, the standard zws.im page will open instead of the intended destination URL. Therefore, use this service with caution.</string>
     <string name="tly_key_title">API key</string>
     <string name="tly_key_info">You can add your own API key. It needs a T.LY plan with API access.</string>
     <string name="tly_key_hint">API key (optional)</string>
     <string name="tly_key_get">Get an API key from T.LY</string>
-    <string name="shorturlat_info">The URL shortener shorturl.at does not offer an API and is therefore not as reliable as other providers in this app. In addition, links with less than one click per month are deactivated. Therefore, use this service with caution.</string>
 
     <!--Settings-->
     <string name="auto_copy_on_create">Automatic copying</string>
@@ -97,7 +92,6 @@
     <string name="error_url_not_found">URL not found</string>
     <string name="error_empty_url">Empty URL.</string>
     <string name="error_url_already_exists">URL already shortened</string>
-    <string name="error_url_already_exists_with_different_alias">This URL has already been shortened with a different alias. Please try shortening a different URL or leave the alias unspecified.</string>
     <string name="error_alias_already_exists">Alias already exists. Try another one or leave it empty to generate a random one.</string>
     <plurals name="error_alias_too_short">
         <item quantity="one">Alias too short (min. %1$d character).</item>
@@ -112,8 +106,6 @@
     <string name="error_rate_limit_exceeded">Rate limit exceeded. Please wait at least 5 minutes before making the next request. Otherwise, you may be blocked from using this service.</string>
     <string name="error_service_unavailable">Service unavailable</string>
     <string name="error_service_unavailable_text">Service currently unavailable. Please try again later.</string>
-    <string name="error_domain_not_allowed">Domain not allowed.</string>
-    <string name="error_internal_server_error">Internal server error.</string>
     <string name="error_service_offline">The service of this provider is offline. Please use another provider.</string>
     <string name="error_with_http_status">Error (HTTP %1$d)</string>
     <string name="error_with_code">Error (code %1$d)</string>

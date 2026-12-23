@@ -24,7 +24,6 @@ import android.text.Spanned
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.TextView
 import androidx.appcompat.content.res.AppCompatResources.getDrawable
 import androidx.appcompat.widget.AppCompatButton
 import androidx.core.view.isVisible
@@ -89,27 +88,23 @@ class ProviderInfoBottomSheet : SemBottomSheetDialogFragment() {
         setCompoundDrawablesRelativeWithIntrinsicBounds(getDrawable(requireContext(), icon), null, null, null)
     }
 
-    private fun infoContentViewsAt(index: Int): Pair<AppCompatButton, TextView>? =
-        when (index) {
-            0 -> binding.providerBottomSheetInfo1 to binding.providerBottomSheetInfoText1
-            1 -> binding.providerBottomSheetInfo2 to binding.providerBottomSheetInfoText2
-            2 -> binding.providerBottomSheetInfo3 to binding.providerBottomSheetInfoText3
-            LAST_INFO_CONTENT_INDEX -> binding.providerBottomSheetInfo4 to binding.providerBottomSheetInfoText4
-            else -> null
-        }
-
     private fun bindInfoContents(provider: ShortURLProvider) {
-        provider.getInfoContents(requireContext()).forEachIndexed { index, info ->
-            infoContentViewsAt(index)?.let { (button, textView) ->
-                button.apply {
-                    text = info.title
-                    setIcon(info.icon)
-                    isVisible = true
-                }
-                textView.apply {
-                    text = info.linkOrDescription
-                    isVisible = true
-                }
+        val views =
+            listOf(
+                binding.providerBottomSheetInfo1 to binding.providerBottomSheetInfoText1,
+                binding.providerBottomSheetInfo2 to binding.providerBottomSheetInfoText2,
+                binding.providerBottomSheetInfo3 to binding.providerBottomSheetInfoText3,
+            )
+        provider.getInfoContents(requireContext()).zip(views).forEach { (info, row) ->
+            val (button, textView) = row
+            button.apply {
+                text = info.title
+                setIcon(info.icon)
+                isVisible = true
+            }
+            textView.apply {
+                text = info.linkOrDescription
+                isVisible = true
             }
         }
     }
@@ -167,7 +162,6 @@ class ProviderInfoBottomSheet : SemBottomSheetDialogFragment() {
             }
 
         const val KEY_PROVIDER = "key_provider"
-        private const val LAST_INFO_CONTENT_INDEX = 3
     }
 }
 

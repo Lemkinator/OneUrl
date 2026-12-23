@@ -62,7 +62,7 @@ Click count: GET https://spoo.me/api/v1/public/stats/{alias}?start_date={ISO 860
 Without start_date only the last 7 days count, and a range above 90 days answers 400, so the count covers
 the last 90 days at most; the server counts only clicks that exist, so a younger link needs no special range.
  */
-sealed class Spoome : ShortURLProvider {
+sealed class Spoome : ShorteningProvider {
     final override val group = "spoo.me, spoo.me (emoji)"
     final override val baseURL = "https://spoo.me"
     final override val apiURL = "$baseURL/api/v1/shorten"

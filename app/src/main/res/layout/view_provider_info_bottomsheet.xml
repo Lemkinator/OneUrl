@@ -124,25 +124,6 @@
                 android:textSize="18sp"
                 android:visibility="gone" />
 
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/providerBottomSheetInfo4"
-                style="@style/ButtonStyle.Transparent.Colored"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="top"
-                android:enabled="false"
-                android:minWidth="0dp"
-                android:padding="0dp"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/providerBottomSheetInfoText4"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                android:textSize="18sp"
-                android:visibility="gone" />
-
             <LinearLayout
                 android:id="@+id/providerBottomSheetTlyKey"
                 android:layout_width="match_parent"

@@ -37,7 +37,7 @@ import de.lemke.oneurl.R
 import de.lemke.oneurl.databinding.ActivityAddUrlBinding
 import de.lemke.oneurl.domain.model.AliasConfig
 import de.lemke.oneurl.domain.model.GenerateURLError
-import de.lemke.oneurl.domain.model.ShortURLProvider
+import de.lemke.oneurl.domain.model.ShorteningProvider
 import de.lemke.oneurl.ui.ProviderInfoBottomSheet.Companion.showProviderInfoBottomSheet
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
 import de.lemke.commonutils.R as commonutilsR
@@ -103,7 +103,7 @@ class AddURLActivity : AppCompatActivity() {
         binding.providerSelection.onSingleLaunchClick { singleLaunchActivity(ProviderActivity.intent(this, ProviderScreenMode.Select)) }
     }
 
-    private fun updateProvider(provider: ShortURLProvider) {
+    private fun updateProvider(provider: ShorteningProvider) {
         providerRow.bind(provider) { showProviderInfoBottomSheet(provider) }
         binding.textInputLayoutAlias.isVisible = provider.aliasConfig != null
         val tipsCardInfo = provider.getTipsCardTitleAndInfo(this)

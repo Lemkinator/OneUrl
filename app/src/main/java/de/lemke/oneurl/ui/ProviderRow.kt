@@ -29,7 +29,7 @@ import de.lemke.oneurl.domain.model.ShortURLProvider
 class ProviderRow(root: View) {
     private val title: TextView = root.findViewById(R.id.providerTitle)
     private val icons: List<ImageView> =
-        listOf(R.id.providerIcon1, R.id.providerIcon2, R.id.providerIcon3, R.id.providerIcon4).map { root.findViewById(it) }
+        listOf(R.id.providerIcon1, R.id.providerIcon2, R.id.providerIcon3).map { root.findViewById(it) }
     private val iconLayout: LinearLayout = root.findViewById(R.id.providerIconLayout)
 
     fun bind(

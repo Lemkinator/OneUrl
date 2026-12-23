@@ -20,8 +20,8 @@ import androidx.lifecycle.SavedStateHandle
 import de.lemke.commonutils.data.FakeSharedPreferences
 import de.lemke.oneurl.data.UserSettings
 import de.lemke.oneurl.domain.model.Dagd
-import de.lemke.oneurl.domain.model.ShortURLProvider
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
+import de.lemke.oneurl.domain.model.ShorteningProvider
 import de.lemke.oneurl.domain.model.VgdIsgd
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.ShouldSpec
@@ -42,7 +42,7 @@ class ProviderViewModelTest : ShouldSpec(
 
         fun newViewModel(
             savedStateHandle: SavedStateHandle = handleOf(ProviderScreenMode.Info),
-            providers: List<ShortURLProvider> = ShortURLProviderCompanion.enabled,
+            providers: List<ShorteningProvider> = ShortURLProviderCompanion.enabled,
         ) = ProviderViewModel(savedStateHandle, userSettings, providers)
 
         beforeEach {

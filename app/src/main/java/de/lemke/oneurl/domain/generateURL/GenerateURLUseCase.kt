@@ -23,7 +23,7 @@ import de.lemke.oneurl.data.ShortURLClient
 import de.lemke.oneurl.domain.CheckURLSafetyUseCase
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
-import de.lemke.oneurl.domain.model.ShortURLProvider
+import de.lemke.oneurl.domain.model.ShorteningProvider
 import de.lemke.oneurl.domain.model.TargetURL
 import de.lemke.oneurl.domain.model.UrlhausResult
 import javax.inject.Inject
@@ -40,7 +40,7 @@ class GenerateURLUseCase @Inject constructor(
     // to a single return would reorder those side effects for no readability gain.
     @Suppress("ReturnCount")
     suspend operator fun invoke(
-        provider: ShortURLProvider,
+        provider: ShorteningProvider,
         longURL: TargetURL,
         alias: String,
         onProgress: (Int) -> Unit,

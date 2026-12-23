@@ -33,19 +33,13 @@ sealed interface GenerateURLError {
 
     data object RateLimitExceeded : GenerateURLError
 
-    data object DomainNotAllowed : GenerateURLError
-
     data object AliasAlreadyExists : GenerateURLError
-
-    data object URLExistsWithDifferentAlias : GenerateURLError
 
     data object InvalidURL : GenerateURLError
 
     data object InvalidAlias : GenerateURLError
 
     data object InvalidURLOrAlias : GenerateURLError
-
-    data object InternalServerError : GenerateURLError
 
     data object ServiceOffline : GenerateURLError
 

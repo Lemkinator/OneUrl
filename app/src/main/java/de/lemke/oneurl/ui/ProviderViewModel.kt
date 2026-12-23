@@ -24,6 +24,7 @@ import de.lemke.oneurl.R
 import de.lemke.oneurl.data.UserSettings
 import de.lemke.oneurl.di.EnabledProviders
 import de.lemke.oneurl.domain.model.ShortURLProvider
+import de.lemke.oneurl.domain.model.ShorteningProvider
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -33,7 +34,7 @@ import kotlinx.coroutines.flow.update
 class ProviderViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val userSettings: UserSettings,
-    @EnabledProviders private val enabledProviders: @JvmSuppressWildcards List<ShortURLProvider>,
+    @EnabledProviders private val enabledProviders: @JvmSuppressWildcards List<ShorteningProvider>,
 ) : ViewModel() {
     val state: StateFlow<ProviderUiState>
         field = MutableStateFlow(initialState(savedStateHandle))
@@ -41,7 +42,7 @@ class ProviderViewModel @Inject constructor(
     val navigation: StateFlow<ProviderNavigation>
         field = MutableStateFlow<ProviderNavigation>(ProviderNavigation.None)
 
-    fun onProviderClick(provider: ShortURLProvider) {
+    fun onProviderClick(provider: ShorteningProvider) {
         when (state.value.mode) {
             ProviderScreenMode.Select -> {
                 userSettings.selectedShortURLProvider = provider
@@ -91,12 +92,12 @@ enum class ProviderScreenMode(
 }
 
 /** One list row; [marked] shows the checkmark of the current provider. */
-data class ProviderItem(val provider: ShortURLProvider, val marked: Boolean)
+data class ProviderItem(val provider: ShorteningProvider, val marked: Boolean)
 
 data class ProviderUiState(
-    val providers: List<ShortURLProvider>,
+    val providers: List<ShorteningProvider>,
     val mode: ProviderScreenMode,
-    val currentSelected: ShortURLProvider?,
+    val currentSelected: ShorteningProvider?,
     val scrollToPosition: Int?,
 ) {
     val items: List<ProviderItem>

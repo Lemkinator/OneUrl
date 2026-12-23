@@ -49,7 +49,7 @@ error:
     ]
 }
  */
-object Shareaholic : ShortURLProvider {
+object Shareaholic : ShorteningProvider {
     override val name = "go.shr.lc"
     override val baseURL = "https://www.shareaholic.com"
     override val apiURL = "$baseURL/v2/share/shorten_link"

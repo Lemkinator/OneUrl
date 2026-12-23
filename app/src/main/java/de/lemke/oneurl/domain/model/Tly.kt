@@ -82,7 +82,7 @@ errors:
  */
 private const val KEYED_API_URL = "https://api.t.ly/api/v1/link/shorten"
 
-sealed class Tly : ShortURLProvider {
+sealed class Tly : ShorteningProvider {
     abstract val domain: String
     final override val group = "t.ly"
     final override val baseURL = "https://t.ly"
@@ -205,17 +205,5 @@ sealed class Tly : ShortURLProvider {
     object Jpegly : Tly() {
         override val name = "t.ly (jpeg.ly)"
         override val domain = "jpeg.ly"
-    }
-
-    object Rebrandly : Tly() {
-        override val enabled = false // useless, only responds with t.ly??
-        override val name = "t.ly (rebrand.ly)"
-        override val domain = "rebrand.ly"
-    }
-
-    object Bitly : Tly() {
-        override val enabled = false // requires api key after some requests?
-        override val name = "t.ly (bit.ly)"
-        override val domain = "bit.ly"
     }
 }

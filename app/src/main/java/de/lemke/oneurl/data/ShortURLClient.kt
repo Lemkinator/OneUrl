@@ -19,7 +19,7 @@ package de.lemke.oneurl.data
 import com.android.volley.Request
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
-import de.lemke.oneurl.domain.model.ShortURLProvider
+import de.lemke.oneurl.domain.model.ShorteningProvider
 import de.lemke.oneurl.domain.model.TargetURL
 import de.lemke.oneurl.domain.model.Tly
 import de.lemke.oneurl.domain.model.URL
@@ -31,7 +31,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 interface ShortURLClient {
     /** Asks [provider] to shorten [longURL], under [alias] unless it is blank. */
     suspend fun create(
-        provider: ShortURLProvider,
+        provider: ShorteningProvider,
         longURL: TargetURL,
         alias: String,
     ): GenerateURLResult
@@ -45,7 +45,7 @@ class DefaultShortURLClient @Inject constructor(
     private val tlyKeys: TlyKeyStore,
 ) : ShortURLClient {
     override suspend fun create(
-        provider: ShortURLProvider,
+        provider: ShorteningProvider,
         longURL: TargetURL,
         alias: String,
     ): GenerateURLResult {
@@ -67,10 +67,8 @@ class DefaultShortURLClient @Inject constructor(
                     is Tly -> provider.getTlyCreateRequest(tlyKey, longURL, onSuccess, onError)
                     else -> provider.getCreateRequest(queue, longURL, alias, onSuccess, onError)
                 }
-            request?.let { queued ->
-                queue.add(queued)
-                continuation.invokeOnCancellation { queued.cancel() }
-            }
+            queue.add(request)
+            continuation.invokeOnCancellation { request.cancel() }
         }
     }
 

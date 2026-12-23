@@ -39,7 +39,7 @@ URL is not responding. (the long URL does not answer, e.g. a 404 page)
 429 Too Many Requests (Cloudflare HTML page)
 
  */
-object Murl : ShortURLProvider {
+object Murl : ShorteningProvider {
     override val name = "murl.com"
     override val baseURL = "https://murl.com"
     override val apiURL = "$baseURL/api"

@@ -23,7 +23,7 @@ import dagger.hilt.testing.TestInstallIn
 import de.lemke.oneurl.di.EnabledProviders
 import de.lemke.oneurl.di.ProviderModule
 import de.lemke.oneurl.domain.model.Dagd
-import de.lemke.oneurl.domain.model.ShortURLProvider
+import de.lemke.oneurl.domain.model.ShorteningProvider
 import de.lemke.oneurl.domain.model.Spoome
 import de.lemke.oneurl.domain.model.VgdIsgd
 import de.lemke.oneurl.domain.model.Zwsim
@@ -35,5 +35,6 @@ import de.lemke.oneurl.domain.model.Zwsim
 object TestProviderModule {
     @Provides
     @EnabledProviders
-    fun provideTestEnabledProviders(): List<ShortURLProvider> = listOf(Dagd, VgdIsgd.Isgd, VgdIsgd.Vgd, Zwsim, Spoome.Default, Spoome.Emoji)
+    fun provideTestEnabledProviders(): List<ShorteningProvider> =
+        listOf(Dagd, VgdIsgd.Isgd, VgdIsgd.Vgd, Zwsim, Spoome.Default, Spoome.Emoji)
 }

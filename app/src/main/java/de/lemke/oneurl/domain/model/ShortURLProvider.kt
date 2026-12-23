@@ -18,7 +18,6 @@ package de.lemke.oneurl.domain.model
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.util.Log
 import androidx.core.net.toUri
 import com.android.volley.Request
 import de.lemke.commonutils.ui.utils.urlEncodeAmpersand
@@ -60,7 +59,7 @@ https://sor.bz/
  */
 
 object ShortURLProviderCompanion {
-    private val provider: List<ShortURLProvider> =
+    private val provider: List<ShorteningProvider> =
         listOf(
             VgdIsgd.Isgd,
             VgdIsgd.Vgd,
@@ -69,32 +68,16 @@ object ShortURLProviderCompanion {
             Kurzelinks.Ocn,
             Kurzelinks.T1p,
             Kurzelinks.Ogy,
-            Lstu,
             Tinube,
-            Ulvis,
             Tinyurl,
-            Onesis,
-            Gg,
-            L4f,
-            Oneptco,
-            Tnyim,
             Shareaholic,
             Murl,
             Tly.Default,
             Tly.Ibitly,
-            Twtrto,
             Tly.Jpegly,
-            Tly.Rebrandly,
-            Tly.Bitly,
-            Shrtlnk,
-            Shorturlat,
             Zwsim,
             Spoome.Default,
             Spoome.Emoji,
-            Owovc.Owo,
-            Owovc.Zws,
-            Owovc.Sketchy,
-            Owovc.Gay,
         )
 
     // Follows the locale at process start; a locale change applies on the next app restart only.
@@ -103,18 +86,15 @@ object ShortURLProviderCompanion {
 
     val enabled = all.filter { it.enabled }
 
-    internal fun providersFor(locale: Locale): List<ShortURLProvider> =
+    internal fun providersFor(locale: Locale): List<ShorteningProvider> =
         if (locale.language == "de") provider else provider.filter { it !is Kurzelinks }
 
-    val default: ShortURLProvider = VgdIsgd.Isgd
+    val default: ShorteningProvider = VgdIsgd.Isgd
 
-    fun getIfEnabledOrDefault(shortURLProvider: ShortURLProvider?): ShortURLProvider = shortURLProvider?.takeIf { it in enabled } ?: default
+    fun fromString(name: String): ShortURLProvider =
+        provider.find { it.name == name } ?: retiredProviders.find { it.name == name } ?: unknownProvider
 
-    private fun fromStringOrNull(name: String?): ShortURLProvider? = provider.find { it.name == name }
-
-    fun fromString(name: String): ShortURLProvider = fromStringOrNull(name) ?: Unknown()
-
-    fun fromStringOrDefault(name: String?): ShortURLProvider = getIfEnabledOrDefault(fromStringOrNull(name))
+    fun fromStringOrDefault(name: String?): ShorteningProvider = enabled.find { it.name == name } ?: default
 }
 
 /**
@@ -135,53 +115,17 @@ internal fun apiRequestURL(
         .build()
         .toString()
 
-/** A provider that only names stored links; it cannot create new ones. */
-abstract class UnavailableProvider : ShortURLProvider {
-    final override val enabled = false
-
-    final override fun getCreateRequest(
-        queue: VolleyQueue,
-        longURL: TargetURL,
-        alias: String,
-        successCallback: (shortURL: String) -> Unit,
-        errorCallback: (error: GenerateURLError) -> Unit,
-    ): Request<*>? {
-        Log.e("UnavailableProvider", "Tried to generate short URL with unavailable provider $name")
-        errorCallback(GenerateURLError.Unknown())
-        return null
-    }
-}
-
-class Unknown : UnavailableProvider() {
-    override val name = "Unknown"
-    override val baseURL = "https://www.leonard-lemke.com/apps/oneurl"
-}
-
-object Twtrto : UnavailableProvider() {
-    override val name = "t.ly (twtr.to)"
-    override val baseURL = "https://t.ly"
-    override val group = Tly.Default.group
-    override val privacyURL = Tly.Default.privacyURL
-    override val termsURL = Tly.Default.termsURL
-}
-
 @Suppress("SameReturnValue")
-interface ShortURLProvider {
-    val enabled: Boolean
-        get() = true
+sealed interface ShortURLProvider {
     val name: String
     val group: String
         get() = name
     val baseURL: String
-    val apiURL: String
-        get() = baseURL
     val infoURL: String
         get() = baseURL
     val privacyURL: String?
         get() = null
     val termsURL: String?
-        get() = null
-    val aliasConfig: AliasConfig?
         get() = null
     val clickCountPeriod: ClickCountPeriod
         get() = ClickCountPeriod.AllTime
@@ -193,15 +137,6 @@ interface ShortURLProvider {
         url: URL,
         callback: (clicks: Int?) -> Unit,
     ) = callback(null)
-
-    /** The request to send, or null when the provider already reported its error through [errorCallback] and has nothing to send. */
-    fun getCreateRequest(
-        queue: VolleyQueue,
-        longURL: TargetURL,
-        alias: String,
-        successCallback: (shortURL: String) -> Unit,
-        errorCallback: (error: GenerateURLError) -> Unit,
-    ): Request<*>?
 
     fun getInfoContents(context: Context): List<ProviderInfo> = emptyList()
 
@@ -227,8 +162,26 @@ interface ShortURLProvider {
                 infoURL,
             ),
         )
+}
+
+/** A service that can create new links. */
+interface ShorteningProvider : ShortURLProvider {
+    val enabled: Boolean
+        get() = true
+    val apiURL: String
+        get() = baseURL
+    val aliasConfig: AliasConfig?
+        get() = null
 
     fun getTipsCardTitleAndInfo(context: Context): Pair<String, String>? = null
+
+    fun getCreateRequest(
+        queue: VolleyQueue,
+        longURL: TargetURL,
+        alias: String,
+        successCallback: (shortURL: String) -> Unit,
+        errorCallback: (error: GenerateURLError) -> Unit,
+    ): Request<*>
 }
 
 class ProviderInfo(
@@ -245,8 +198,4 @@ interface AliasConfig {
     fun isAliasValid(alias: String): Boolean
 
     fun aliasLength(alias: String): Int = alias.length
-
-    companion object {
-        const val NO_MAX_ALIAS_SPECIFIED = 100
-    }
 }
