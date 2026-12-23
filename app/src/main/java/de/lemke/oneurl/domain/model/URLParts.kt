@@ -1,0 +1,77 @@
+/*
+ * Copyright 2023-2026 Leonard Lemke
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package de.lemke.oneurl.domain.model
+
+private const val SCHEME_SEPARATOR = "://"
+private val HTTP_SCHEME = Regex("^https?://", RegexOption.IGNORE_CASE)
+private val PORT = Regex(":[0-9]*$")
+
+/** A [TargetURL] split at the first `#`, then the first `?`. Every part keeps its spelling, so the parts join to the same text. */
+internal data class URLParts(
+    private val base: String,
+    val query: String?,
+    private val fragment: String?,
+) {
+    private val afterScheme: String get() = base.substringAfter(SCHEME_SEPARATOR)
+
+    val host: String
+        get() =
+            afterScheme
+                .substringBefore('/')
+                .substringAfterLast('@')
+                .replace(PORT, "")
+                .lowercase()
+
+    val path: String get() = afterScheme.drop(afterScheme.substringBefore('/').length)
+
+    val hasFragment: Boolean get() = fragment != null
+
+    val parameters: List<QueryParameter> get() = query?.split('&')?.map(::QueryParameter).orEmpty()
+
+    fun toTargetURL(): TargetURL = targetOf(base + query?.let { "?$it" }.orEmpty() + fragment?.let { "#$it" }.orEmpty())
+
+    companion object {
+        fun of(url: TargetURL): URLParts {
+            val beforeFragment = url.value.substringBefore('#')
+            return URLParts(
+                base = beforeFragment.substringBefore('?'),
+                query = if ('?' in beforeFragment) beforeFragment.substringAfter('?') else null,
+                fragment = if ('#' in url.value) url.value.substringAfter('#') else null,
+            )
+        }
+    }
+}
+
+/** One `&`-separated piece of a query, as typed. */
+internal class QueryParameter(
+    val text: String,
+) {
+    val name: String get() = text.substringBefore('=')
+    val value: String get() = text.substringAfter('=', "")
+}
+
+/** [text] as a link if it is `http` or `https` with a host and holds no white space, control or replacement character. */
+internal fun httpTargetOrNull(text: String): TargetURL? {
+    val isClean = text.none { it.isSpace() || it.isISOControl() || it == '\uFFFD' }
+    if (!isClean || !HTTP_SCHEME.containsMatchIn(text)) return null
+    return targetOf(text).takeIf { URLParts.of(it).host.isNotEmpty() }
+}
+
+/** Like [Char.isWhitespace], but with the no-break spaces. */
+internal fun Char.isSpace(): Boolean = isWhitespace() || Character.isSpaceChar(this)
+
+private fun targetOf(text: String): TargetURL = checkNotNull(TargetURL.from(text))
