@@ -40,9 +40,9 @@ internal data class URLParts(
 
     val hasFragment: Boolean get() = fragment != null
 
-    val parameters: List<QueryParameter> get() = query?.split('&')?.map(::QueryParameter).orEmpty()
+    val parameters: List<QueryParameter> get() = query?.split('&').orEmpty().map(::QueryParameter)
 
-    fun toTargetURL(): TargetURL = targetOf(base + query?.let { "?$it" }.orEmpty() + fragment?.let { "#$it" }.orEmpty())
+    fun toTargetURL(): TargetURL = TargetURL.ofSchemed(base + query?.let { "?$it" }.orEmpty() + fragment?.let { "#$it" }.orEmpty())
 
     companion object {
         fun of(url: TargetURL): URLParts {
@@ -66,12 +66,7 @@ internal class QueryParameter(
 
 /** [text] as a link if it is `http` or `https` with a host and holds no white space, control or replacement character. */
 internal fun httpTargetOrNull(text: String): TargetURL? {
-    val isClean = text.none { it.isSpace() || it.isISOControl() || it == '\uFFFD' }
-    if (!isClean || !HTTP_SCHEME.containsMatchIn(text)) return null
-    return targetOf(text).takeIf { URLParts.of(it).host.isNotEmpty() }
+    val isClean = text.none { it.isWhitespace() || it.isISOControl() || it == '\uFFFD' }
+    val target = TargetURL.from(text).takeIf { isClean && HTTP_SCHEME.containsMatchIn(text) }
+    return target?.takeIf { URLParts.of(it).host.isNotEmpty() }
 }
-
-/** Like [Char.isWhitespace], but with the no-break spaces. */
-internal fun Char.isSpace(): Boolean = isWhitespace() || Character.isSpaceChar(this)
-
-private fun targetOf(text: String): TargetURL = checkNotNull(TargetURL.from(text))

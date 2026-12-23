@@ -28,42 +28,44 @@ class LongURLStepTest : ShouldSpec(
 
         context("removes tracking parts and keeps every other character") {
             withData(
-                Removal("https://example.com/a?utm_source=x&id=5", "https://example.com/a?id=5", "utm_source"),
-                Removal("https://example.com/a?b=1%26c=2&fbclid=Q#top", "https://example.com/a?b=1%26c=2#top", "fbclid"),
-                Removal("https://example.com/a?fbclid=Q", "https://example.com/a", "fbclid"),
-                Removal("https://example.com/a?fbclid=Q#top", "https://example.com/a#top", "fbclid"),
-                Removal("https://example.com/a?fbclid=Q&", "https://example.com/a", "fbclid"),
-                Removal("https://example.com/a?fbclid", "https://example.com/a", "fbclid"),
-                Removal("https://youtu.be/dQw4w9WgXcQ?si=abc&t=42", "https://youtu.be/dQw4w9WgXcQ?t=42", "si"),
-                Removal("https://m.youtube.com/watch?v=1&si=abc", "https://m.youtube.com/watch?v=1", "si"),
-                Removal("https://open.spotify.com/track/1?si=abc", "https://open.spotify.com/track/1", "si"),
-                Removal("https://example.com/a?fbclid=1&id=5&id=6&fbclid=2", "https://example.com/a?id=5&id=6", "fbclid"),
-                Removal("https://example.com/a?&&id=5&utm_source=x&", "https://example.com/a?&&id=5&", "utm_source"),
+                Removal("https://example.com/a?utm_source=x&id=5", "https://example.com/a?id=5", listOf("utm_source")),
+                Removal("https://example.com/a?b=1%26c=2&fbclid=Q#top", "https://example.com/a?b=1%26c=2#top", listOf("fbclid")),
+                Removal("https://example.com/a?fbclid=Q", "https://example.com/a", listOf("fbclid")),
+                Removal("https://example.com/a?fbclid=Q#top", "https://example.com/a#top", listOf("fbclid")),
+                Removal("https://example.com/a?fbclid=Q&", "https://example.com/a", listOf("fbclid")),
+                Removal("https://example.com/a?fbclid", "https://example.com/a", listOf("fbclid")),
+                Removal("https://youtu.be/dQw4w9WgXcQ?si=abc&t=42", "https://youtu.be/dQw4w9WgXcQ?t=42", listOf("si")),
+                Removal("https://m.youtube.com/watch?v=1&si=abc", "https://m.youtube.com/watch?v=1", listOf("si")),
+                Removal("https://open.spotify.com/track/1?si=abc", "https://open.spotify.com/track/1", listOf("si")),
+                Removal("https://example.com/a?fbclid=1&id=5&id=6&fbclid=2", "https://example.com/a?id=5&id=6", listOf("fbclid")),
+                Removal("https://example.com/a?&&id=5&utm_source=x&", "https://example.com/a?&&id=5&", listOf("utm_source")),
                 Removal(
                     "https://example.com/a?utm_medium=1&gclid=2&gbraid=3&wbraid=4&_gl=5&srsltid=6&fbclid=7&msclkid=8&ttclid=9" +
                         "&twclid=10&li_fat_id=11&yclid=12&ScCid=13&epik=14&rdt_cid=15&mc_cid=16&mc_eid=17&_hsenc=18&_hsmi=19" +
                         "&hsCtaTracking=20",
                     "https://example.com/a",
-                    "utm_medium",
-                    "gclid",
-                    "gbraid",
-                    "wbraid",
-                    "_gl",
-                    "srsltid",
-                    "fbclid",
-                    "msclkid",
-                    "ttclid",
-                    "twclid",
-                    "li_fat_id",
-                    "yclid",
-                    "ScCid",
-                    "epik",
-                    "rdt_cid",
-                    "mc_cid",
-                    "mc_eid",
-                    "_hsenc",
-                    "_hsmi",
-                    "hsCtaTracking",
+                    listOf(
+                        "utm_medium",
+                        "gclid",
+                        "gbraid",
+                        "wbraid",
+                        "_gl",
+                        "srsltid",
+                        "fbclid",
+                        "msclkid",
+                        "ttclid",
+                        "twclid",
+                        "li_fat_id",
+                        "yclid",
+                        "ScCid",
+                        "epik",
+                        "rdt_cid",
+                        "mc_cid",
+                        "mc_eid",
+                        "_hsenc",
+                        "_hsmi",
+                        "hsCtaTracking",
+                    ),
                 ),
             ) { removal ->
                 removeTracking.shouldRemove(removal)
@@ -91,24 +93,17 @@ class LongURLStepTest : ShouldSpec(
 
         context("removes affiliate codes on the shop they belong to") {
             withData(
-                Removal("https://www.amazon.de/dp/B0?tag=blog-21&th=1", "https://www.amazon.de/dp/B0?th=1", "tag"),
+                Removal("https://www.amazon.de/dp/B0?tag=blog-21&th=1", "https://www.amazon.de/dp/B0?th=1", listOf("tag")),
                 Removal(
                     "https://amazon.co.uk/dp/B0?ascsubtag=1&linkCode=2&linkId=3",
                     "https://amazon.co.uk/dp/B0",
-                    "ascsubtag",
-                    "linkCode",
-                    "linkId",
+                    listOf("ascsubtag", "linkCode", "linkId"),
                 ),
                 Removal(
                     "https://www.ebay.de/itm/3?var=6&mkevt=1&mkcid=1&mkrid=707-53477-19255-0&campid=1234567890&toolid=10050" +
                         "&customid=abc",
                     "https://www.ebay.de/itm/3?var=6",
-                    "mkevt",
-                    "mkcid",
-                    "mkrid",
-                    "campid",
-                    "toolid",
-                    "customid",
+                    listOf("mkevt", "mkcid", "mkrid", "campid", "toolid", "customid"),
                 ),
             ) { removal ->
                 removeAffiliateCodes.shouldRemove(removal)
@@ -166,13 +161,11 @@ class LongURLStepTest : ShouldSpec(
     },
 )
 
-private class Removal(
+private data class Removal(
     val text: String,
     val result: String,
-    vararg val names: String,
-) {
-    override fun toString() = text
-}
+    val names: List<String>,
+)
 
 private data class Unwrap(
     val text: String,
@@ -185,5 +178,5 @@ private fun target(text: String) = requireNotNull(TargetURL.from(text))
 private fun RemoveParameters.shouldRemove(removal: Removal) {
     val step = apply(target(removal.text))
     step?.url?.value shouldBe removal.result
-    step?.removed shouldBe RemovedPart.Parameters(removal.names.toList())
+    step?.removed shouldBe RemovedPart.Parameters(removal.names)
 }
