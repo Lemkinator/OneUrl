@@ -78,6 +78,10 @@ class UserSettingsTest {
         settings.qrTintAnchor.shouldBeFalse()
         settings.qrTintBorder.shouldBeFalse()
         settings.autoCopyOnCreate.shouldBeFalse()
+        settings.findLinkInText.shouldBeTrue()
+        settings.unwrapRedirects.shouldBeTrue()
+        settings.removeTracking.shouldBeTrue()
+        settings.removeAffiliateCodes.shouldBeFalse()
     }
 
     @Test
@@ -171,6 +175,30 @@ class UserSettingsTest {
     }
 
     @Test
+    fun `findLinkInText round-trips false`() {
+        settings.findLinkInText = false
+        reload().findLinkInText.shouldBeFalse()
+    }
+
+    @Test
+    fun `unwrapRedirects round-trips false`() {
+        settings.unwrapRedirects = false
+        reload().unwrapRedirects.shouldBeFalse()
+    }
+
+    @Test
+    fun `removeTracking round-trips false`() {
+        settings.removeTracking = false
+        reload().removeTracking.shouldBeFalse()
+    }
+
+    @Test
+    fun `removeAffiliateCodes round-trips true`() {
+        settings.removeAffiliateCodes = true
+        reload().removeAffiliateCodes.shouldBeTrue()
+    }
+
+    @Test
     fun `selectedShortURLProvider round-trips a non-default provider`() {
         val nonDefault = ShortURLProviderCompanion.enabled.first { it != ShortURLProviderCompanion.default }
         settings.selectedShortURLProvider = nonDefault
@@ -221,6 +249,10 @@ class UserSettingsTest {
                 "qrTintAnchor",
                 "qrTintBorder",
                 "autoCopyOnCreate",
+                "findLinkInText",
+                "unwrapRedirects",
+                "removeTracking",
+                "removeAffiliateCodes",
             ),
         )
     }

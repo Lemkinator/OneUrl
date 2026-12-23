@@ -74,7 +74,7 @@ Framework and network work sits behind interfaces with a `Default*` implementati
 
 **`domain/`** — Use cases (`*UseCase.kt`), each doing one thing, injected by Hilt. `GenerateURLUseCase` is the core flow: checks internet →
 checks URL against URLhaus → delegates to the selected provider's `getCreateRequest()`. It reads connectivity through `NetworkMonitor`, checks
-through `CheckURLSafetyUseCase` over `UrlhausClient`, and creates through `ShortURLClient`. Every HTTP call goes through `VolleyQueue`.
+through `CheckURLSafetyUseCase` over `UrlhausClient`, and creates through `ShortURLClient`. Every HTTP call goes through `VolleyQueue`. `ProcessLongURLUseCase` cleans a long URL offline, one `UserSettings` switch per feature; the redirect hosts and parameter names it acts on are data in `domain/model/LongURLRules.kt`.
 
 **`ui/`** — Activities, adapters, and ViewModels. Activities interact with use cases through ViewModels (MainViewModel, AddURLViewModel,
 URLViewModel, GenerateQRCodeViewModel, ShortURLQRCodeViewModel, ProviderViewModel), observing their state via coroutines and StateFlow rather

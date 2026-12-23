@@ -74,6 +74,18 @@ class UserSettings(
     /** Whether the shortened URL is copied to the clipboard automatically after creation. */
     var autoCopyOnCreate: Boolean by preferences.delegates.boolean(false)
 
+    /** Whether only the link is shortened when the long URL holds a link with text around it. */
+    var findLinkInText: Boolean by preferences.delegates.boolean(true)
+
+    /** Whether a redirect link is replaced by its target. */
+    var unwrapRedirects: Boolean by preferences.delegates.boolean(true)
+
+    /** Whether tracking parameters are removed from the long URL. */
+    var removeTracking: Boolean by preferences.delegates.boolean(true)
+
+    /** Whether affiliate codes are removed from the long URL. */
+    var removeAffiliateCodes: Boolean by preferences.delegates.boolean(false)
+
     /**
      * A [StateFlow] of the current [UserSettingsSnapshot]. See [settingsFlow] for the backing
      * OnSharedPreferenceChangeListener contract.
