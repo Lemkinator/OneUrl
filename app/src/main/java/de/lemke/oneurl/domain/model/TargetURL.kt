@@ -29,7 +29,7 @@ value class TargetURL private constructor(val value: String) {
 
     companion object {
         /** For a [url] that already starts with a lower-case scheme, as the parts of a [TargetURL] do. */
-        internal fun ofSchemed(url: String): TargetURL = TargetURL(url)
+        internal fun ofSchemed(url: String): TargetURL = TargetURL(url.trim())
 
         /** Trims [text], lower-cases its scheme or adds `https://`; null for blank text. */
         fun from(text: String): TargetURL? {

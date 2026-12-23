@@ -54,6 +54,7 @@ class URLPartsTest : ShouldSpec(
             withData(
                 "https://User@WWW.Example.com:8443/a" to "www.example.com",
                 "https://google.com@evil.example/" to "evil.example",
+                "https://evil.com\\.google.com/url" to "evil.com",
                 "https://example.com?next=/a" to "example.com",
                 "https://example.com#/a" to "example.com",
                 "https://[2001:DB8::1]:443/a" to "[2001:db8::1]",
@@ -68,6 +69,7 @@ class URLPartsTest : ShouldSpec(
                 "https://example.com" to "",
                 "https://example.com/" to "/",
                 "https://example.com/a/b?c=/d#/e" to "/a/b",
+                "https://example.com\\a/b" to "\\a/b",
             ) { (text, path) ->
                 partsOf(text).path shouldBe path
             }

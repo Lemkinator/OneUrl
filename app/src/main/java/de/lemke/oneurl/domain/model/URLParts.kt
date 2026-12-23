@@ -28,15 +28,17 @@ internal data class URLParts(
 ) {
     private val afterScheme: String get() = base.substringAfter(SCHEME_SEPARATOR)
 
+    /** A backslash ends the authority too, as browsers read an `http` link. */
+    private val authority: String get() = afterScheme.takeWhile { it != '/' && it != '\\' }
+
     val host: String
         get() =
-            afterScheme
-                .substringBefore('/')
+            authority
                 .substringAfterLast('@')
                 .replace(PORT, "")
                 .lowercase()
 
-    val path: String get() = afterScheme.drop(afterScheme.substringBefore('/').length)
+    val path: String get() = afterScheme.drop(authority.length)
 
     val hasFragment: Boolean get() = fragment != null
 

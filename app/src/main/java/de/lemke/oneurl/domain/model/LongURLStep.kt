@@ -111,7 +111,8 @@ internal class RemoveParameters(
         val parameters = parts.parameters
         val isSigned = parameters.any { it.name.lowercase() in SIGNATURE_NAMES }
         val hostRules = if (isSigned) emptyList() else rules.filter { it.appliesTo(parts.host) }
-        val (removed, kept) = parameters.partition { parameter -> hostRules.any { it.covers(parameter.name) } }
+        // Some servers split at ';' too, so such a piece can hold real data behind the tracking name.
+        val (removed, kept) = parameters.partition { piece -> ';' !in piece.text && hostRules.any { it.covers(piece.name) } }
         if (removed.isEmpty()) return null
         val query = kept.joinToString("&") { it.text }.ifEmpty { null }
         return StepResult(parts.copy(query = query).toTargetURL(), RemovedPart.Parameters(removed.map { it.name }.distinct()))

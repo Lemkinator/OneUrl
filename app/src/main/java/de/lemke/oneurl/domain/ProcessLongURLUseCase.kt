@@ -25,6 +25,7 @@ import de.lemke.oneurl.domain.model.RemoveParameters
 import de.lemke.oneurl.domain.model.RemovedPart
 import de.lemke.oneurl.domain.model.TRACKING_RULES
 import de.lemke.oneurl.domain.model.TargetURL
+import de.lemke.oneurl.domain.model.URLParts
 import de.lemke.oneurl.domain.model.UnwrapRedirects
 import de.lemke.oneurl.domain.model.httpTargetOrNull
 import javax.inject.Inject
@@ -33,7 +34,10 @@ private const val MAX_ROUNDS = 5
 
 /** No link starts after one of these characters: there it is a part of a longer link. */
 private val LINK_START = Regex("""(?<![A-Za-z0-9=&?/%#+._-])https?://""", RegexOption.IGNORE_CASE)
-private const val TRAILING_PUNCTUATION = ".,;:!?\"'>]}»”“…"
+
+/** Characters besides white space that end a link in a text; the last two are invisible spaces. */
+private const val LINK_END = "\"<>\u200B\uFEFF"
+private const val TRAILING_PUNCTUATION = ".,;:!?']}»”“…。，、！？」"
 
 /** Cleans the long URL of a text by the features the user has switched on; null for blank text. */
 class ProcessLongURLUseCase @Inject constructor(
@@ -67,14 +71,20 @@ class ProcessLongURLUseCase @Inject constructor(
             removeAffiliateCodes.takeIf { userSettings.removeAffiliateCodes },
         )
 
-    /** The first link of a text that holds more than a link. */
+    /** The first link with a host in a text that holds more than a link; null when that link is not clean. */
     private fun findLinkInText(text: String): TargetURL? {
         if (text.trim().none { it.isWhitespace() }) return null
         return LINK_START
             .findAll(text)
-            .mapNotNull { httpTargetOrNull(text.substring(it.range.first).takeWhile { char -> !char.isWhitespace() }.withoutPunctuation()) }
-            .firstOrNull()
+            .mapNotNull { TargetURL.from(text.linkFrom(it.range.first)) }
+            .firstOrNull { URLParts.of(it).host.isNotEmpty() }
+            ?.let { httpTargetOrNull(it.value) }
     }
+
+    private fun String.linkFrom(start: Int): String =
+        substring(start)
+            .takeWhile { !it.isWhitespace() && it !in LINK_END }
+            .withoutPunctuation()
 
     private fun String.withoutPunctuation(): String {
         var link = this
@@ -85,6 +95,7 @@ class ProcessLongURLUseCase @Inject constructor(
     private fun String.endsWithPunctuation(): Boolean =
         when (val last = last()) {
             ')' -> count { it == ')' } > count { it == '(' }
+            '）' -> count { it == '）' } > count { it == '（' }
             else -> last in TRAILING_PUNCTUATION
         }
 }

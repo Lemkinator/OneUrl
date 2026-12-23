@@ -94,6 +94,18 @@ class ProcessLongURLUseCaseTest : ShouldSpec(
                 Row("see example.com/a", "https://see example.com/a"),
                 Row("example.com/login?next=https://x.com/a nice", "https://example.com/login?next=https://x.com/a nice"),
                 Row("see http://.", "https://see http://."),
+                Row("<a href=\"https://example.com/a\">my link</a>", "https://example.com/a", listOf(SurroundingText)),
+                Row("<https://example.com/a>x y", "https://example.com/a", listOf(SurroundingText)),
+                Row("见 https://example.com/a。 好", "https://example.com/a", listOf(SurroundingText)),
+                Row("见 https://example.com/a，、！？」 好", "https://example.com/a", listOf(SurroundingText)),
+                Row("见 （https://example.com/a） 好", "https://example.com/a", listOf(SurroundingText)),
+                Row("见 https://example.com/a（b） 好", "https://example.com/a（b）", listOf(SurroundingText)),
+                Row("look https://example.com/a\u200B ok", "https://example.com/a", listOf(SurroundingText)),
+                Row("look https://example.com/a\uFEFFok then", "https://example.com/a", listOf(SurroundingText)),
+                Row(
+                    "https://example.com/a\uFFFD or https://other.example/b",
+                    "https://example.com/a\uFFFD or https://other.example/b",
+                ),
                 Row(AFFILIATE, AFFILIATE),
             ) { row ->
                 result(row.text) shouldBe row.result

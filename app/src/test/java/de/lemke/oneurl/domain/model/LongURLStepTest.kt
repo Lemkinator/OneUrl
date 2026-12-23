@@ -34,6 +34,13 @@ class LongURLStepTest : ShouldSpec(
                 Removal("https://example.com/a?fbclid=Q#top", "https://example.com/a#top", listOf("fbclid")),
                 Removal("https://example.com/a?fbclid=Q&", "https://example.com/a", listOf("fbclid")),
                 Removal("https://example.com/a?fbclid", "https://example.com/a", listOf("fbclid")),
+                Removal("example.com/a ?fbclid=Q", "https://example.com/a", listOf("fbclid")),
+                Removal("https://example.com/a ?fbclid=Q", "https://example.com/a", listOf("fbclid")),
+                Removal(
+                    "https://User:p@EXAMPLE.com:8443/A%2fb;v=1/?a=&b&a=+x&utm_source=1#f",
+                    "https://User:p@EXAMPLE.com:8443/A%2fb;v=1/?a=&b&a=+x#f",
+                    listOf("utm_source"),
+                ),
                 Removal("https://youtu.be/dQw4w9WgXcQ?si=abc&t=42", "https://youtu.be/dQw4w9WgXcQ?t=42", listOf("si")),
                 Removal("https://m.youtube.com/watch?v=1&si=abc", "https://m.youtube.com/watch?v=1", listOf("si")),
                 Removal("https://open.spotify.com/track/1?si=abc", "https://open.spotify.com/track/1", listOf("si")),
@@ -80,6 +87,8 @@ class LongURLStepTest : ShouldSpec(
                 "https://example.com/a?UTM_source=x",
                 "https://example.com/a?sccid=x",
                 "https://example.com/a#?fbclid=Q",
+                "https://example.com/a?utm_source=x;id=5",
+                "https://example.com/a?utm_source;id=5",
             ) { text ->
                 removeTracking.apply(target(text)) shouldBe null
             }
@@ -149,6 +158,9 @@ class LongURLStepTest : ShouldSpec(
                 "https://www.google.com/url?q=wetter",
                 "https://www.google.com/url?q=intent%3A%2F%2Fx",
                 "https://www.google.com/url?q=https%3A%2F%2Fexample.com%2F%zz",
+                "https://www.google.com/url?q=https%3A%2F%2Fexample.com%2F%FF",
+                "https://www.google.com/url?q=https%3A%2F%2Fexample.com%2Fa%20b",
+                "https://evil.com\\.google.com/url?q=https://example.com",
                 "https://www.google.com/url?sa=D",
                 "https://www.google.com/url",
                 "https://www.google.com/search?q=https%3A%2F%2Fexample.com",
