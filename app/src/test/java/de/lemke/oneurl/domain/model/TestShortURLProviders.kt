@@ -19,7 +19,7 @@ package de.lemke.oneurl.domain.model
 import com.android.volley.Request
 import de.lemke.oneurl.data.VolleyQueue
 
-internal class MinimalProvider : ShortURLProvider {
+internal class MinimalProvider : ShorteningProvider {
     override val name = "Minimal"
     override val baseURL = "https://minimal.example"
 
@@ -32,7 +32,7 @@ internal class MinimalProvider : ShortURLProvider {
     ): Request<*> = throw UnsupportedOperationException()
 }
 
-internal class ProviderWithLinks : ShortURLProvider {
+internal class ProviderWithLinks : ShorteningProvider {
     override val name = "WithLinks"
     override val baseURL = "https://withlinks.example"
     override val privacyURL = "https://withlinks.example/privacy"

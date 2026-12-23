@@ -44,7 +44,7 @@ answer:
     "statusCode": 422
 }
  */
-object Zwsim : ShortURLProvider {
+object Zwsim : ShorteningProvider {
     override val name = "zws.im"
     override val baseURL = "https://zws.im"
     override val apiURL = "https://api.zws.im"

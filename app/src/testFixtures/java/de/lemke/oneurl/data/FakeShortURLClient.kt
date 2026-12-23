@@ -17,7 +17,7 @@
 package de.lemke.oneurl.data
 
 import de.lemke.oneurl.domain.model.GenerateURLResult
-import de.lemke.oneurl.domain.model.ShortURLProvider
+import de.lemke.oneurl.domain.model.ShorteningProvider
 import de.lemke.oneurl.domain.model.TargetURL
 import de.lemke.oneurl.domain.model.URL
 import kotlinx.coroutines.CompletableDeferred
@@ -27,7 +27,7 @@ import kotlinx.coroutines.CompletableDeferred
  * for the short URL, or throws [visitCountFailure] once set. Each call waits for [gate] while one is set and is recorded.
  */
 class FakeShortURLClient : ShortURLClient {
-    val results = mutableMapOf<ShortURLProvider, GenerateURLResult>()
+    val results = mutableMapOf<ShorteningProvider, GenerateURLResult>()
     val visitCounts = mutableMapOf<String, Int>()
     var visitCountFailure: Exception? = null
     var gate: CompletableDeferred<Unit>? = null
@@ -35,7 +35,7 @@ class FakeShortURLClient : ShortURLClient {
     val visitCountRequests = mutableListOf<URL>()
 
     override suspend fun create(
-        provider: ShortURLProvider,
+        provider: ShorteningProvider,
         longURL: TargetURL,
         alias: String,
     ): GenerateURLResult {
@@ -52,7 +52,7 @@ class FakeShortURLClient : ShortURLClient {
     }
 
     data class Create(
-        val provider: ShortURLProvider,
+        val provider: ShorteningProvider,
         val longURL: String,
         val alias: String,
     )

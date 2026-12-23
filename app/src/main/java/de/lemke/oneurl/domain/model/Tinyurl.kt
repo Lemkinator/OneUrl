@@ -30,7 +30,7 @@ example: https://tinyurl.com/api-create.php?url=https://example.com&alias=exampl
 
 analytics require api token
  */
-object Tinyurl : ShortURLProvider {
+object Tinyurl : ShorteningProvider {
     private const val MIN_ALIAS_LENGTH = 5
     private const val MAX_ALIAS_LENGTH = 30
 

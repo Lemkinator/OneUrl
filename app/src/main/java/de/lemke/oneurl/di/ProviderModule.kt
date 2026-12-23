@@ -20,8 +20,8 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import de.lemke.oneurl.domain.model.ShortURLProvider
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
+import de.lemke.oneurl.domain.model.ShorteningProvider
 import javax.inject.Qualifier
 
 @Retention(AnnotationRetention.RUNTIME)
@@ -33,5 +33,5 @@ annotation class EnabledProviders
 object ProviderModule {
     @Provides
     @EnabledProviders
-    fun provideEnabledProviders(): List<ShortURLProvider> = ShortURLProviderCompanion.enabled
+    fun provideEnabledProviders(): List<ShorteningProvider> = ShortURLProviderCompanion.enabled
 }

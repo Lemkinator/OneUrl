@@ -22,11 +22,11 @@ import com.android.volley.toolbox.StringRequest
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
 import de.lemke.oneurl.domain.model.ShortURLProvider
+import de.lemke.oneurl.domain.model.ShorteningProvider
 import de.lemke.oneurl.domain.model.TargetURL
 import de.lemke.oneurl.domain.model.Tly
 import de.lemke.oneurl.domain.model.TlyApiKey
 import de.lemke.oneurl.domain.model.URL
-import de.lemke.oneurl.domain.model.Unknown
 import de.lemke.oneurl.domain.model.targetURL
 import io.kotest.matchers.shouldBe
 import java.time.ZoneOffset
@@ -53,7 +53,7 @@ class DefaultShortURLClientTest {
     private class TestProvider(
         private val answer: (success: (String) -> Unit, error: (GenerateURLError) -> Unit) -> Unit = { _, _ -> },
         private val visitCount: (VolleyQueue, (Int?) -> Unit) -> Unit = { _, _ -> },
-    ) : ShortURLProvider {
+    ) : ShorteningProvider {
         override val name = "test"
         override val baseURL = "https://test.example"
         val requests = mutableListOf<Pair<String, String>>()
@@ -201,14 +201,6 @@ class DefaultShortURLClientTest {
                 .headers
                 .keys
                 .contains("authorization") shouldBe false
-        }
-
-    @Test
-    fun `create for an unavailable provider fails with its error and queues nothing`() =
-        runTest {
-            client.create(Unknown(), targetURL("https://example.com"), "") shouldBe GenerateURLResult.Failure(GenerateURLError.Unknown())
-
-            queue.added.size shouldBe 0
         }
 
     @Test

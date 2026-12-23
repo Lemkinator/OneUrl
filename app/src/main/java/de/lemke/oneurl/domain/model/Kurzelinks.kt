@@ -44,7 +44,7 @@ error:
 444: the API cannot be accessed at the moment (please try again later)
 
 */
-sealed class Kurzelinks : ShortURLProvider {
+sealed class Kurzelinks : ShorteningProvider {
     final override val group = "kurzelinks.de, 0cn.de, t1p.de, ogy.de"
     final override val aliasConfig =
         object : AliasConfig {

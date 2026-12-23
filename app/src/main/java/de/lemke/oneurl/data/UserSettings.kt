@@ -20,8 +20,8 @@ import android.content.SharedPreferences
 import de.lemke.commonutils.data.SettingsRepository
 import de.lemke.commonutils.data.delegates
 import de.lemke.commonutils.data.mapped
-import de.lemke.oneurl.domain.model.ShortURLProvider
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
+import de.lemke.oneurl.domain.model.ShorteningProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,7 +34,7 @@ class UserSettings(
     scope: CoroutineScope,
 ) : SettingsRepository(preferences) {
     /** The URL-shortening service currently selected for new URLs. */
-    var selectedShortURLProvider: ShortURLProvider by preferences.delegates
+    var selectedShortURLProvider: ShorteningProvider by preferences.delegates
         .string(ShortURLProviderCompanion.default.name)
         .mapped(ShortURLProviderCompanion::fromStringOrDefault) { it.name }
 
@@ -99,9 +99,9 @@ class UserSettings(
  * background.
  */
 data class UserSettingsSnapshot(
-    val selectedShortURLProvider: ShortURLProvider = ShortURLProviderCompanion.default,
+    val selectedShortURLProvider: ShorteningProvider = ShortURLProviderCompanion.default,
 )
 
 /** Emits only when [UserSettingsSnapshot.selectedShortURLProvider] changes. */
-val StateFlow<UserSettingsSnapshot>.selectedShortURLProvider: Flow<ShortURLProvider>
+val StateFlow<UserSettingsSnapshot>.selectedShortURLProvider: Flow<ShorteningProvider>
     get() = map { it.selectedShortURLProvider }.distinctUntilChanged()

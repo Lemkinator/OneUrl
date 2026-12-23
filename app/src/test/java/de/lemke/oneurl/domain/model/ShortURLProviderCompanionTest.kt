@@ -17,11 +17,9 @@
 package de.lemke.oneurl.domain.model
 
 import io.kotest.core.spec.style.ShouldSpec
-import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import java.util.Locale
 
@@ -59,36 +57,20 @@ class ShortURLProviderCompanionTest : ShouldSpec(
             val providers = ShortURLProviderCompanion.providersFor(Locale.GERMANY)
 
             providers.filterIsInstance<Kurzelinks>().map { it.name } shouldBe listOf("kurzelinks.de", "0cn.de", "t1p.de", "ogy.de")
-            providers.size shouldBe 33
+            providers.size shouldBe 17
         }
 
         should("providersFor an English locale excludes every Kurzelinks provider") {
             val providers = ShortURLProviderCompanion.providersFor(Locale.US)
 
             providers.filterIsInstance<Kurzelinks>() shouldBe emptyList()
-            providers.size shouldBe 29
+            providers.size shouldBe 13
             providers.take(4) shouldBe listOf(VgdIsgd.Isgd, VgdIsgd.Vgd, Dagd, Tinube)
         }
 
         should("default is is.gd and is enabled") {
             ShortURLProviderCompanion.default shouldBe VgdIsgd.Isgd
             ShortURLProviderCompanion.enabled shouldContain ShortURLProviderCompanion.default
-        }
-
-        should("getIfEnabledOrDefault returns the given provider when it is enabled") {
-            val enabledProvider = ShortURLProviderCompanion.enabled.last()
-
-            ShortURLProviderCompanion.getIfEnabledOrDefault(enabledProvider) shouldBe enabledProvider
-        }
-
-        should("getIfEnabledOrDefault returns default when the given provider is disabled") {
-            val disabledProvider = ShortURLProviderCompanion.all.first { !it.enabled }
-
-            ShortURLProviderCompanion.getIfEnabledOrDefault(disabledProvider) shouldBe ShortURLProviderCompanion.default
-        }
-
-        should("getIfEnabledOrDefault returns default when the given provider is null") {
-            ShortURLProviderCompanion.getIfEnabledOrDefault(null) shouldBe ShortURLProviderCompanion.default
         }
 
         should("fromString returns the matching provider by name") {
@@ -100,8 +82,7 @@ class ShortURLProviderCompanionTest : ShouldSpec(
         should("fromString returns an Unknown provider for an unrecognized name") {
             val result = ShortURLProviderCompanion.fromString("does-not-exist")
 
-            result.shouldBeInstanceOf<Unknown>()
-            result.enabled.shouldBeFalse()
+            result shouldBeSameInstanceAs unknownProvider
         }
 
         should("fromStringOrDefault returns the matching provider by name") {

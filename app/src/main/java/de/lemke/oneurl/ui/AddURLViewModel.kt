@@ -29,8 +29,8 @@ import de.lemke.oneurl.domain.generateURL.GenerateURLUseCase
 import de.lemke.oneurl.domain.model.AddURLResult
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
-import de.lemke.oneurl.domain.model.ShortURLProvider
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
+import de.lemke.oneurl.domain.model.ShorteningProvider
 import de.lemke.oneurl.domain.model.TargetURL
 import de.lemke.oneurl.domain.model.URL
 import java.time.ZonedDateTime
@@ -170,7 +170,7 @@ class AddURLViewModel @Inject constructor(
 }
 
 data class AddUrlUiState(
-    val selectedProvider: ShortURLProvider = ShortURLProviderCompanion.default,
+    val selectedProvider: ShorteningProvider = ShortURLProviderCompanion.default,
     val initialURL: String = "",
     val initialAlias: String = "",
     val initialDescription: String = "",

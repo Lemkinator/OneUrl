@@ -82,7 +82,7 @@ errors:
  */
 private const val KEYED_API_URL = "https://api.t.ly/api/v1/link/shorten"
 
-sealed class Tly : ShortURLProvider {
+sealed class Tly : ShorteningProvider {
     abstract val domain: String
     final override val group = "t.ly"
     final override val baseURL = "https://t.ly"

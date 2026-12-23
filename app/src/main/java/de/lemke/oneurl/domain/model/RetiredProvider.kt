@@ -23,7 +23,7 @@ class RetiredProvider(
     override val group: String = name,
     override val privacyURL: String? = null,
     override val termsURL: String? = null,
-) : UnavailableProvider()
+) : ShortURLProvider
 
 private const val OWOVC_GROUP = "owo.vc (zws, sketchy, gay)"
 
@@ -65,3 +65,5 @@ internal val retiredProviders: List<RetiredProvider> =
         RetiredProvider("owo.vc (sketchy)", "https://owo.vc", group = OWOVC_GROUP),
         RetiredProvider("owo.vc (gay)", "https://owo.vc", group = OWOVC_GROUP),
     )
+
+internal val unknownProvider = RetiredProvider("Unknown", "https://www.leonard-lemke.com/apps/oneurl")

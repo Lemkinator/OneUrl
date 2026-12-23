@@ -36,7 +36,7 @@ errors:
 400: Custom short URL contained invalid characters.     //should not happen, checked before
  */
 
-object Dagd : ShortURLProvider {
+object Dagd : ShorteningProvider {
     private const val MAX_ALIAS_LENGTH = 10
 
     override val name = "da.gd"

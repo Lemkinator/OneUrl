@@ -17,10 +17,10 @@
 package de.lemke.oneurl.data.database
 
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
-import de.lemke.oneurl.domain.model.Unknown
+import de.lemke.oneurl.domain.model.unknownProvider
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.types.shouldBeInstanceOf
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 
@@ -64,7 +64,7 @@ class DomainMapperTest : ShouldSpec(
                     added = added,
                 )
 
-            urlFromDb(urlDb).shortURLProvider.shouldBeInstanceOf<Unknown>()
+            urlFromDb(urlDb).shortURLProvider shouldBeSameInstanceAs unknownProvider
         }
 
         should("a stored twtr.to link keeps its provider through a save") {
