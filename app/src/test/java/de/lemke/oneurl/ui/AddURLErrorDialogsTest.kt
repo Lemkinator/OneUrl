@@ -314,11 +314,10 @@ class AddURLErrorDialogsTest {
     }
 
     @Test
-    fun `configureFor adds the provider hint to rate limit and internal server errors`() {
+    fun `configureFor adds the provider hint to rate limit errors`() {
         val activity = themedActivity()
 
         dialogFor(activity, GenerateURLError.RateLimitExceeded).messageText() shouldBe withProviderHint(RATE_LIMIT_MESSAGE)
-        dialogFor(activity, GenerateURLError.InternalServerError).messageText() shouldBe withProviderHint("Internal server error.")
     }
 
     @Test
@@ -335,12 +334,10 @@ class AddURLErrorDialogsTest {
         val cases =
             mapOf(
                 GenerateURLError.AliasAlreadyExists to R.string.error_alias_already_exists,
-                GenerateURLError.URLExistsWithDifferentAlias to R.string.error_url_already_exists_with_different_alias,
                 GenerateURLError.InvalidURL to R.string.error_invalid_url,
                 GenerateURLError.InvalidAlias to R.string.error_invalid_alias,
                 GenerateURLError.InvalidURLOrAlias to R.string.error_invalid_url_or_alias,
                 GenerateURLError.ServiceOffline to R.string.error_service_offline,
-                GenerateURLError.DomainNotAllowed to R.string.error_domain_not_allowed,
             )
 
         cases.forEach { (error, expectedMessageRes) ->

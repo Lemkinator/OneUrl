@@ -92,7 +92,6 @@
     <string name="error_url_not_found">URL not found</string>
     <string name="error_empty_url">Empty URL.</string>
     <string name="error_url_already_exists">URL already shortened</string>
-    <string name="error_url_already_exists_with_different_alias">This URL has already been shortened with a different alias. Please try shortening a different URL or leave the alias unspecified.</string>
     <string name="error_alias_already_exists">Alias already exists. Try another one or leave it empty to generate a random one.</string>
     <plurals name="error_alias_too_short">
         <item quantity="one">Alias too short (min. %1$d character).</item>
@@ -107,8 +106,6 @@
     <string name="error_rate_limit_exceeded">Rate limit exceeded. Please wait at least 5 minutes before making the next request. Otherwise, you may be blocked from using this service.</string>
     <string name="error_service_unavailable">Service unavailable</string>
     <string name="error_service_unavailable_text">Service currently unavailable. Please try again later.</string>
-    <string name="error_domain_not_allowed">Domain not allowed.</string>
-    <string name="error_internal_server_error">Internal server error.</string>
     <string name="error_service_offline">The service of this provider is offline. Please use another provider.</string>
     <string name="error_with_http_status">Error (HTTP %1$d)</string>
     <string name="error_with_code">Error (code %1$d)</string>

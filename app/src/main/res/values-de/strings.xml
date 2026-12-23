@@ -88,7 +88,6 @@
     <string name="error_url_not_found">URL nicht gefunden</string>
     <string name="error_empty_url">Keine URL eingegeben.</string>
     <string name="error_url_already_exists">URL bereits gekürzt</string>
-    <string name="error_url_already_exists_with_different_alias">Diese URL wurde bereits mit einem anderen Kürzel verkürzt. Versuche, eine andere URL zu verkürzen oder kein Kürzel anzugeben.</string>
     <string name="error_alias_already_exists">Kürzel existiert bereits. Bitte wähle ein anderes Kürzel oder lasse das Feld leer, um ein zufälliges Kürzel zu generieren.</string>
     <plurals name="error_alias_too_short">
         <item quantity="one">Kürzel zu kurz (min. %1$d Zeichen).</item>
@@ -103,8 +102,6 @@
     <string name="error_rate_limit_exceeded">Du hast zu viele Anfragen gestellt. Bitte warte mindestens 5 Minuten, bevor du eine weitere Anfrage stellst. Andernfalls könntest du für die Nutzung dieses Dienstes gesperrt werden.</string>
     <string name="error_service_unavailable">Dienst nicht verfügbar.</string>
     <string name="error_service_unavailable_text">Dienst aktuell nicht verfügbar. Bitte versuche es später erneut.</string>
-    <string name="error_domain_not_allowed">Diese Domain ist nicht erlaubt.</string>
-    <string name="error_internal_server_error">Interner Serverfehler.</string>
     <string name="error_service_offline">Der Dienst dieses Anbieters ist offline. Bitte wähle einen anderen Anbieter.</string>
     <string name="error_with_http_status">Fehler (HTTP %1$d)</string>
     <string name="error_with_code">Fehler (Code %1$d)</string>
