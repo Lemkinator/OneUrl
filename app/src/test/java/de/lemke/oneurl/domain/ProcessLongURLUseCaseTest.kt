@@ -120,6 +120,15 @@ class ProcessLongURLUseCaseTest : ShouldSpec(
                 Row("[my text](https://example.com/b)", "https://example.com/b", listOf(SurroundingText)),
                 Row("[https://[2001:db8::1]](https://example.com/b)", "https://example.com/b", listOf(SurroundingText)),
                 Row("[https://example.com/a](page.html) x", "https://[https://example.com/a](page.html) x"),
+                Row(
+                    "[https://a.example/x](page.html) and https://b.example/y",
+                    "https://[https://a.example/x](page.html) and https://b.example/y",
+                ),
+                Row(
+                    "see https://a.example/x](1) or https://b.example/y",
+                    "https://see https://a.example/x](1) or https://b.example/y",
+                ),
+                Row("“https://example.com/a”", "https://example.com/a", listOf(SurroundingText)),
                 Row("see https://example.com/a?x[0](1) now", "https://example.com/a?x[0](1)", listOf(SurroundingText)),
                 Row("<https://example.com/a>", "https://example.com/a", listOf(SurroundingText)),
                 Row("(https://example.com/a)", "https://example.com/a", listOf(SurroundingText)),

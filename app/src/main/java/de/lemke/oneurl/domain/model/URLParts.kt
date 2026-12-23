@@ -50,12 +50,15 @@ internal data class URLParts(
     fun toTargetURL(): TargetURL = TargetURL.ofSchemed(base + query?.let { "?$it" }.orEmpty() + fragment?.let { "#$it" }.orEmpty())
 
     companion object {
-        fun of(url: TargetURL): URLParts {
-            val beforeFragment = url.value.substringBefore('#')
+        fun of(url: TargetURL): URLParts = of(url.value)
+
+        /** [link] starts with a scheme, in any case. */
+        fun of(link: String): URLParts {
+            val beforeFragment = link.substringBefore('#')
             return URLParts(
                 base = beforeFragment.substringBefore('?'),
                 query = if ('?' in beforeFragment) beforeFragment.substringAfter('?') else null,
-                fragment = if ('#' in url.value) url.value.substringAfter('#') else null,
+                fragment = if ('#' in link) link.substringAfter('#') else null,
             )
         }
     }

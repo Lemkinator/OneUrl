@@ -43,7 +43,16 @@ private const val TRAILING_PUNCTUATION = ".,;:!?'»”“…。，、！？"
 private val OPENING_BRACKETS = mapOf(')' to '(', '）' to '（', ']' to '[', '}' to '{', '」' to '「')
 
 /** A text that starts with one of these holds its link in quotes or brackets. */
-private val TEXT_STARTS = OPENING_BRACKETS.values + '<' + '"'
+private val TEXT_STARTS = OPENING_BRACKETS.values + listOf('<', '"', '“', '„', '«')
+
+/** What stands between the label and the target of a Markdown link. */
+private const val MARKDOWN_TARGET = "]("
+
+/** A link as a text holds it; [targetStart] is set for a Markdown label and is where its target has to start. */
+private class LinkInText(
+    val link: String,
+    val targetStart: Int?,
+)
 
 /** Cleans the long URL of a text by the features the user has switched on; null for blank text. */
 class ProcessLongURLUseCase @Inject constructor(
@@ -77,31 +86,40 @@ class ProcessLongURLUseCase @Inject constructor(
             removeAffiliateCodes.takeIf { userSettings.removeAffiliateCodes },
         )
 
-    /** The first link with a host in a text that holds more than a link; null when that link is not clean. */
+    /**
+     * In a text that holds more than a link, the first link with a host decides: it counts itself, or for a Markdown label the
+     * link directly behind its `](`. Null when there is none or it is not clean.
+     */
     private fun findLinkInText(text: String): TargetURL? {
         if (!text.trim().holdsMoreThanALink()) return null
-        return LINK_START
-            .findAll(text)
-            .map { text.linkFrom(it.range.first) }
-            .filterNot { it.isMarkdownLabel() }
-            .mapNotNull { TargetURL.from(it.withoutPunctuation()) }
-            .firstOrNull { URLParts.of(it).host.isNotEmpty() }
-            ?.let { httpTargetOrNull(it.value) }
+        val first =
+            LINK_START
+                .findAll(text)
+                .map { text.linkAt(it.range.first) }
+                .firstOrNull { URLParts.of(it.link).host.isNotEmpty() }
+        val counting =
+            if (first?.targetStart == null) first else LINK_START.matchAt(text, first.targetStart)?.let { text.linkAt(it.range.first) }
+        return counting?.let { httpTargetOrNull(it.link) }
     }
 
     private fun String.holdsMoreThanALink(): Boolean = any { it.isWhitespace() } || first() in TEXT_STARTS
 
-    private fun String.linkFrom(start: Int): String = substring(start).takeWhile { !it.isWhitespace() && it !in LINK_END }
+    private fun String.linkAt(start: Int): LinkInText {
+        val run = substring(start).takeWhile { !it.isWhitespace() && it !in LINK_END }
+        val labelEnd = run.markdownLabelEnd()
+        val link = run.take(labelEnd ?: run.length).withoutPunctuation()
+        return LinkInText(link, targetStart = labelEnd?.let { start + it + MARKDOWN_TARGET.length })
+    }
 
-    /** Whether a `](` follows whose `]` has no `[` in the link: what stands before it is the label of a Markdown link. */
-    private fun String.isMarkdownLabel(): Boolean {
+    /** Where a `](` stands whose `]` has no `[` in the link: what comes before it is the label of a Markdown link. */
+    private fun String.markdownLabelEnd(): Int? {
         var depth = 0
-        return indices.any { index ->
+        return indices.firstOrNull { index ->
             when (this[index]) {
                 '[' -> depth++
                 ']' -> depth--
             }
-            depth < 0 && startsWith("](", index)
+            depth < 0 && startsWith(MARKDOWN_TARGET, index)
         }
     }
 
