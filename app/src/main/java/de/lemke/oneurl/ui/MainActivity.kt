@@ -200,7 +200,7 @@ class MainActivity :
     }
 
     private fun checkIntent(intent: Intent) {
-        val extraText = intent.getStringExtra(EXTRA_TEXT)
+        val extraText = intent.getCharSequenceExtra(EXTRA_TEXT)?.toString()
         if (intent.action == ACTION_SEND && "text/plain" == intent.type && !extraText.isNullOrBlank()) {
             Log.d("MainActivity", "extraText: $extraText")
             singleLaunchActivity(Intent(this, AddURLActivity::class.java).putExtra("url", extraText))

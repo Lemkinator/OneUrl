@@ -24,6 +24,7 @@ import android.content.Intent.EXTRA_PROCESS_TEXT
 import android.content.Intent.EXTRA_TEXT
 import android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
 import android.os.Bundle
+import android.text.SpannableString
 import android.view.Menu
 import android.view.View
 import androidx.annotation.IdRes
@@ -236,6 +237,21 @@ class MainActivityTest {
             shadowOf(controller.get()).nextStartedActivity shouldBe null
         } finally {
             controller.destroy()
+        }
+    }
+
+    @Test
+    fun `styled shared text opens AddURLActivity`() {
+        val intent =
+            Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+                .setAction(ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(EXTRA_TEXT, SpannableString("https://example.com/styled"))
+        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                shadowOf(activity).nextStartedActivity?.getStringExtra("url") shouldBe "https://example.com/styled"
+            }
         }
     }
 
