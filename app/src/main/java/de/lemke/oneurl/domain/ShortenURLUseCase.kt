@@ -67,9 +67,13 @@ class ShortenURLUseCase @Inject constructor(
         description: String,
         onProgress: (Int) -> Unit,
     ): ShortenURLResult {
-        onProgress(R.string.fetching_title)
-        val title = getURLTitle(longURL).orEmpty()
-        return when (val result = generateURL(provider, longURL, alias, onProgress)) {
+        var title = ""
+        val result =
+            generateURL(provider, longURL, alias, onProgress) {
+                onProgress(R.string.fetching_title)
+                title = getURLTitle(longURL).orEmpty()
+            }
+        return when (result) {
             is GenerateURLResult.Failure -> {
                 ShortenURLResult.Failed(result.error)
             }

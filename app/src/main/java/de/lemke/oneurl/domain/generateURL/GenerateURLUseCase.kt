@@ -44,6 +44,7 @@ class GenerateURLUseCase @Inject constructor(
         longURL: TargetURL,
         alias: String,
         onProgress: (Int) -> Unit,
+        onURLSafe: suspend () -> Unit,
     ): GenerateURLResult {
         onProgress(R.string.checking_internet)
         if (!withContext(defaultDispatcher) { networkMonitor.hasValidatedInternet() }) {
@@ -56,6 +57,7 @@ class GenerateURLUseCase @Inject constructor(
                 GenerateURLError.BlacklistedURL(safetyResult.message, safetyResult.urlhausLink, safetyResult.virustotalLink),
             )
         }
+        onURLSafe()
         onProgress(R.string.generating_url)
         return shortURLClient.create(provider, longURL, alias)
     }

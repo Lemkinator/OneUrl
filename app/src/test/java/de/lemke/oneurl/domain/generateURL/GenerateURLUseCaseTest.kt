@@ -52,7 +52,7 @@ class GenerateURLUseCaseTest : ShouldSpec(
             networkMonitor.online = false
             val progress = mutableListOf<Int>()
 
-            val result = generateURL(Dagd, targetURL("https://example.com"), "alias", progress::add)
+            val result = generateURL(Dagd, targetURL("https://example.com"), "alias", progress::add) {}
 
             result shouldBe GenerateURLResult.Failure(GenerateURLError.NoInternet)
             progress shouldBe listOf(R.string.checking_internet)
@@ -64,7 +64,7 @@ class GenerateURLUseCaseTest : ShouldSpec(
             urlhausClient.results["https://example.com"] = UrlhausResult.Blacklisted("blacklisted", "urlhaus-link", "vt-link")
             val progress = mutableListOf<Int>()
 
-            val result = generateURL(Dagd, targetURL("https://example.com"), "alias", progress::add)
+            val result = generateURL(Dagd, targetURL("https://example.com"), "alias", progress::add) {}
 
             result shouldBe GenerateURLResult.Failure(GenerateURLError.BlacklistedURL("blacklisted", "urlhaus-link", "vt-link"))
             progress shouldBe listOf(R.string.checking_internet, R.string.checking_url)
@@ -75,7 +75,7 @@ class GenerateURLUseCaseTest : ShouldSpec(
             shortURLClient.results[Dagd] = GenerateURLResult.Success("https://da.gd/xyz")
             val progress = mutableListOf<Int>()
 
-            val result = generateURL(Dagd, targetURL("https://example.com"), "alias", progress::add)
+            val result = generateURL(Dagd, targetURL("https://example.com"), "alias", progress::add) {}
 
             result shouldBe GenerateURLResult.Success("https://da.gd/xyz")
             progress shouldBe listOf(R.string.checking_internet, R.string.checking_url, R.string.generating_url)
@@ -86,7 +86,7 @@ class GenerateURLUseCaseTest : ShouldSpec(
         should("return the provider's Failure") {
             shortURLClient.results[Dagd] = GenerateURLResult.Failure(GenerateURLError.RateLimitExceeded)
 
-            val result = generateURL(Dagd, targetURL("https://example.com"), "alias") {}
+            val result = generateURL(Dagd, targetURL("https://example.com"), "alias", {}) {}
 
             result shouldBe GenerateURLResult.Failure(GenerateURLError.RateLimitExceeded)
         }
