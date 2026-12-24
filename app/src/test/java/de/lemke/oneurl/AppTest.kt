@@ -16,6 +16,9 @@
 
 package de.lemke.oneurl
 
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import androidx.test.core.app.ApplicationProvider
 import de.lemke.commonutils.ui.activity.CommonUtilsSettingsActivity
 import io.kotest.matchers.shouldBe
 import org.junit.After
@@ -44,5 +47,13 @@ class AppTest {
                 commonutilsR.xml.preferences_dev_options_delete_app_data,
                 commonutilsR.xml.preferences_more_info,
             )
+    }
+
+    @Test
+    @Config(sdk = [26])
+    fun `the manifest permits no clear text traffic on Android 8`() {
+        val flags = ApplicationProvider.getApplicationContext<Context>().applicationInfo.flags
+
+        flags and ApplicationInfo.FLAG_USES_CLEARTEXT_TRAFFIC shouldBe 0
     }
 }

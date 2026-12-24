@@ -32,6 +32,7 @@
         android:resizeableActivity="true"
         android:supportsRtl="true"
         android:theme="@style/CommonUtils.AppTheme"
+        android:usesCleartextTraffic="false"
         tools:targetApi="36">
         <meta-data
             android:name="theming-meta"
