@@ -22,6 +22,7 @@ import android.content.Intent.ACTION_PROCESS_TEXT
 import android.content.Intent.ACTION_SEND
 import android.content.Intent.EXTRA_PROCESS_TEXT
 import android.content.Intent.EXTRA_TEXT
+import android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
 import android.os.Bundle
 import android.view.Menu
 import android.view.View
@@ -218,6 +219,23 @@ class MainActivityTest {
             scenario.recreate()
             idleMainLooper()
             scenario.onActivity { activity -> shadowOf(activity).nextStartedActivity shouldBe null }
+        }
+    }
+
+    @Test
+    fun `a list reopened from the recent apps does not open the shared text again`() {
+        val intent =
+            Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+                .setAction(ACTION_SEND)
+                .setType("text/plain")
+                .addFlags(FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
+                .putExtra(EXTRA_TEXT, "https://example.com/shared")
+        val controller = Robolectric.buildActivity(MainActivity::class.java, intent).setup()
+        try {
+            idleMainLooper()
+            shadowOf(controller.get()).nextStartedActivity shouldBe null
+        } finally {
+            controller.destroy()
         }
     }
 

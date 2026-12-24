@@ -22,6 +22,7 @@ import android.content.Intent.ACTION_SEARCH
 import android.content.Intent.ACTION_SEND
 import android.content.Intent.EXTRA_PROCESS_TEXT
 import android.content.Intent.EXTRA_TEXT
+import android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
 import android.os.Build.VERSION.SDK_INT
 import android.os.Build.VERSION_CODES
 import android.os.Bundle
@@ -177,7 +178,7 @@ class MainActivity :
         binding.addFab.hideOnScroll(binding.urlList)
         binding.addFab.onSingleLaunchClick { singleLaunchActivity(Intent(this, AddURLActivity::class.java)) }
         collectState()
-        if (savedInstanceState == null) checkIntent(intent)
+        if (savedInstanceState == null && intent.flags and FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) checkIntent(intent)
     }
 
     private fun collectState() =
