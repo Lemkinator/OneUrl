@@ -81,7 +81,7 @@ internal class GuardedDelivery(
                     try {
                         delivery.run()
                     } catch (e: Exception) {
-                        Log.e(TAG, "callback of ${request.url} threw", e)
+                        Log.e(TAG, "callback threw ${e.javaClass.simpleName}")
                         // Request.finish is package-private; delivering to a canceled request finishes it without calling a listener.
                         if (!retryAsError) request.cancel()
                         deliveryFor(request, retryAsError = false).postError(request, VolleyError(e))

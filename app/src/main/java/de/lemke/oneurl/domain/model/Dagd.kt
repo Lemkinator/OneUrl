@@ -87,7 +87,7 @@ object Dagd : ShorteningProvider {
         val tag = "CreateRequest_check_$name"
         if (alias.isBlank()) return requestCreateDAGD(longURL, "", successCallback, errorCallback)
         val checkUrlApi = "$baseURL/coshorten/$alias"
-        Log.d(tag, "start request: $checkUrlApi")
+        Log.d(tag, "start request")
         var innerReq: Request<*>? = null
         return object : StringRequest(
             Method.GET,
@@ -95,25 +95,18 @@ object Dagd : ShorteningProvider {
             { response ->
                 val responseURL = TargetURL.from(response)
                 if (responseURL?.canonical != longURL.canonical) {
-                    Log.e(
-                        tag,
-                        "error, shortURL already exists, but has different longURL, longURL: $longURL, response: $responseURL ($response)",
-                    )
+                    Log.e(tag, "error, shortURL already exists, but has different longURL")
                     errorCallback(GenerateURLError.AliasAlreadyExists)
                 } else {
-                    Log.d(tag, "shortURL already exists (but is not in local db): $response")
+                    Log.d(tag, "shortURL already exists (but is not in local db)")
                     val shortURL = "$baseURL/$alias"
-                    Log.d(tag, "shortURL: $shortURL")
                     successCallback(shortURL)
                 }
             },
             { error ->
-                Log.w(tag, "error: $error")
-                val message = error.message
                 val networkResponse = error.networkResponse
                 val statusCode = networkResponse?.statusCode
-                val data = error.responseBody
-                Log.e(tag, "$statusCode: message: $message data: $data")
+                Log.w(tag, "error: ${error.javaClass.simpleName}, status: $statusCode")
                 when {
                     error is NoConnectionError -> {
                         errorCallback(GenerateURLError.ServiceOffline)
@@ -150,27 +143,24 @@ object Dagd : ShorteningProvider {
     ): StringRequest {
         val tag = "CreateRequest_create_$name"
         val url = apiRequestURL(apiURL, "url" to longURL.value, "shorturl" to alias.takeIf { it.isNotBlank() })
-        Log.d(tag, "start request: $url")
+        Log.d(tag, "start request")
         return StringRequest(
             Request.Method.GET,
             url,
             { response ->
-                Log.d(tag, "response: $response")
                 if (response.startsWith("https://da.gd")) {
                     val shortURL = response.trim()
-                    Log.d(tag, "shortURL: $shortURL")
                     successCallback(shortURL)
                 } else {
-                    Log.e(tag, "error, response does not start with https://da.gd, response: $response")
+                    Log.e(tag, "error, response does not start with https://da.gd")
                     errorCallback(GenerateURLError.Unknown(HttpStatusCode.OK))
                 }
             },
             { error ->
-                Log.e(tag, "error: $error")
                 val networkResponse = error.networkResponse
                 val statusCode = networkResponse?.statusCode
                 val data = error.responseBody
-                Log.e(tag, "$statusCode: message: ${error.message} data: $data")
+                Log.e(tag, "error: ${error.javaClass.simpleName}, status: $statusCode")
                 when {
                     error is NoConnectionError -> errorCallback(GenerateURLError.ServiceOffline)
                     statusCode == null -> errorCallback(GenerateURLError.Unknown())

@@ -68,26 +68,23 @@ object Shareaholic : ShorteningProvider {
     ): JsonObjectRequest {
         val tag = "CreateRequest_$name"
         val url = "$apiURL?url=${longURL.ampersandEncodedWire()}"
-        Log.d(tag, "start request: $url")
+        Log.d(tag, "start request")
         return JsonObjectRequest(
             Request.Method.GET,
             url,
             null,
-            { response -> handleResponse(tag, response, successCallback, errorCallback) },
+            { response -> handleResponse(response, successCallback, errorCallback) },
             { error -> handleError(tag, error, errorCallback) },
         )
     }
 
     private fun handleResponse(
-        tag: String,
         response: JSONObject,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
     ) {
-        Log.d(tag, "response: $response")
         val shortURL = response.optStringOrNull("data")?.trim()
         if (shortURL != null) {
-            Log.d(tag, "shortURL: $shortURL")
             successCallback(shortURL)
             return
         }
@@ -99,12 +96,10 @@ object Shareaholic : ShorteningProvider {
         error: VolleyError,
         errorCallback: (error: GenerateURLError) -> Unit,
     ) {
-        Log.e(tag, "error: $error")
-        val message = error.message
         val networkResponse = error.networkResponse
         val statusCode = networkResponse?.statusCode
         val data = error.responseBody
-        Log.e(tag, "$statusCode: message: $message data: $data")
+        Log.e(tag, "error: ${error.javaClass.simpleName}, status: $statusCode")
         val response = runCatching { JSONObject(data) }.getOrNull()
         when {
             error is NoConnectionError -> {
@@ -140,7 +135,7 @@ object Shareaholic : ShorteningProvider {
         errorCallback: (error: GenerateURLError) -> Unit,
     ) {
         val firstError = response.optJSONArray("errors")?.optJSONObject(0)
-        Log.e(tag, "first error: $firstError")
+        Log.e(tag, "first error code: ${firstError?.optInt("code")}")
         when (firstError?.optStringOrNull("code")) {
             "100" -> {
                 errorCallback(GenerateURLError.Unknown(SHAREAHOLIC_ERROR_MISSING_API_KEY))

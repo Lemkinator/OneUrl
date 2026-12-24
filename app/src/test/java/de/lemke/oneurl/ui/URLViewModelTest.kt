@@ -33,6 +33,7 @@ import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
+import io.mockk.verify
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -142,7 +143,7 @@ class URLViewModelTest : ShouldSpec(
             // The catch branch logs via android.util.Log, which throws "not mocked" on the plain JVM
             // unless stubbed.
             mockkStatic(Log::class)
-            every { Log.e(any(), any(), any()) } returns 0
+            every { Log.e(any(), any()) } returns 0
             try {
                 shortURLClient.visitCountFailure = IllegalStateException("boom")
                 val viewModel = newViewModel()
@@ -151,6 +152,7 @@ class URLViewModelTest : ShouldSpec(
                 viewModel.state.value.isRefreshingVisits
                     .shouldBeFalse()
                 viewModel.state.value.visitCount shouldBe null
+                verify { Log.e("URLViewModel", "Failed to refresh visit count: IllegalStateException") }
             } finally {
                 unmockkStatic(Log::class)
             }
@@ -158,7 +160,7 @@ class URLViewModelTest : ShouldSpec(
 
         should("refreshVisitCount treats a cancellation from the call as a failure while the scope is active") {
             mockkStatic(Log::class)
-            every { Log.e(any(), any(), any()) } returns 0
+            every { Log.e(any(), any()) } returns 0
             try {
                 shortURLClient.visitCountFailure = CancellationException("timed out")
                 val viewModel = newViewModel()
@@ -167,6 +169,7 @@ class URLViewModelTest : ShouldSpec(
                 viewModel.state.value.isRefreshingVisits
                     .shouldBeFalse()
                 viewModel.state.value.visitCount shouldBe null
+                verify { Log.e("URLViewModel", "Failed to refresh visit count: CancellationException") }
             } finally {
                 unmockkStatic(Log::class)
             }

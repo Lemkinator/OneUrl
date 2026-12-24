@@ -41,7 +41,7 @@ class GenerateQRCodeUseCase @Inject constructor(
         try {
             renderer.render(url, style) ?: renderer.placeholder()
         } catch (e: Exception) {
-            Log.e("GenerateQRCodeUseCase", "error: ${e.message}", e)
+            Log.e("GenerateQRCodeUseCase", "error: ${e.javaClass.simpleName}")
             renderer.placeholder()
         }
 }

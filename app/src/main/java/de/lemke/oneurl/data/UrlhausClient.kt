@@ -52,12 +52,16 @@ class DefaultUrlhausClient @Inject constructor(
                     checkUrlApi,
                     { response ->
                         if (cont.isActive) {
-                            cont.resume(parseUrlhausResponse(url, response))
+                            cont.resume(parseUrlhausResponse(response))
                         }
                     },
                     { error ->
                         if (cont.isActive) {
-                            Log.w(tag, "Skipped Urlhaus Check because of error: $error")
+                            val statusCode = error.networkResponse?.statusCode
+                            Log.w(
+                                tag,
+                                "Skipped Urlhaus Check because of error: ${error.javaClass.simpleName}, status: $statusCode",
+                            )
                             cont.resume(UrlhausResult.Ok)
                         }
                     },
@@ -70,22 +74,18 @@ class DefaultUrlhausClient @Inject constructor(
             cont.invokeOnCancellation { req.cancel() }
         }
 
-    private fun parseUrlhausResponse(
-        url: TargetURL,
-        response: String,
-    ): UrlhausResult =
+    private fun parseUrlhausResponse(response: String): UrlhausResult =
         try {
-            Log.d(tag, "response: $response")
             val responseJson = JSONObject(response)
             val blacklists = responseJson.optJSONObject("blacklists")
             when {
                 responseJson.optStringOrNull("query_status") != "ok" -> {
-                    Log.d(tag, "Urlhaus Check returned no results for $url")
+                    Log.d(tag, "Urlhaus Check returned no results")
                     UrlhausResult.Ok
                 }
 
                 blacklists == null -> {
-                    Log.d(tag, "Urlhaus Check: no blacklist data for $url")
+                    Log.d(tag, "Urlhaus Check: no blacklist data")
                     UrlhausResult.Ok
                 }
 
@@ -94,7 +94,7 @@ class DefaultUrlhausClient @Inject constructor(
                 }
             }
         } catch (e: JSONException) {
-            Log.e(tag, "Skipped Urlhaus Check for $url because of Exception: $e")
+            Log.e(tag, "Skipped Urlhaus Check because of Exception: ${e.javaClass.simpleName}")
             UrlhausResult.Ok
         }
 

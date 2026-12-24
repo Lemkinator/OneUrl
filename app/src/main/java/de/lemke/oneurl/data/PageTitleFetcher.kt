@@ -42,12 +42,14 @@ class DefaultPageTitleFetcher @Inject constructor(
                             Regex("<title[^>]*>(.*?)</title>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
                                 .find(response)
                                 ?.let { it.groupValues[1].trim() }
-                        Log.d("DefaultPageTitleFetcher", "title: $title")
                         cont.resume(title)
                     },
                     { error ->
                         if (!cont.isActive) return@StringRequest
-                        error.printStackTrace()
+                        Log.d(
+                            "DefaultPageTitleFetcher",
+                            "title request failed: ${error.javaClass.simpleName}, status: ${error.networkResponse?.statusCode}",
+                        )
                         cont.resume(null)
                     },
                 )

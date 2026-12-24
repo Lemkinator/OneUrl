@@ -70,7 +70,6 @@ object Zwsim : ShorteningProvider {
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
     ) {
-        Log.d(tag, "response: $response")
         val short = response.optStringOrNull("short")
         val url = response.optStringOrNull("url")
         when {
@@ -97,19 +96,17 @@ object Zwsim : ShorteningProvider {
         errorCallback: (error: GenerateURLError) -> Unit,
     ): JsonObjectRequest {
         val tag = "CreateRequest_$name"
-        Log.d(tag, "start request: ${longURL.value}")
+        Log.d(tag, "start request")
         return JsonObjectRequest(
             Request.Method.POST,
             apiURL,
             JSONObject(mapOf("url" to longURL.value)),
             { response -> handleResponse(tag, response, successCallback, errorCallback) },
             { error ->
-                Log.e(tag, "error: $error")
-                val message = error.message
                 val networkResponse = error.networkResponse
                 val statusCode = networkResponse?.statusCode
                 val data = error.responseBody
-                Log.e(tag, "$statusCode: message: $message data: $data")
+                Log.e(tag, "error: ${error.javaClass.simpleName}, status: $statusCode")
                 when {
                     error is NoConnectionError -> {
                         errorCallback(GenerateURLError.ServiceOffline)

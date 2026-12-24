@@ -79,7 +79,7 @@ class URLViewModel @Inject constructor(
                 state.update { it.copy(visitCount = count, isRefreshingVisits = false) }
             } catch (e: Exception) {
                 ensureActive()
-                Log.e(TAG, "Failed to refresh visit count", e)
+                Log.e(TAG, "Failed to refresh visit count: ${e.javaClass.simpleName}")
                 state.update { it.copy(isRefreshingVisits = false) }
             }
         }

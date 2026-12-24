@@ -72,27 +72,24 @@ object Tinyurl : ShorteningProvider {
     ): StringRequest {
         val tag = "CreateRequest_$name"
         val url = apiURL + "?url=" + longURL.ampersandEncodedWire() + if (alias.isBlank()) "" else "&alias=$alias"
-        Log.d(tag, "start request: $url")
+        Log.d(tag, "start request")
         return StringRequest(
             Request.Method.POST,
             url,
             { response ->
-                Log.d(tag, "response: $response")
                 if (response.startsWith("https://tinyurl.com/") || response.startsWith("http://tinyurl.com/")) {
                     val shortURL = response.trim()
-                    Log.d(tag, "shortURL: $shortURL")
                     successCallback(shortURL)
                 } else {
-                    Log.e(tag, "error, response does not start with http(s)://tinyurl.com/, response: $response")
+                    Log.e(tag, "error, response does not start with http(s)://tinyurl.com/")
                     errorCallback(GenerateURLError.Custom(HttpStatusCode.OK, response))
                 }
             },
             { error ->
-                Log.e(tag, "error: $error")
                 val networkResponse = error.networkResponse
                 val statusCode = networkResponse?.statusCode
                 val data = error.responseBody
-                Log.e(tag, "$statusCode: message: ${error.message} data: $data")
+                Log.e(tag, "error: ${error.javaClass.simpleName}, status: $statusCode")
                 when {
                     error is NoConnectionError -> {
                         errorCallback(GenerateURLError.ServiceOffline)
