@@ -53,7 +53,7 @@
     <string name="backup_section_urls">URLs</string>
     <string name="clean_links">Links bereinigen</string>
     <string name="find_link_in_text">Link im Text finden</string>
-    <string name="find_link_in_text_summary">Kürzt nur den Link, wenn du Text mit einem Link teilst</string>
+    <string name="find_link_in_text_summary">Kürzt nur den Link, wenn der Text mehr als nur den Link enthält</string>
     <string name="unwrap_redirects">Weiterleitungen überspringen</string>
     <string name="unwrap_redirects_summary">Nutzt das Ziel von Weiterleitungslinks, z. B. von Google oder Facebook</string>
     <string name="remove_tracking">Tracking entfernen</string>

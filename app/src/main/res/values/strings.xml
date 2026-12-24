@@ -57,7 +57,7 @@
     <string name="backup_section_urls">URLs</string>
     <string name="clean_links">Clean links</string>
     <string name="find_link_in_text">Find link in text</string>
-    <string name="find_link_in_text_summary">Shorten only the link when you share text with a link</string>
+    <string name="find_link_in_text_summary">Shorten only the link when the text holds more than a link</string>
     <string name="unwrap_redirects">Skip redirects</string>
     <string name="unwrap_redirects_summary">Use the target of redirect links, e.g. from Google or Facebook</string>
     <string name="remove_tracking">Remove tracking</string>
