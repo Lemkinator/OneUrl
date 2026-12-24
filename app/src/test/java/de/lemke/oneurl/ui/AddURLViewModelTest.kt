@@ -439,6 +439,20 @@ class AddURLViewModelTest : ShouldSpec(
             repository.urls.single().longURL shouldBe CLEAN
         }
 
+        should("with the cleaning switches off there is no row and the typed link goes out") {
+            userSettings.findLinkInText = false
+            userSettings.unwrapRedirects = false
+            userSettings.removeTracking = false
+            val viewModel = newViewModel()
+
+            viewModel.onLongURLChanged(TRACKED)
+            viewModel.submit(TRACKED, "", "")
+
+            viewModel.state.value.cleaned shouldBe null
+            shortURLClient.created shouldBe listOf(Create(provider, TRACKED, ""))
+            repository.urls.single().longURL shouldBe TRACKED
+        }
+
         should("onUseOriginal hides the row and submit uses the typed link everywhere") {
             val viewModel = newViewModel()
             viewModel.onLongURLChanged(TRACKED)

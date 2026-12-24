@@ -574,6 +574,23 @@ class AddURLActivityTest {
         }
     }
 
+    @Test
+    fun `with the cleaning switches off there is no row and the typed link goes out`() {
+        userSettings.findLinkInText = false
+        userSettings.unwrapRedirects = false
+        userSettings.removeTracking = false
+
+        withAddURLActivity { activity, urlField, _, submit ->
+            urlField.setText("https://example.com/a?utm_source=x")
+            idleMainLooper()
+            activity.findViewById<View>(R.id.cleanedLink).isVisible.shouldBeFalse()
+
+            submit()
+            idleMainLooper()
+            shortURLClient.created.single().longURL shouldBe "https://example.com/a?utm_source=x"
+        }
+    }
+
     private fun AddURLActivity.textOf(id: Int): String = findViewById<TextView>(id).text.toString()
 
     private fun withAddURLActivity(
