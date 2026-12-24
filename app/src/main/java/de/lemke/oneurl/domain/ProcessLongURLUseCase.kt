@@ -36,8 +36,8 @@ private const val MAX_ROUNDS = 5
 private val LINK_START = Regex("""(?<![A-Za-z0-9=&?/%#+._-])https?://""", RegexOption.IGNORE_CASE)
 
 /** Characters besides white space that end a link in a text; the last two are invisible spaces. */
-private const val LINK_END = "\"<>\u200B\uFEFF"
-private const val TRAILING_PUNCTUATION = ".,;:!?'»”“…。，、！？"
+private const val LINK_END = "\"<>“”»\u200B\uFEFF"
+private const val TRAILING_PUNCTUATION = ".,;:!?'…。，、！？"
 
 /** Each closing bracket with its opening one. */
 private val OPENING_BRACKETS = mapOf(')' to '(', '）' to '（', ']' to '[', '}' to '{', '」' to '「')
