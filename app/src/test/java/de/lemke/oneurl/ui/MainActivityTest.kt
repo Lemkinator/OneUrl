@@ -166,6 +166,62 @@ class MainActivityTest {
     }
 
     @Test
+    fun `text selected in the list's own search field opens AddURLActivity`() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        try {
+            val activity = controller.get()
+            activity.onOptionsItemSelected(menuItem(R.id.menu_item_search))
+            idleMainLooper()
+            controller
+                .pause()
+                .newIntent(Intent(ACTION_PROCESS_TEXT).putExtra(EXTRA_PROCESS_TEXT, "https://example.com/searched"))
+                .resume()
+            idleMainLooper()
+            val started = shadowOf(activity).nextStartedActivity
+            started?.component?.className shouldBe AddURLActivity::class.java.name
+            started.getStringExtra("url") shouldBe "https://example.com/searched"
+        } finally {
+            controller.destroy()
+        }
+    }
+
+    @Test
+    fun `text shared to the open list opens AddURLActivity`() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        try {
+            val activity = controller.get()
+            controller
+                .pause()
+                .newIntent(Intent(ACTION_SEND).setType("text/plain").putExtra(EXTRA_TEXT, "https://example.com/again"))
+                .resume()
+            idleMainLooper()
+            val started = shadowOf(activity).nextStartedActivity
+            started?.component?.className shouldBe AddURLActivity::class.java.name
+            started.getStringExtra("url") shouldBe "https://example.com/again"
+        } finally {
+            controller.destroy()
+        }
+    }
+
+    @Test
+    fun `a recreated list does not open the shared text a second time`() {
+        val intent =
+            Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+                .setAction(ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(EXTRA_TEXT, "https://example.com/shared")
+        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                shadowOf(activity).nextStartedActivity.getStringExtra("url") shouldBe "https://example.com/shared"
+            }
+            scenario.recreate()
+            idleMainLooper()
+            scenario.onActivity { activity -> shadowOf(activity).nextStartedActivity shouldBe null }
+        }
+    }
+
+    @Test
     fun `onPrepareOptionsMenu shows only-show-favorites item while filter is off`() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()

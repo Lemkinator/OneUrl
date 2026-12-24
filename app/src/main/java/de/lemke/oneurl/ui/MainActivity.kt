@@ -132,6 +132,7 @@ class MainActivity :
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.action == ACTION_SEARCH) binding.drawerLayout.setSearchQueryFromIntent(intent)
+        checkIntent(intent)
     }
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
@@ -176,7 +177,7 @@ class MainActivity :
         binding.addFab.hideOnScroll(binding.urlList)
         binding.addFab.onSingleLaunchClick { singleLaunchActivity(Intent(this, AddURLActivity::class.java)) }
         collectState()
-        checkIntent()
+        if (savedInstanceState == null) checkIntent(intent)
     }
 
     private fun collectState() =
@@ -197,7 +198,7 @@ class MainActivity :
         }
     }
 
-    private fun checkIntent() {
+    private fun checkIntent(intent: Intent) {
         val extraText = intent.getStringExtra(EXTRA_TEXT)
         if (intent.action == ACTION_SEND && "text/plain" == intent.type && !extraText.isNullOrBlank()) {
             Log.d("MainActivity", "extraText: $extraText")
