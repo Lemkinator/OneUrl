@@ -41,6 +41,7 @@ import de.lemke.oneurl.domain.AddURLUseCase
 import de.lemke.oneurl.domain.CheckURLSafetyUseCase
 import de.lemke.oneurl.domain.GetURLTitleUseCase
 import de.lemke.oneurl.domain.GetURLUseCase
+import de.lemke.oneurl.domain.ShortenURLUseCase
 import de.lemke.oneurl.domain.generateURL.GenerateURLUseCase
 import de.lemke.oneurl.domain.model.GenerateURLResult
 import de.lemke.oneurl.domain.model.VgdIsgd.Isgd
@@ -192,10 +193,12 @@ class LongURLIdentityTest {
         return AddURLViewModel(
             SavedStateHandle(),
             UserSettings(FakeSharedPreferences(), scope),
-            generateURL,
-            GetURLTitleUseCase(pageTitleFetcher),
-            AddURLUseCase(repository, testDispatcher),
-            GetURLUseCase(repository, testDispatcher),
+            ShortenURLUseCase(
+                GetURLUseCase(repository, testDispatcher),
+                GetURLTitleUseCase(pageTitleFetcher),
+                generateURL,
+                AddURLUseCase(repository, testDispatcher),
+            ),
         )
     }
 }

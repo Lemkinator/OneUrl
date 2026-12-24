@@ -30,6 +30,7 @@ import de.lemke.oneurl.domain.AddURLUseCase
 import de.lemke.oneurl.domain.CheckURLSafetyUseCase
 import de.lemke.oneurl.domain.GetURLTitleUseCase
 import de.lemke.oneurl.domain.GetURLUseCase
+import de.lemke.oneurl.domain.ShortenURLUseCase
 import de.lemke.oneurl.domain.generateURL.GenerateURLUseCase
 import de.lemke.oneurl.domain.model.Dagd
 import de.lemke.oneurl.domain.model.GenerateURLError
@@ -70,10 +71,12 @@ class AddURLViewModelTest : ShouldSpec(
             AddURLViewModel(
                 savedStateHandle,
                 userSettings,
-                GenerateURLUseCase(networkMonitor, CheckURLSafetyUseCase(urlhausClient), shortURLClient, UnconfinedTestDispatcher()),
-                GetURLTitleUseCase(pageTitleFetcher),
-                AddURLUseCase(repository, UnconfinedTestDispatcher()),
-                GetURLUseCase(repository, UnconfinedTestDispatcher()),
+                ShortenURLUseCase(
+                    GetURLUseCase(repository, UnconfinedTestDispatcher()),
+                    GetURLTitleUseCase(pageTitleFetcher),
+                    GenerateURLUseCase(networkMonitor, CheckURLSafetyUseCase(urlhausClient), shortURLClient, UnconfinedTestDispatcher()),
+                    AddURLUseCase(repository, UnconfinedTestDispatcher()),
+                ),
             )
 
         beforeEach {
