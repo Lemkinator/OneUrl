@@ -129,6 +129,8 @@ class ProcessLongURLUseCaseTest : ShouldSpec(
                     "https://see https://a.example/x](1) or https://b.example/y",
                 ),
                 Row("“https://example.com/a”", "https://example.com/a", listOf(SurroundingText)),
+                Row("„https://example.com/a“", "https://example.com/a", listOf(SurroundingText)),
+                Row("«https://example.com/a»", "https://example.com/a", listOf(SurroundingText)),
                 Row("see https://example.com/a?x[0](1) now", "https://example.com/a?x[0](1)", listOf(SurroundingText)),
                 Row("<https://example.com/a>", "https://example.com/a", listOf(SurroundingText)),
                 Row("(https://example.com/a)", "https://example.com/a", listOf(SurroundingText)),
