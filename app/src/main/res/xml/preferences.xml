@@ -39,4 +39,32 @@
 
     </PreferenceCategory>
 
+    <PreferenceCategory android:title="@string/clean_links">
+
+        <SwitchPreferenceCompat
+            android:key="findLinkInText"
+            android:defaultValue="true"
+            android:title="@string/find_link_in_text"
+            android:summary="@string/find_link_in_text_summary" />
+
+        <SwitchPreferenceCompat
+            android:key="unwrapRedirects"
+            android:defaultValue="true"
+            android:title="@string/unwrap_redirects"
+            android:summary="@string/unwrap_redirects_summary" />
+
+        <SwitchPreferenceCompat
+            android:key="removeTracking"
+            android:defaultValue="true"
+            android:title="@string/remove_tracking"
+            android:summary="@string/remove_tracking_summary" />
+
+        <SwitchPreferenceCompat
+            android:key="removeAffiliateCodes"
+            android:defaultValue="false"
+            android:title="@string/remove_affiliate_codes"
+            android:summary="@string/remove_affiliate_codes_summary" />
+
+    </PreferenceCategory>
+
 </PreferenceScreen>

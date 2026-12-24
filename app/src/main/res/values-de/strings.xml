@@ -51,6 +51,15 @@
     <string name="auto_copy_on_create">Automatisch kopieren</string>
     <string name="auto_copy_on_create_summary">Automatisch die verkürzte URL in die Zwischenablage kopieren</string>
     <string name="backup_section_urls">URLs</string>
+    <string name="clean_links">Links bereinigen</string>
+    <string name="find_link_in_text">Link im Text finden</string>
+    <string name="find_link_in_text_summary">Kürzt nur den Link, wenn du Text mit einem Link teilst</string>
+    <string name="unwrap_redirects">Weiterleitungen überspringen</string>
+    <string name="unwrap_redirects_summary">Nutzt das Ziel von Weiterleitungslinks, z. B. von Google oder Facebook</string>
+    <string name="remove_tracking">Tracking entfernen</string>
+    <string name="remove_tracking_summary">Entfernt Teile, die dich verfolgen, z. B. utm_source oder fbclid</string>
+    <string name="remove_affiliate_codes">Affiliate-Codes entfernen</string>
+    <string name="remove_affiliate_codes_summary">Entfernt Codes, durch die jemand an deinem Kauf bei Amazon oder eBay verdient</string>
 
     <!--Add URL-->
     <string name="add_url">URL hinzufügen</string>
