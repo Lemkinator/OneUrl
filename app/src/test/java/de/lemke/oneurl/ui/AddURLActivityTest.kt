@@ -477,6 +477,105 @@ class AddURLActivityTest {
         }
     }
 
+    @Test
+    fun `a text with a tracked link shows the cleaned link and keeps the field`() {
+        withAddURLActivity { activity, urlField, _, _ ->
+            urlField.setText("Look at this https://example.com/a?utm_source=x")
+            idleMainLooper()
+
+            activity.findViewById<View>(R.id.cleanedLink).isVisible.shouldBeTrue()
+            activity.textOf(R.id.cleanedLinkURL) shouldBe "Cleaned link: https://example.com/a"
+            activity.textOf(R.id.cleanedLinkRemoved) shouldBe "Removed: text around the link, utm_source"
+            urlField.text.toString() shouldBe "Look at this https://example.com/a?utm_source=x"
+        }
+    }
+
+    @Test
+    fun `the row stays away for a clean link and leaves with the text`() {
+        withAddURLActivity { activity, urlField, _, _ ->
+            val row = activity.findViewById<View>(R.id.cleanedLink)
+            urlField.setText("https://example.com/a")
+            idleMainLooper()
+            row.isVisible.shouldBeFalse()
+
+            urlField.setText("https://example.com/a?fbclid=Q")
+            idleMainLooper()
+            row.isVisible.shouldBeTrue()
+
+            urlField.setText("")
+            idleMainLooper()
+            row.isVisible.shouldBeFalse()
+        }
+    }
+
+    @Test
+    fun `a part removed twice shows once`() {
+        withAddURLActivity { activity, urlField, _, _ ->
+            urlField.setText(
+                "https://www.google.com/url?q=https%3A%2F%2Fwww.google.com%2Furl%3Fq%3Dhttps%253A%252F%252Fexample.com",
+            )
+            idleMainLooper()
+
+            activity.textOf(R.id.cleanedLinkRemoved) shouldBe "Removed: redirect via www.google.com"
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "de")
+    fun `the row is German on a German device`() {
+        withAddURLActivity { activity, urlField, _, _ ->
+            urlField.setText("https://www.google.com/url?q=https%3A%2F%2Fexample.com%2Fa")
+            idleMainLooper()
+
+            activity.textOf(R.id.cleanedLinkURL) shouldBe "Bereinigter Link: https://example.com/a"
+            activity.textOf(R.id.cleanedLinkRemoved) shouldBe "Entfernt: Weiterleitung über www.google.com"
+            activity.textOf(R.id.useOriginalButton) shouldBe "Original verwenden"
+        }
+    }
+
+    @Test
+    fun `use original hides the row and stays chosen after a recreation`() {
+        ActivityScenario.launch(AddURLActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.findViewById<EditText>(R.id.editTextURL).setText("https://example.com/a?utm_source=x")
+            }
+            idleMainLooper()
+            scenario.onActivity { activity -> activity.findViewById<View>(R.id.useOriginalButton).performClick() }
+            idleMainLooper()
+            scenario.onActivity { activity -> activity.findViewById<View>(R.id.cleanedLink).isVisible.shouldBeFalse() }
+
+            scenario.recreate()
+            idleMainLooper()
+
+            scenario.onActivity { activity ->
+                activity.textOf(R.id.editTextURL) shouldBe "https://example.com/a?utm_source=x"
+                activity.findViewById<View>(R.id.cleanedLink).isVisible.shouldBeFalse()
+            }
+        }
+    }
+
+    @Test
+    fun `use original is disabled while the short url is being generated`() {
+        val pending = CompletableDeferred<Unit>()
+        shortURLClient.gate = pending
+
+        withAddURLActivity { activity, urlField, _, submit ->
+            val useOriginal = activity.findViewById<View>(R.id.useOriginalButton)
+            urlField.setText("https://example.com/a?utm_source=x")
+            idleMainLooper()
+            useOriginal.isEnabled.shouldBeTrue()
+
+            submit()
+            idleMainLooper()
+            useOriginal.isEnabled.shouldBeFalse()
+
+            pending.complete(Unit)
+            idleMainLooper()
+        }
+    }
+
+    private fun AddURLActivity.textOf(id: Int): String = findViewById<TextView>(id).text.toString()
+
     private fun withAddURLActivity(
         block: (activity: AddURLActivity, urlField: EditText, aliasField: EditText, submit: () -> Unit) -> Unit,
     ) {

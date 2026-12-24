@@ -30,6 +30,7 @@ import de.lemke.oneurl.domain.AddURLUseCase
 import de.lemke.oneurl.domain.CheckURLSafetyUseCase
 import de.lemke.oneurl.domain.GetURLTitleUseCase
 import de.lemke.oneurl.domain.GetURLUseCase
+import de.lemke.oneurl.domain.ProcessLongURLUseCase
 import de.lemke.oneurl.domain.ShortenURLUseCase
 import de.lemke.oneurl.domain.generateURL.GenerateURLUseCase
 import de.lemke.oneurl.domain.model.Dagd
@@ -55,6 +56,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 
+private const val TRACKED = "https://example.com/a?utm_source=x&id=5"
+private const val CLEAN = "https://example.com/a?id=5"
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class AddURLViewModelTest : ShouldSpec(
     {
@@ -77,6 +81,7 @@ class AddURLViewModelTest : ShouldSpec(
                     GenerateURLUseCase(networkMonitor, CheckURLSafetyUseCase(urlhausClient), shortURLClient, UnconfinedTestDispatcher()),
                     AddURLUseCase(repository, UnconfinedTestDispatcher()),
                 ),
+                ProcessLongURLUseCase(userSettings),
             )
 
         beforeEach {
@@ -383,6 +388,114 @@ class AddURLViewModelTest : ShouldSpec(
             viewModel.outcome.value shouldBe AddUrlOutcome.Copy("https://short.url/abc", "my title")
             viewModel.state.value.isLoading
                 .shouldBeFalse()
+        }
+
+        should("onLongURLChanged shows the cleaned link and keeps the typed text as lastURL") {
+            val viewModel = newViewModel()
+
+            viewModel.onLongURLChanged(TRACKED)
+
+            viewModel.state.value.cleaned
+                ?.result
+                ?.value shouldBe CLEAN
+            userSettings.lastURL shouldBe TRACKED
+        }
+
+        should("onLongURLChanged hides the row for a link without a change") {
+            val viewModel = newViewModel()
+            viewModel.onLongURLChanged(TRACKED)
+
+            viewModel.onLongURLChanged(CLEAN)
+
+            viewModel.state.value.cleaned shouldBe null
+        }
+
+        should("init shows the cleaned link of the intent URL") {
+            val viewModel = newViewModel(SavedStateHandle(mapOf("url" to TRACKED)))
+
+            viewModel.state.value.cleaned
+                ?.result
+                ?.value shouldBe CLEAN
+        }
+
+        should("init shows the cleaned link of the last URL") {
+            userSettings.lastURL = TRACKED
+
+            val viewModel = newViewModel()
+
+            viewModel.state.value.cleaned
+                ?.result
+                ?.value shouldBe CLEAN
+        }
+
+        should("submit uses the cleaned link for title, URLhaus, provider and database") {
+            val viewModel = newViewModel()
+
+            viewModel.submit(TRACKED, "", "")
+
+            pageTitleFetcher.requested shouldBe listOf(CLEAN)
+            urlhausClient.checked shouldBe listOf(CLEAN)
+            shortURLClient.created shouldBe listOf(Create(provider, CLEAN, ""))
+            repository.urls.single().longURL shouldBe CLEAN
+        }
+
+        should("onUseOriginal hides the row and submit uses the typed link everywhere") {
+            val viewModel = newViewModel()
+            viewModel.onLongURLChanged(TRACKED)
+
+            viewModel.onUseOriginal(TRACKED)
+            viewModel.submit(TRACKED, "", "")
+
+            viewModel.state.value.cleaned shouldBe null
+            pageTitleFetcher.requested shouldBe listOf(TRACKED)
+            urlhausClient.checked shouldBe listOf(TRACKED)
+            shortURLClient.created shouldBe listOf(Create(provider, TRACKED, ""))
+            repository.urls.single().longURL shouldBe TRACKED
+        }
+
+        should("the choice of the original holds for that text only") {
+            val viewModel = newViewModel()
+            viewModel.onUseOriginal(TRACKED)
+
+            viewModel.onLongURLChanged(TRACKED)
+            viewModel.state.value.cleaned shouldBe null
+
+            viewModel.onLongURLChanged("$TRACKED&fbclid=Q")
+            viewModel.state.value.cleaned
+                ?.result
+                ?.value shouldBe CLEAN
+        }
+
+        should("the choice of the original survives process death") {
+            val savedState = SavedStateHandle()
+            newViewModel(savedState).onUseOriginal(TRACKED)
+
+            val restored = newViewModel(SavedStateHandle(savedState.keys().associateWith { savedState.get<Any>(it) }))
+            restored.onLongURLChanged(TRACKED)
+            restored.submit(TRACKED, "", "")
+
+            restored.state.value.cleaned shouldBe null
+            shortURLClient.created shouldBe listOf(Create(provider, TRACKED, ""))
+        }
+
+        should("submit checks the target of a redirect link with URLhaus") {
+            urlhausClient.results["https://example.com/a"] = UrlhausResult.Blacklisted("listed", "urlhaus-link", null)
+            val viewModel = newViewModel()
+
+            viewModel.submit("https://www.google.com/url?q=https%3A%2F%2Fexample.com%2Fa", "", "")
+
+            viewModel.outcome.value shouldBe AddUrlOutcome.Failed(GenerateURLError.BlacklistedURL("listed", "urlhaus-link", null))
+            shortURLClient.created shouldBe emptyList()
+        }
+
+        should("submit finds the entry of a link that differs in its tracking only") {
+            val viewModel = newViewModel()
+            viewModel.submit("https://example.com/a?utm_source=x", "", "")
+
+            viewModel.submit("https://example.com/a?utm_source=y", "", "")
+
+            viewModel.outcome.value shouldBe AddUrlOutcome.AlreadyShortened("https://short.url/abc")
+            shortURLClient.created.size shouldBe 1
         }
 
         should("outcome starts as None") {

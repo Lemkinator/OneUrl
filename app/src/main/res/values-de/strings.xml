@@ -63,6 +63,11 @@
 
     <!--Add URL-->
     <string name="add_url">URL hinzufügen</string>
+    <string name="cleaned_link">Bereinigter Link: %1$s</string>
+    <string name="removed_parts">Entfernt: %1$s</string>
+    <string name="removed_surrounding_text">Text um den Link</string>
+    <string name="removed_redirect">Weiterleitung über %1$s</string>
+    <string name="use_original">Original verwenden</string>
     <string name="provider">Anbieter</string>
     <string name="alias">Benutzerdefiniertes Kürzel</string>
     <string name="alias_optional">Benutzerdefiniertes Kürzel (Optional)</string>

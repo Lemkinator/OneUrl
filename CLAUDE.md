@@ -78,7 +78,7 @@ through `CheckURLSafetyUseCase` over `UrlhausClient`, and creates through `Short
 
 **`ui/`** — Activities, adapters, and ViewModels. Activities interact with use cases through ViewModels (MainViewModel, AddURLViewModel,
 URLViewModel, GenerateQRCodeViewModel, ShortURLQRCodeViewModel, ProviderViewModel), observing their state via coroutines and StateFlow rather
-than calling use cases directly.
+than calling use cases directly. `AddURLViewModel` shows what `ProcessLongURLUseCase` changes about the typed text as `cleaned`; it keeps the text for which the user chose the original in `SavedStateHandle`.
 
 **QR code export** — `GenerateQRCodeViewModel` and `ShortURLQRCodeViewModel` each compose a common-utils
 `BitmapExportStateHolder`, which runs save, copy, share and the document-picker write through the common-utils `BitmapExporter` and

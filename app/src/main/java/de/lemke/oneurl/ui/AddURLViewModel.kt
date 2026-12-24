@@ -22,8 +22,10 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.lemke.oneurl.data.UserSettings
 import de.lemke.oneurl.data.selectedShortURLProvider
+import de.lemke.oneurl.domain.ProcessLongURLUseCase
 import de.lemke.oneurl.domain.ShortenURLUseCase
 import de.lemke.oneurl.domain.model.GenerateURLError
+import de.lemke.oneurl.domain.model.ProcessedURL
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
 import de.lemke.oneurl.domain.model.ShortenURLResult
 import de.lemke.oneurl.domain.model.ShorteningProvider
@@ -37,9 +39,10 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class AddURLViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val userSettings: UserSettings,
     private val shortenURL: ShortenURLUseCase,
+    private val processLongURL: ProcessLongURLUseCase,
 ) : ViewModel() {
     val state: StateFlow<AddUrlUiState>
         field = MutableStateFlow(AddUrlUiState())
@@ -59,6 +62,7 @@ class AddURLViewModel @Inject constructor(
             )
         }
         if (intentUrl != null) userSettings.lastURL = intentUrl
+        showCleaned(state.value.initialURL)
         viewModelScope.launch {
             userSettings.flow.selectedShortURLProvider.collectLatest { provider ->
                 if (provider != state.value.selectedProvider) {
@@ -70,6 +74,12 @@ class AddURLViewModel @Inject constructor(
 
     fun onLongURLChanged(text: String) {
         userSettings.lastURL = text
+        showCleaned(text)
+    }
+
+    fun onUseOriginal(text: String) {
+        savedStateHandle[KEY_ORIGINAL_TEXT] = text
+        showCleaned(text)
     }
 
     fun onAliasChanged(text: String) {
@@ -88,7 +98,7 @@ class AddURLViewModel @Inject constructor(
         if (state.value.isLoading) return
         viewModelScope.launch {
             val provider = state.value.selectedProvider
-            val longURL = TargetURL.from(longURLRaw)
+            val longURL = linkToShorten(longURLRaw)
             if (longURL == null) {
                 complete(AddUrlOutcome.Failed(GenerateURLError.InvalidURL))
                 return@launch
@@ -105,6 +115,15 @@ class AddURLViewModel @Inject constructor(
     fun onOutcomeHandled(result: AddUrlOutcome.Result) {
         outcome.compareAndSet(result, AddUrlOutcome.None)
     }
+
+    private fun showCleaned(text: String) {
+        val cleaned = processLongURL(text)?.takeIf { it.removed.isNotEmpty() && !usesOriginal(text) }
+        state.update { it.copy(cleaned = cleaned) }
+    }
+
+    private fun usesOriginal(text: String): Boolean = savedStateHandle.get<String>(KEY_ORIGINAL_TEXT) == text
+
+    private fun linkToShorten(text: String): TargetURL? = processLongURL(text)?.let { if (usesOriginal(text)) it.original else it.result }
 
     private fun outcomeOf(result: ShortenURLResult): AddUrlOutcome.Result =
         when (result) {
@@ -125,6 +144,10 @@ class AddURLViewModel @Inject constructor(
         outcome.value = result
         state.update { it.copy(isLoading = false) }
     }
+
+    private companion object {
+        const val KEY_ORIGINAL_TEXT = "originalText"
+    }
 }
 
 data class AddUrlUiState(
@@ -134,6 +157,7 @@ data class AddUrlUiState(
     val initialDescription: String = "",
     val isLoading: Boolean = false,
     val loadingMessageRes: Int = 0,
+    val cleaned: ProcessedURL? = null,
 )
 
 /** The outcome of a [AddURLViewModel.submit]. The activity acts on a [Result] and then reports it handled. */

@@ -67,6 +67,11 @@
 
     <!--Add URL-->
     <string name="add_url">Add url</string>
+    <string name="cleaned_link">Cleaned link: %1$s</string>
+    <string name="removed_parts">Removed: %1$s</string>
+    <string name="removed_surrounding_text">text around the link</string>
+    <string name="removed_redirect">redirect via %1$s</string>
+    <string name="use_original">Use original</string>
     <string name="provider">Provider</string>
     <string name="alias">Custom alias</string>
     <string name="alias_optional">Custom alias (Optional)</string>
