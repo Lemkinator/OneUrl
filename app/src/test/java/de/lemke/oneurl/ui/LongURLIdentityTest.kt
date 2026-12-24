@@ -41,6 +41,8 @@ import de.lemke.oneurl.domain.AddURLUseCase
 import de.lemke.oneurl.domain.CheckURLSafetyUseCase
 import de.lemke.oneurl.domain.GetURLTitleUseCase
 import de.lemke.oneurl.domain.GetURLUseCase
+import de.lemke.oneurl.domain.ProcessLongURLUseCase
+import de.lemke.oneurl.domain.ShortenURLUseCase
 import de.lemke.oneurl.domain.generateURL.GenerateURLUseCase
 import de.lemke.oneurl.domain.model.GenerateURLResult
 import de.lemke.oneurl.domain.model.VgdIsgd.Isgd
@@ -179,6 +181,24 @@ class LongURLIdentityTest {
             stored() shouldBe listOf(seed)
         }
 
+    @Test
+    fun `a stored row with tracking stays untouched and its link gets a new clean entry`() =
+        runTest(testDispatcher) {
+            val tracked = seed.copy(longURL = "https://example.com/a?utm_source=x&id=5")
+            database.urlDao().insertIfAbsent(tracked)
+            shortURLClient.results[Isgd] = GenerateURLResult.Success("https://is.gd/Y")
+            val viewModel = newViewModel()
+
+            viewModel.submit("https://example.com/a?utm_source=x&id=5", "", "")
+            advanceUntilIdle()
+
+            viewModel.outcome.value shouldBe AddUrlOutcome.Saved
+            val rows = stored().associateBy { it.shortURL }
+            rows["https://is.gd/X"] shouldBe tracked
+            rows["https://is.gd/Y"]?.longURL shouldBe "https://example.com/a?id=5"
+            rows.size shouldBe 2
+        }
+
     private suspend fun stored(): List<URLDb> =
         database
             .urlDao()
@@ -189,13 +209,17 @@ class LongURLIdentityTest {
         val pageTitleFetcher = FakePageTitleFetcher()
         val generateURL =
             GenerateURLUseCase(FakeNetworkMonitor(), CheckURLSafetyUseCase(FakeUrlhausClient()), shortURLClient, testDispatcher)
+        val userSettings = UserSettings(FakeSharedPreferences(), scope)
         return AddURLViewModel(
             SavedStateHandle(),
-            UserSettings(FakeSharedPreferences(), scope),
-            generateURL,
-            GetURLTitleUseCase(pageTitleFetcher),
-            AddURLUseCase(repository, testDispatcher),
-            GetURLUseCase(repository, testDispatcher),
+            userSettings,
+            ShortenURLUseCase(
+                GetURLUseCase(repository, testDispatcher),
+                GetURLTitleUseCase(pageTitleFetcher),
+                generateURL,
+                AddURLUseCase(repository, testDispatcher),
+            ),
+            ProcessLongURLUseCase(userSettings),
         )
     }
 }

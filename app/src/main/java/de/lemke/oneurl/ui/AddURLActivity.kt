@@ -37,6 +37,8 @@ import de.lemke.oneurl.R
 import de.lemke.oneurl.databinding.ActivityAddUrlBinding
 import de.lemke.oneurl.domain.model.AliasConfig
 import de.lemke.oneurl.domain.model.GenerateURLError
+import de.lemke.oneurl.domain.model.ProcessedURL
+import de.lemke.oneurl.domain.model.RemovedPart
 import de.lemke.oneurl.domain.model.ShorteningProvider
 import de.lemke.oneurl.ui.ProviderInfoBottomSheet.Companion.showProviderInfoBottomSheet
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
@@ -65,6 +67,7 @@ class AddURLActivity : AppCompatActivity() {
                 initViews(state)
             }
             updateProvider(state.selectedProvider)
+            renderCleanedLink(state.cleaned)
             renderLoadingState(state)
         }
 
@@ -100,6 +103,7 @@ class AddURLActivity : AppCompatActivity() {
         binding.editTextURL.addTextChangedListener { text -> viewModel.onLongURLChanged(text.toString()) }
         binding.editTextAlias.addTextChangedListener { text -> viewModel.onAliasChanged(text.toString()) }
         binding.editTextDescription.addTextChangedListener { text -> viewModel.onDescriptionChanged(text.toString()) }
+        binding.useOriginalButton.setOnClickListener { viewModel.onUseOriginal(binding.editTextURL.text.toString()) }
         binding.providerSelection.onSingleLaunchClick { singleLaunchActivity(ProviderActivity.intent(this, ProviderScreenMode.Select)) }
     }
 
@@ -117,6 +121,21 @@ class AddURLActivity : AppCompatActivity() {
         }
     }
 
+    private fun renderCleanedLink(cleaned: ProcessedURL?) {
+        binding.cleanedLink.isVisible = cleaned != null
+        if (cleaned == null) return
+        binding.cleanedLinkURL.text = getString(R.string.cleaned_link, cleaned.result.value)
+        val removed = cleaned.removed.flatMap { labelsOf(it) }.distinct()
+        binding.cleanedLinkRemoved.text = getString(R.string.removed_parts, removed.joinToString())
+    }
+
+    private fun labelsOf(part: RemovedPart): List<String> =
+        when (part) {
+            RemovedPart.SurroundingText -> listOf(getString(R.string.removed_surrounding_text))
+            is RemovedPart.Redirect -> listOf(getString(R.string.removed_redirect, part.host))
+            is RemovedPart.Parameters -> part.names
+        }
+
     private fun renderLoadingState(state: AddUrlUiState) {
         val loading = state.isLoading
         binding.addUrlFooterProgressText.text = if (loading) getString(state.loadingMessageRes) else ""
@@ -124,6 +143,7 @@ class AddURLActivity : AppCompatActivity() {
         binding.addUrlFooterButton.isVisible = !loading
         binding.providerSelection.isEnabled = !loading
         binding.editTextURL.isEnabled = !loading
+        binding.useOriginalButton.isEnabled = !loading
         binding.editTextAlias.isEnabled = !loading
         binding.editTextDescription.isEnabled = !loading
     }

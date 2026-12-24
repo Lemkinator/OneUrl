@@ -133,6 +133,40 @@
 
                 </com.google.android.material.textfield.TextInputLayout>
 
+                <LinearLayout
+                    android:id="@+id/cleanedLink"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="10dp"
+                    android:layout_marginBottom="10dp"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="10dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/cleanedLinkURL"
+                        android:accessibilityLiveRegion="polite"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="3"
+                        android:textColor="@color/commonutils_secondary_text_icon_color_themed" />
+
+                    <TextView
+                        android:id="@+id/cleanedLinkRemoved"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/commonutils_secondary_text_icon_color_themed" />
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/useOriginalButton"
+                        style="@style/ButtonStyle.Transparent.Colored"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/use_original" />
+
+                </LinearLayout>
+
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/textInputLayoutAlias"
                     android:layout_width="match_parent"

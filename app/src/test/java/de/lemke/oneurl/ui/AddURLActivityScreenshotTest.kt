@@ -52,6 +52,24 @@ class AddURLActivityScreenshotTest {
     }
 
     @Test
+    fun addUrl_cleaned() {
+        captureCleaned("src/test/screenshots/add_url_cleaned.png")
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun addUrl_cleaned_dark() {
+        captureCleaned("src/test/screenshots/add_url_cleaned_dark.png")
+    }
+
+    private fun captureCleaned(fileName: String) {
+        userSettings.lastURL = "Look at this https://example.com/article?id=5&utm_source=newsletter"
+        ActivityScenario.launch(AddURLActivity::class.java).use {
+            onView(isRoot()).captureRoboImage(fileName)
+        }
+    }
+
+    @Test
     fun addUrl_default() {
         ActivityScenario.launch(AddURLActivity::class.java).use {
             onView(isRoot()).captureRoboImage("src/test/screenshots/add_url_default.png")

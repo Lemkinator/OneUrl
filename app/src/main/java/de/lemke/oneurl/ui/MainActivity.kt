@@ -22,10 +22,10 @@ import android.content.Intent.ACTION_SEARCH
 import android.content.Intent.ACTION_SEND
 import android.content.Intent.EXTRA_PROCESS_TEXT
 import android.content.Intent.EXTRA_TEXT
+import android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
 import android.os.Build.VERSION.SDK_INT
 import android.os.Build.VERSION_CODES
 import android.os.Bundle
-import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
 import android.view.inputmethod.InputMethodManager
@@ -132,6 +132,7 @@ class MainActivity :
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.action == ACTION_SEARCH) binding.drawerLayout.setSearchQueryFromIntent(intent)
+        checkIntent(intent)
     }
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
@@ -176,7 +177,7 @@ class MainActivity :
         binding.addFab.hideOnScroll(binding.urlList)
         binding.addFab.onSingleLaunchClick { singleLaunchActivity(Intent(this, AddURLActivity::class.java)) }
         collectState()
-        checkIntent()
+        if (savedInstanceState == null && intent.flags and FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) checkIntent(intent)
     }
 
     private fun collectState() =
@@ -197,15 +198,13 @@ class MainActivity :
         }
     }
 
-    private fun checkIntent() {
-        val extraText = intent.getStringExtra(EXTRA_TEXT)
+    private fun checkIntent(intent: Intent) {
+        val extraText = intent.getCharSequenceExtra(EXTRA_TEXT)?.toString()
         if (intent.action == ACTION_SEND && "text/plain" == intent.type && !extraText.isNullOrBlank()) {
-            Log.d("MainActivity", "extraText: $extraText")
             singleLaunchActivity(Intent(this, AddURLActivity::class.java).putExtra("url", extraText))
         }
         val textFromSelectMenu = intent.getCharSequenceExtra(EXTRA_PROCESS_TEXT)
         if (intent.action == ACTION_PROCESS_TEXT && !textFromSelectMenu.isNullOrBlank()) {
-            Log.d("MainActivity", "textFromSelectMenu: $textFromSelectMenu")
             singleLaunchActivity(Intent(this, AddURLActivity::class.java).putExtra("url", textFromSelectMenu.toString()))
         }
     }

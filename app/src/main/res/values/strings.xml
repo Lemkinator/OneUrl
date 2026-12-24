@@ -55,9 +55,23 @@
     <string name="auto_copy_on_create">Automatic copying</string>
     <string name="auto_copy_on_create_summary">Automatically copy the shortened URL to the clipboard</string>
     <string name="backup_section_urls">URLs</string>
+    <string name="clean_links">Clean links</string>
+    <string name="find_link_in_text">Find link in text</string>
+    <string name="find_link_in_text_summary">Shorten only the link when the text holds more than a link</string>
+    <string name="unwrap_redirects">Skip redirects</string>
+    <string name="unwrap_redirects_summary">Use the target of redirect links, e.g. from Google or Facebook</string>
+    <string name="remove_tracking">Remove tracking</string>
+    <string name="remove_tracking_summary">Remove parts that track you, e.g. utm_source or fbclid</string>
+    <string name="remove_affiliate_codes">Remove affiliate codes</string>
+    <string name="remove_affiliate_codes_summary">Remove codes that earn someone money when you buy on Amazon or eBay</string>
 
     <!--Add URL-->
     <string name="add_url">Add url</string>
+    <string name="cleaned_link">Cleaned link: %1$s</string>
+    <string name="removed_parts">Removed: %1$s</string>
+    <string name="removed_surrounding_text">text around the link</string>
+    <string name="removed_redirect">redirect via %1$s</string>
+    <string name="use_original">Use original</string>
     <string name="provider">Provider</string>
     <string name="alias">Custom alias</string>
     <string name="alias_optional">Custom alias (Optional)</string>

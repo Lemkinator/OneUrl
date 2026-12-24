@@ -74,11 +74,11 @@ Framework and network work sits behind interfaces with a `Default*` implementati
 
 **`domain/`** — Use cases (`*UseCase.kt`), each doing one thing, injected by Hilt. `GenerateURLUseCase` is the core flow: checks internet →
 checks URL against URLhaus → delegates to the selected provider's `getCreateRequest()`. It reads connectivity through `NetworkMonitor`, checks
-through `CheckURLSafetyUseCase` over `UrlhausClient`, and creates through `ShortURLClient`. Every HTTP call goes through `VolleyQueue`. `ProcessLongURLUseCase` cleans a long URL offline, one `UserSettings` switch per feature; the redirect hosts and parameter names it acts on are data in `domain/model/LongURLRules.kt`.
+through `CheckURLSafetyUseCase` over `UrlhausClient`, and creates through `ShortURLClient`. `ShortenURLUseCase` is the add flow around it: it looks for a stored entry, fetches the title, runs `GenerateURLUseCase` and saves the result. Every HTTP call goes through `VolleyQueue`. `ProcessLongURLUseCase` cleans a long URL offline, one `UserSettings` switch per feature; the redirect hosts and parameter names it acts on are data in `domain/model/LongURLRules.kt`.
 
 **`ui/`** — Activities, adapters, and ViewModels. Activities interact with use cases through ViewModels (MainViewModel, AddURLViewModel,
 URLViewModel, GenerateQRCodeViewModel, ShortURLQRCodeViewModel, ProviderViewModel), observing their state via coroutines and StateFlow rather
-than calling use cases directly.
+than calling use cases directly. `AddURLViewModel` shows what `ProcessLongURLUseCase` changes about the typed text as `cleaned`; it keeps the text for which the user chose the original in `SavedStateHandle`.
 
 **QR code export** — `GenerateQRCodeViewModel` and `ShortURLQRCodeViewModel` each compose a common-utils
 `BitmapExportStateHolder`, which runs save, copy, share and the document-picker write through the common-utils `BitmapExporter` and
