@@ -30,8 +30,10 @@ import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldStartWith
 import io.mockk.every
 import io.mockk.mockkStatic
+import io.mockk.slot
 import io.mockk.unmockkStatic
 import io.mockk.verify
 import kotlinx.coroutines.CancellationException
@@ -152,7 +154,9 @@ class URLViewModelTest : ShouldSpec(
                 viewModel.state.value.isRefreshingVisits
                     .shouldBeFalse()
                 viewModel.state.value.visitCount shouldBe null
-                verify { Log.e("URLViewModel", "Failed to refresh visit count: IllegalStateException") }
+                val logged = slot<String>()
+                verify { Log.e("URLViewModel", capture(logged)) }
+                logged.captured shouldStartWith "Failed to refresh visit count: java.lang.IllegalStateException\n\tat "
             } finally {
                 unmockkStatic(Log::class)
             }
@@ -169,7 +173,9 @@ class URLViewModelTest : ShouldSpec(
                 viewModel.state.value.isRefreshingVisits
                     .shouldBeFalse()
                 viewModel.state.value.visitCount shouldBe null
-                verify { Log.e("URLViewModel", "Failed to refresh visit count: CancellationException") }
+                val logged = slot<String>()
+                verify { Log.e("URLViewModel", capture(logged)) }
+                logged.captured shouldStartWith "Failed to refresh visit count: java.util.concurrent.CancellationException\n\tat "
             } finally {
                 unmockkStatic(Log::class)
             }
