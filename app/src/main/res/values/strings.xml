@@ -154,4 +154,21 @@
     <string name="url_safety_virustotal" translatable="false">VirusTotal</string>
     <string name="url_safety_kaspersky" translatable="false">Kaspersky</string>
 
+    <!--Links and QR codes-->
+    <string name="help_email_text">By far, this is the greatest app I’ve ever used!</string>
+    <string name="add_to_fav">Add to favorites</string>
+    <string name="remove_from_fav">Remove from favorites</string>
+    <string name="contact_me">Contact me (e-mail)</string>
+    <string name="error_unknown">Unknown error</string>
+    <string name="frame">Frame</string>
+    <string name="help">Help</string>
+    <string name="icon">Icon</string>
+    <string name="info">Info</string>
+    <string name="only_show_favorites">Only show favorites</string>
+    <string name="show_all">Show all</string>
+    <string name="quick_share" translatable="false">Quick Share</string>
+    <string name="tint_anchor">Tint anchor</string>
+    <string name="tint_border">Tint border</string>
+    <string name="tip">Tip</string>
+
 </resources>

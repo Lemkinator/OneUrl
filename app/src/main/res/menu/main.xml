@@ -27,7 +27,7 @@
     <item
         android:id="@+id/menu_item_show_all"
         android:icon="@drawable/ic_oui_favorite_on"
-        android:title="@string/commonutils_show_all"
+        android:title="@string/show_all"
         android:visible="false"
         app:iconTint="?actionMenuTextColor"
         app:showAsAction="always"
@@ -35,7 +35,7 @@
     <item
         android:id="@+id/menu_item_only_show_favorites"
         android:icon="@drawable/ic_oui_favorite_off"
-        android:title="@string/commonutils_only_show_favorites"
+        android:title="@string/only_show_favorites"
         android:visible="true"
         app:iconTint="?actionMenuTextColor"
         app:showAsAction="always"

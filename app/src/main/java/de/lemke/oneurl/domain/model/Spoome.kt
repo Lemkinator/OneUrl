@@ -23,16 +23,15 @@ import com.android.volley.ParseError
 import com.android.volley.Request
 import com.android.volley.VolleyError
 import com.android.volley.toolbox.JsonObjectRequest
-import de.lemke.commonutils.ui.utils.urlEncode
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
+import de.lemke.oneurl.domain.urlEncode
 import java.time.Duration
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
-import de.lemke.commonutils.R as commonutilsR
 
 /*
 https://spoo.me/docs/api-reference/url-shortening/create-shortened-url.md
@@ -277,7 +276,7 @@ sealed class Spoome : ShorteningProvider {
 
         override fun getTipsCardTitleAndInfo(context: Context) =
             Pair(
-                context.getString(commonutilsR.string.commonutils_info),
+                context.getString(R.string.info),
                 context.getString(R.string.emoji_text),
             )
 

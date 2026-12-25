@@ -43,6 +43,7 @@ import de.lemke.oneurl.domain.model.ShorteningProvider
 import de.lemke.oneurl.ui.ProviderInfoBottomSheet.Companion.showProviderInfoBottomSheet
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
 import de.lemke.commonutils.R as commonutilsR
+import de.lemke.commonutils.android.R as commonutilsAndroidR
 
 @AndroidEntryPoint
 class AddURLActivity : AppCompatActivity() {
@@ -200,9 +201,9 @@ class AddURLActivity : AppCompatActivity() {
     private fun showAlreadyShortenedDialog(shortURL: String) {
         AlertDialog
             .Builder(this)
-            .setTitle(commonutilsR.string.commonutils_error)
+            .setTitle(commonutilsAndroidR.string.commonutils_error)
             .setMessage(R.string.error_url_already_exists)
-            .setNeutralButton(commonutilsR.string.commonutils_ok, null)
+            .setNeutralButton(commonutilsAndroidR.string.commonutils_ok, null)
             .setPositiveButton(R.string.to_url) { _, _ ->
                 singleLaunchActivity(Intent(this, URLActivity::class.java).putExtra(KEY_SHORT_URL, shortURL))
             }.showOnce(ALREADY_SHORTENED_DIALOG_TAG)
@@ -211,7 +212,7 @@ class AddURLActivity : AppCompatActivity() {
     private fun showErrorDialog(error: GenerateURLError) {
         AlertDialog
             .Builder(this)
-            .setNeutralButton(commonutilsR.string.commonutils_ok, null)
+            .setNeutralButton(commonutilsAndroidR.string.commonutils_ok, null)
             .apply { configureFor(error) }
             .showOnce(ERROR_DIALOG_TAG)
     }

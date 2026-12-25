@@ -304,8 +304,8 @@ class MainActivity :
 
     private fun configureItemSwipeAnimator() {
         binding.urlList.configureItemSwipeAnimator(
-            rightToLeftLabel = getString(commonutilsR.string.commonutils_add_to_fav),
-            leftToRightLabel = getString(commonutilsR.string.commonutils_remove_from_fav),
+            rightToLeftLabel = getString(R.string.add_to_fav),
+            leftToRightLabel = getString(R.string.remove_from_fav),
             rightToLeftColor = getColor(R.color.primary_color_themed),
             leftToRightColor = getColor(designR.color.oui_des_functional_red_color),
             rightToLeftDrawableRes = iconsR.drawable.ic_oui_favorite_on,
@@ -315,11 +315,11 @@ class MainActivity :
             onSwiped = { position, swipeDirection, _ ->
                 val url = urlAdapter.getItemByPosition(position)
                 if (swipeDirection == START) {
-                    toast(commonutilsR.string.commonutils_add_to_fav)
+                    toast(R.string.add_to_fav)
                     viewModel.setFavorite(url, true)
                 }
                 if (swipeDirection == END) {
-                    toast(commonutilsR.string.commonutils_remove_from_fav)
+                    toast(R.string.remove_from_fav)
                     viewModel.setFavorite(url, false)
                 }
                 true

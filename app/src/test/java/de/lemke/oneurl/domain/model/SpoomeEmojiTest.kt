@@ -33,7 +33,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import de.lemke.commonutils.R as commonutilsR
 
 // Volley's Request/VolleyLog touch android.util.Log/SystemClock in static initializers, which
 // crash under the default unit-test "not mocked" stub jar, hence Robolectric here.
@@ -197,7 +196,7 @@ class SpoomeEmojiTest {
     fun `getTipsCardTitleAndInfo returns the info title and emoji text`() {
         val (title, info) = Spoome.Emoji.getTipsCardTitleAndInfo(realContext)
 
-        title shouldBe realContext.getString(commonutilsR.string.commonutils_info)
+        title shouldBe "Info"
         info shouldBe realContext.getString(R.string.emoji_text)
     }
 

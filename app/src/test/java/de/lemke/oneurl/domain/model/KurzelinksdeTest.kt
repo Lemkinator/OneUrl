@@ -209,7 +209,7 @@ class KurzelinksdeTest {
     fun `getTipsCardTitleAndInfo returns the info title and privacy text`() {
         val (title, info) = Kurzelinks.Kurzelinksde.getTipsCardTitleAndInfo(realContext)
 
-        title shouldBe realContext.getString(commonutilsR.string.commonutils_info)
+        title shouldBe "Info"
         info shouldBe realContext.getString(R.string.privacy_text)
     }
 }

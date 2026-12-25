@@ -76,7 +76,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowToast
-import de.lemke.commonutils.R as commonutilsR
 
 // isSamsungQuickShareAvailable() checks for the "com.samsung.android.app.sharelive" package via
 // PackageManager; Robolectric's default shadow PackageManager never has it installed, so
@@ -359,7 +358,7 @@ class QRBottomSheetTest {
             activity.receivePickerResult(RESULT_OK, Intent().apply { data = Uri.fromFile(exportFile) })
             idleMainLooper()
 
-            ShadowToast.getTextOfLatestToast() shouldBe activity.getString(commonutilsR.string.commonutils_image_saved)
+            ShadowToast.getTextOfLatestToast() shouldBe "Image saved"
             exportFile.length() shouldBeGreaterThan 0L
         }
     }
@@ -472,7 +471,7 @@ class QRBottomSheetTest {
             idleMainLooper()
 
             ShadowToast.shownToastCount() shouldBe 1
-            ShadowToast.getTextOfLatestToast() shouldBe activity.getString(commonutilsR.string.commonutils_error_creating_file)
+            ShadowToast.getTextOfLatestToast() shouldBe "Error creating file"
         }
     }
 }

@@ -51,7 +51,6 @@ import de.lemke.commonutils.ui.utils.BitmapExport
 import de.lemke.commonutils.ui.utils.BitmapExporter
 import de.lemke.commonutils.ui.utils.FakeInAppReview
 import de.lemke.commonutils.ui.utils.singleLaunchActivity
-import de.lemke.commonutils.ui.utils.urlEncode
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.FakeShortURLClient
 import de.lemke.oneurl.data.QRCodeCache
@@ -61,6 +60,7 @@ import de.lemke.oneurl.domain.model.Dagd
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
 import de.lemke.oneurl.domain.model.Spoome
 import de.lemke.oneurl.domain.model.URL
+import de.lemke.oneurl.domain.urlEncode
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -83,7 +83,6 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowToast
-import de.lemke.commonutils.R as commonutilsR
 
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
@@ -249,7 +248,7 @@ class URLActivityTest {
             activity.findViewById<android.view.View>(R.id.url_qr_imageview).performLongClick().shouldBeTrue()
             idleMainLooper()
 
-            ShadowToast.getTextOfLatestToast() shouldBe activity.getString(commonutilsR.string.commonutils_copied_to_clipboard)
+            ShadowToast.getTextOfLatestToast() shouldBe "Copied to clipboard"
             val clip = activity.getSystemService(ClipboardManager::class.java).primaryClip!!
             val uri = clip.getItemAt(0).uri
             uri.toString() shouldMatch activity.cacheWriteUriPattern("qrCodes", "clipboard", "QRCode.png")
@@ -432,7 +431,7 @@ class URLActivityTest {
             activity.receivePickerResult(RESULT_OK, Intent().apply { data = Uri.fromFile(exportFile) })
             idleMainLooper()
 
-            ShadowToast.getTextOfLatestToast() shouldBe activity.getString(commonutilsR.string.commonutils_image_saved)
+            ShadowToast.getTextOfLatestToast() shouldBe "Image saved"
             exportFile.length() shouldBeGreaterThan 0L
         }
     }
@@ -517,7 +516,7 @@ class URLActivityTest {
             idleMainLooper()
 
             ShadowToast.shownToastCount() shouldBe 1
-            ShadowToast.getTextOfLatestToast() shouldBe activity.getString(commonutilsR.string.commonutils_error_creating_file)
+            ShadowToast.getTextOfLatestToast() shouldBe "Error creating file"
         }
     }
 

@@ -116,14 +116,14 @@
                 android:layout_height="match_parent"
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:text="@string/commonutils_frame" />
+                android:text="@string/frame" />
 
             <androidx.appcompat.widget.AppCompatCheckBox
                 android:id="@+id/icon_checkbox"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:text="@string/commonutils_icon" />
+                android:text="@string/icon" />
 
         </LinearLayout>
 
@@ -139,14 +139,14 @@
                 android:layout_height="match_parent"
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:text="@string/commonutils_tint_border" />
+                android:text="@string/tint_border" />
 
             <androidx.appcompat.widget.AppCompatCheckBox
                 android:id="@+id/tint_anchor_checkbox"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:text="@string/commonutils_tint_anchor" />
+                android:text="@string/tint_anchor" />
 
         </LinearLayout>
 

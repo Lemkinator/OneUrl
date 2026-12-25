@@ -184,10 +184,10 @@ androidComponents {
 dependencies {
     implementation(libs.oneui.design)
     implementation(libs.oneui.icons)
+    implementation(libs.androidx.activity)
     implementation(libs.androidx.collection)
     implementation(libs.androidx.core.splashscreen)
-    implementation(libs.common.utils)
-    implementation(libs.common.utils.transitions)
+    implementation(libs.common.utils.app)
     implementation(libs.bundler)
     implementation(libs.coroutines.core)
     runtimeOnly(libs.coroutines.android)
@@ -205,19 +205,15 @@ dependencies {
     baselineProfile(project(":benchmarks"))
     debugImplementation(libs.leakcanary)
 
-    testImplementation(testFixtures(libs.common.utils))
-    testImplementation(testFixtures(libs.common.utils.transitions))
+    testImplementation(testFixtures(libs.common.utils.app))
 
     testFixturesImplementation(libs.room.runtime)
-    testFixturesImplementation(libs.common.utils)
-    testFixturesImplementation(libs.common.utils.transitions)
     testFixturesImplementation(libs.hilt.android.testing)
     testFixturesImplementation(libs.ksafe)
     testFixturesImplementation(libs.junit4)
     testFixturesImplementation(libs.kotest.assertions.core)
     testFixturesImplementation(libs.coroutines.test)
-    testFixturesImplementation(testFixtures(libs.common.utils))
-    testFixturesImplementation(testFixtures(libs.common.utils.transitions))
+    testFixturesImplementation(testFixtures(libs.common.utils.app))
     kspTestFixtures(libs.hilt.compiler)
 
     testImplementation(libs.bundles.unit.test)
@@ -232,8 +228,7 @@ dependencies {
     testRuntimeOnly(libs.junit.vintage.engine)
     kspTest(libs.hilt.compiler)
 
-    androidTestImplementation(testFixtures(libs.common.utils))
-    androidTestImplementation(testFixtures(libs.common.utils.transitions))
+    androidTestImplementation(testFixtures(libs.common.utils.app))
     androidTestImplementation(libs.bundles.android.test)
     androidTestImplementation(libs.junit4)
     androidTestImplementation(libs.turbine)
@@ -347,7 +342,6 @@ kover {
                     "hilt_aggregated_deps.*",
                     "*_Impl",
                     "*_Impl\$*",
-                    "*ComposableSingletons\$*",
                 )
             }
         }

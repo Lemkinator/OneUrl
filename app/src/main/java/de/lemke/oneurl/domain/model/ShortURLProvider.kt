@@ -20,8 +20,8 @@ import android.annotation.SuppressLint
 import android.content.Context
 import androidx.core.net.toUri
 import com.android.volley.Request
-import de.lemke.commonutils.ui.utils.urlEncodeAmpersand
 import de.lemke.oneurl.data.VolleyQueue
+import de.lemke.oneurl.domain.urlEncodeAmpersand
 import java.util.Locale
 import de.lemke.commonutils.R as commonutilsR
 
