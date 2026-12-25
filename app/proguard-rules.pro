@@ -19,3 +19,6 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Release logs name a failed request by the class of its error.
+-keepnames class com.android.volley.*Error
