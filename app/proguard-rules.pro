@@ -22,3 +22,10 @@
 
 # Release logs name a failed request by the class of its error.
 -keepnames class com.android.volley.*Error
+
+# Volley's log prints request URLs and has no switch.
+-assumenosideeffects class com.android.volley.VolleyLog {
+    public static void d(...);
+    public static void e(...);
+    public static void wtf(...);
+}
