@@ -71,7 +71,7 @@ object Murl : ShorteningProvider {
     ) {
         val tag = "GetURLVisitCount_$name"
         val requestURL = "$baseURL/${url.alias}"
-        Log.d(tag, "start request: $requestURL")
+        Log.d(tag, "start request")
         queue.add(
             StringRequest(
                 Request.Method.GET,
@@ -79,12 +79,10 @@ object Murl : ShorteningProvider {
                 { response ->
                     @Suppress("StringShouldBeRawString")
                     val clicks = response.substringAfter("\" title=\"Views\">").substringBefore("</span>").toIntOrNull()
-                    Log.d(tag, response.substringAfter("entry-date").substringBefore("entry-links"))
-                    Log.d(tag, "clicks: $clicks")
                     callback(clicks)
                 },
                 { error ->
-                    Log.e(tag, "error: $error")
+                    Log.e(tag, "error: ${error.javaClass.simpleName}, status: ${error.networkResponse?.statusCode}")
                     callback(null)
                 },
             ),
@@ -100,7 +98,7 @@ object Murl : ShorteningProvider {
     ): StringRequest {
         val tag = "CreateRequest_$name"
         val url = "$apiURL?url=${longURL.ampersandEncodedWire()}"
-        Log.d(tag, "start request: $url")
+        Log.d(tag, "start request")
         return StringRequest(
             Request.Method.GET,
             url,
@@ -115,11 +113,9 @@ object Murl : ShorteningProvider {
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
     ) {
-        Log.d(tag, "response: $response")
         when {
             response.startsWith("https://murl.com/") -> {
                 val shortURL = response.trim()
-                Log.d(tag, "shortURL: $shortURL")
                 successCallback(shortURL)
             }
 
@@ -132,7 +128,7 @@ object Murl : ShorteningProvider {
             }
 
             else -> {
-                Log.e(tag, "error, response does not start with https://murl.com/, response: $response")
+                Log.e(tag, "error, response does not start with https://murl.com/")
                 errorCallback(GenerateURLError.Custom(HttpStatusCode.OK, response))
             }
         }
@@ -143,12 +139,10 @@ object Murl : ShorteningProvider {
         error: VolleyError,
         errorCallback: (error: GenerateURLError) -> Unit,
     ) {
-        Log.e(tag, "error: $error")
-        val message = error.message
         val networkResponse = error.networkResponse
         val statusCode = networkResponse?.statusCode
         val data = error.responseBody
-        Log.e(tag, "$statusCode: message: $message data: $data")
+        Log.e(tag, "error: ${error.javaClass.simpleName}, status: $statusCode")
         when {
             error is NoConnectionError -> errorCallback(GenerateURLError.ServiceOffline)
             statusCode == null -> errorCallback(GenerateURLError.Unknown())

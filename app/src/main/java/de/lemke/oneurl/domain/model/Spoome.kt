@@ -104,7 +104,7 @@ sealed class Spoome : ShorteningProvider {
         errorCallback: (error: GenerateURLError) -> Unit,
     ): JsonObjectRequest {
         val tag = "SpoomeCreateRequest_$name"
-        Log.d(tag, "start request: $requestURL")
+        Log.d(tag, "start request")
         return object : JsonObjectRequest(
             Method.POST,
             requestURL,
@@ -127,7 +127,7 @@ sealed class Spoome : ShorteningProvider {
         val requestURL =
             "$baseURL/api/v1/public/stats/${url.alias.urlEncode()}" +
                 "?start_date=${start.toString().urlEncode()}&end_date=${end.toString().urlEncode()}"
-        Log.d(tag, "start request: $requestURL")
+        Log.d(tag, "start request")
         queue.add(
             JsonObjectRequest(
                 Request.Method.GET,
@@ -135,17 +135,15 @@ sealed class Spoome : ShorteningProvider {
                 null,
                 { response ->
                     try {
-                        Log.d(tag, "response: $response")
                         val clicks = response.getJSONObject("stats").getJSONObject("summary").getInt("total_clicks")
-                        Log.d(tag, "clicks: $clicks")
                         callback(clicks)
                     } catch (e: JSONException) {
-                        Log.e(tag, "error parsing click count response", e)
+                        Log.e(tag, "error parsing click count response: ${e.javaClass.simpleName}")
                         callback(null)
                     }
                 },
                 { error ->
-                    Log.e(tag, "error: $error")
+                    Log.e(tag, "error: ${error.javaClass.simpleName}, status: ${error.networkResponse?.statusCode}")
                     callback(null)
                 },
             ),
@@ -158,10 +156,8 @@ sealed class Spoome : ShorteningProvider {
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
     ) {
-        Log.d(tag, "response: $response")
         val shortURL = response.optStringOrNull("short_url")?.trim()
         if (shortURL != null) {
-            Log.d(tag, "shortURL: $shortURL")
             successCallback("https://" + shortURL.removePrefix("http://").removePrefix("https://"))
         } else {
             Log.e(tag, "error: response does not contain short_url")
@@ -174,12 +170,11 @@ sealed class Spoome : ShorteningProvider {
         error: VolleyError,
         errorCallback: (error: GenerateURLError) -> Unit,
     ) {
-        Log.e(tag, "error: $error")
         val networkResponse = error.networkResponse
         val statusCode = networkResponse?.statusCode
         val data = error.responseBody
         val response = runCatching { JSONObject(data) }.getOrNull()
-        Log.e(tag, "$statusCode: message: ${error.message} data: $data")
+        Log.e(tag, "error: ${error.javaClass.simpleName}, status: $statusCode")
         when {
             error is NoConnectionError -> {
                 errorCallback(GenerateURLError.ServiceOffline)

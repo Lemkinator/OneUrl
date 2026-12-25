@@ -24,6 +24,7 @@ import com.android.volley.RequestQueue
 import com.android.volley.Response
 import com.android.volley.ResponseDelivery
 import com.android.volley.VolleyError
+import de.lemke.oneurl.domain.model.stackTraceWithoutMessages
 import java.util.concurrent.Executor
 import javax.inject.Inject
 import javax.inject.Provider
@@ -81,7 +82,7 @@ internal class GuardedDelivery(
                     try {
                         delivery.run()
                     } catch (e: Exception) {
-                        Log.e(TAG, "callback of ${request.url} threw", e)
+                        Log.e(TAG, "callback threw ${e.stackTraceWithoutMessages}")
                         // Request.finish is package-private; delivering to a canceled request finishes it without calling a listener.
                         if (!retryAsError) request.cancel()
                         deliveryFor(request, retryAsError = false).postError(request, VolleyError(e))

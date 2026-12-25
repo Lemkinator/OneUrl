@@ -30,9 +30,12 @@ import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldStartWith
 import io.mockk.every
 import io.mockk.mockkStatic
+import io.mockk.slot
 import io.mockk.unmockkStatic
+import io.mockk.verify
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -142,7 +145,7 @@ class URLViewModelTest : ShouldSpec(
             // The catch branch logs via android.util.Log, which throws "not mocked" on the plain JVM
             // unless stubbed.
             mockkStatic(Log::class)
-            every { Log.e(any(), any(), any()) } returns 0
+            every { Log.e(any(), any()) } returns 0
             try {
                 shortURLClient.visitCountFailure = IllegalStateException("boom")
                 val viewModel = newViewModel()
@@ -151,6 +154,9 @@ class URLViewModelTest : ShouldSpec(
                 viewModel.state.value.isRefreshingVisits
                     .shouldBeFalse()
                 viewModel.state.value.visitCount shouldBe null
+                val logged = slot<String>()
+                verify { Log.e("URLViewModel", capture(logged)) }
+                logged.captured shouldStartWith "Failed to refresh visit count: java.lang.IllegalStateException\n\tat "
             } finally {
                 unmockkStatic(Log::class)
             }
@@ -158,7 +164,7 @@ class URLViewModelTest : ShouldSpec(
 
         should("refreshVisitCount treats a cancellation from the call as a failure while the scope is active") {
             mockkStatic(Log::class)
-            every { Log.e(any(), any(), any()) } returns 0
+            every { Log.e(any(), any()) } returns 0
             try {
                 shortURLClient.visitCountFailure = CancellationException("timed out")
                 val viewModel = newViewModel()
@@ -167,6 +173,9 @@ class URLViewModelTest : ShouldSpec(
                 viewModel.state.value.isRefreshingVisits
                     .shouldBeFalse()
                 viewModel.state.value.visitCount shouldBe null
+                val logged = slot<String>()
+                verify { Log.e("URLViewModel", capture(logged)) }
+                logged.captured shouldStartWith "Failed to refresh visit count: java.util.concurrent.CancellationException\n\tat "
             } finally {
                 unmockkStatic(Log::class)
             }

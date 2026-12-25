@@ -93,24 +93,22 @@ object Tinube : ShorteningProvider {
     ) {
         val tag = "GetURLVisitCount_$name"
         val requestURL = "https://api.tinu.be/${url.alias}/stats"
-        Log.d(tag, "start request: $url")
+        Log.d(tag, "start request")
         queue.add(
             StringRequest(
                 Request.Method.GET,
                 requestURL,
                 { response ->
                     try {
-                        Log.d(tag, "response: $response")
                         val clicks = JSONObject(response).getInt("clicks")
-                        Log.d(tag, "clicks: $clicks")
                         callback(clicks)
                     } catch (e: JSONException) {
-                        Log.e(tag, "error parsing click count response", e)
+                        Log.e(tag, "error parsing click count response: ${e.javaClass.simpleName}")
                         callback(null)
                     }
                 },
                 { error ->
-                    Log.e(tag, "error: $error")
+                    Log.e(tag, "error: ${error.javaClass.simpleName}, status: ${error.networkResponse?.statusCode}")
                     callback(null)
                 },
             ),
@@ -125,12 +123,11 @@ object Tinube : ShorteningProvider {
         errorCallback: (error: GenerateURLError) -> Unit,
     ): StringRequest {
         val tag = "CreateRequest_$name"
-        Log.d(tag, "start request: $apiURL [{longUrl: $longURL, urlCode: $alias}]")
+        Log.d(tag, "start request")
         return object : StringRequest(
             Method.POST,
             apiURL,
             { response ->
-                Log.d(tag, "response: $response")
                 val data = response.split("1:").getOrNull(1)
                 val status =
                     data?.run {
@@ -148,7 +145,7 @@ object Tinube : ShorteningProvider {
                     } else {
                         null
                     }
-                Log.d(tag, "status: $status, urlCode: $urlCode")
+                Log.d(tag, "status: $status")
                 when {
                     status == HttpStatusCode.OK && urlCode != null -> successCallback("$baseURL/$urlCode")
                     status == HttpStatusCode.ALREADY_REPORTED -> errorCallback(GenerateURLError.AliasAlreadyExists)
@@ -157,11 +154,9 @@ object Tinube : ShorteningProvider {
                 }
             },
             { error ->
-                Log.e(tag, "error: $error")
                 val networkResponse = error.networkResponse
                 val statusCode = networkResponse?.statusCode
-                val data = error.responseBody
-                Log.e(tag, "$statusCode: message: ${error.message} data: $data")
+                Log.e(tag, "error: ${error.javaClass.simpleName}, status: $statusCode")
                 when {
                     error is NoConnectionError -> errorCallback(GenerateURLError.ServiceOffline)
                     statusCode == null -> errorCallback(GenerateURLError.Unknown())

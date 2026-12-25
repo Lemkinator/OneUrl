@@ -26,6 +26,7 @@ import de.lemke.oneurl.domain.GetURLUseCase
 import de.lemke.oneurl.domain.GetVisitCountUseCase
 import de.lemke.oneurl.domain.UpdateURLUseCase
 import de.lemke.oneurl.domain.model.URL
+import de.lemke.oneurl.domain.model.stackTraceWithoutMessages
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
 import javax.inject.Inject
 import kotlinx.coroutines.ensureActive
@@ -79,7 +80,7 @@ class URLViewModel @Inject constructor(
                 state.update { it.copy(visitCount = count, isRefreshingVisits = false) }
             } catch (e: Exception) {
                 ensureActive()
-                Log.e(TAG, "Failed to refresh visit count", e)
+                Log.e(TAG, "Failed to refresh visit count: ${e.stackTraceWithoutMessages}")
                 state.update { it.copy(isRefreshingVisits = false) }
             }
         }

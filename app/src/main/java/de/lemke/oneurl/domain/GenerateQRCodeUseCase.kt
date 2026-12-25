@@ -20,6 +20,7 @@ import android.graphics.Bitmap
 import android.util.Log
 import de.lemke.oneurl.data.QRCodeRenderer
 import de.lemke.oneurl.domain.model.QRCodeStyle
+import de.lemke.oneurl.domain.model.stackTraceWithoutMessages
 import javax.inject.Inject
 
 class GenerateQRCodeUseCase @Inject constructor(
@@ -41,7 +42,7 @@ class GenerateQRCodeUseCase @Inject constructor(
         try {
             renderer.render(url, style) ?: renderer.placeholder()
         } catch (e: Exception) {
-            Log.e("GenerateQRCodeUseCase", "error: ${e.message}", e)
+            Log.e("GenerateQRCodeUseCase", "error: ${e.stackTraceWithoutMessages}")
             renderer.placeholder()
         }
 }

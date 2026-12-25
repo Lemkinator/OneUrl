@@ -123,16 +123,14 @@ sealed class Tly : ShorteningProvider {
             } else {
                 mapOf("long_url" to longURL.value, "domain" to "https://$domain/")
             }
-        Log.d(tag, "start request: $url $body")
+        Log.d(tag, "start request")
         return object : JsonObjectRequest(
             Method.POST,
             url,
             JSONObject(body),
             { response ->
-                Log.d(tag, "response: $response")
                 val shortURL = response.optStringOrNull("short_url")?.trim()
                 if (shortURL != null) {
-                    Log.d(tag, "shortURL: $shortURL")
                     successCallback(shortURL)
                 } else {
                     Log.e(tag, "error: no shortURL in response")
@@ -172,13 +170,11 @@ sealed class Tly : ShorteningProvider {
         error: VolleyError,
         keyed: Boolean,
     ): GenerateURLError {
-        Log.e(tag, "error: $error")
         val networkResponse = error.networkResponse
         val statusCode = networkResponse?.statusCode
         val data = error.responseBody
         val message = data.takeIf { it.isNotBlank() }?.let { runCatching { JSONObject(it).optStringOrNull("message") }.getOrNull() }
-        Log.e(tag, "$statusCode: message: ${error.message} data: $data")
-        Log.e(tag, "response message: $message")
+        Log.e(tag, "error: ${error.javaClass.simpleName}, status: $statusCode")
         return when {
             error is NoConnectionError -> GenerateURLError.ServiceOffline
             error is ParseError -> GenerateURLError.ServiceTemporarilyUnavailable(baseURL)

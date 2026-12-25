@@ -64,7 +64,7 @@ sealed class VgdIsgd : ShorteningProvider {
                 "shorturl" to alias.takeIf { it.isNotBlank() },
                 "logstats" to "1".takeIf { alias.isNotBlank() },
             )
-        Log.d(tag, "start request: $url")
+        Log.d(tag, "start request")
         return JsonObjectRequest(
             Request.Method.GET,
             url,
@@ -80,10 +80,8 @@ sealed class VgdIsgd : ShorteningProvider {
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
     ) {
-        Log.d(tag, "response: $response")
         if (response.has("errorcode")) {
-            Log.e(tag, "errorcode: ${response.getString("errorcode")}")
-            Log.e(tag, "errormessage: ${response.optStringOrNull("errormessage").orEmpty()}")
+            Log.e(tag, "errorcode: ${response.optInt("errorcode")}")
             /*
             Error code 1 - there was a problem with the original long URL provided.
             Please specify a URL to shorten.                                            //should not happen, checked before
@@ -128,11 +126,10 @@ sealed class VgdIsgd : ShorteningProvider {
         }
         val shortURL = response.optStringOrNull("shorturl")?.trim()
         if (shortURL == null) {
-            Log.e(tag, "error, response does not contain shorturl, response: $response")
+            Log.e(tag, "error, response does not contain shorturl")
             errorCallback(GenerateURLError.Unknown(HttpStatusCode.OK))
             return
         }
-        Log.d(tag, "shortURL: $shortURL")
         successCallback(shortURL)
     }
 
@@ -141,11 +138,10 @@ sealed class VgdIsgd : ShorteningProvider {
         error: VolleyError,
         errorCallback: (error: GenerateURLError) -> Unit,
     ) {
-        Log.e(tag, "error: $error")
         val networkResponse = error.networkResponse
         val statusCode = networkResponse?.statusCode
         val data = error.responseBody
-        Log.e(tag, "$statusCode: message: ${error.message} data: $data")
+        Log.e(tag, "error: ${error.javaClass.simpleName}, status: $statusCode")
         when {
             error is NoConnectionError -> {
                 errorCallback(GenerateURLError.ServiceOffline)

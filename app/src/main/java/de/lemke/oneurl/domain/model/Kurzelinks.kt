@@ -87,23 +87,21 @@ sealed class Kurzelinks : ShorteningProvider {
         errorCallback: (error: GenerateURLError) -> Unit,
     ): StringRequest {
         val tag = "CreateRequest_$name"
-        Log.d(tag, "start request: $apiURL  {url=${longURL.value}, servicedomain=${baseURL.withoutHttps()}, requesturl=$alias}")
+        Log.d(tag, "start request")
         return object : StringRequest(
             Method.POST,
             apiURL,
             { response ->
-                Log.d(tag, "response: $response")
                 try {
                     val shortURL = JSONObject(response).optJSONObject("shorturl")?.optStringOrNull("url")
                     if (shortURL == null) {
                         Log.e(tag, "error: shortURL not found")
                         errorCallback(GenerateURLError.Unknown())
                     } else {
-                        Log.d(tag, "shortURL: $shortURL")
                         successCallback(shortURL)
                     }
                 } catch (e: JSONException) {
-                    Log.e(tag, "error parsing create response", e)
+                    Log.e(tag, "error parsing create response: ${e.javaClass.simpleName}")
                     errorCallback(GenerateURLError.ServiceTemporarilyUnavailable(baseURL))
                 }
             },
@@ -126,11 +124,10 @@ sealed class Kurzelinks : ShorteningProvider {
         error: VolleyError,
         errorCallback: (error: GenerateURLError) -> Unit,
     ) {
-        Log.e(tag, "error: $error")
         val networkResponse = error.networkResponse
         val statusCode = networkResponse?.statusCode
         val data = error.responseBody
-        Log.e(tag, "$statusCode: message: ${error.message} data: $data")
+        Log.e(tag, "error: ${error.javaClass.simpleName}, status: $statusCode")
         when {
             error is NoConnectionError -> {
                 errorCallback(GenerateURLError.ServiceOffline)
