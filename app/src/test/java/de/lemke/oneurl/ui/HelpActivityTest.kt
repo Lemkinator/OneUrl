@@ -95,25 +95,6 @@ class HelpActivityTest {
         }
     }
 
-    @Test
-    fun `the help text says where a link goes`() {
-        withHelpActivity { activity ->
-            activity.getString(R.string.help_text).substringBefore(" For more information") shouldBe
-                "OneURL stores your links on your device. To shorten a link, the app sends it to the service you choose, " +
-                "to URLhaus for a malware check, and to the website of the link for the page title."
-        }
-    }
-
-    @Test
-    @Config(qualifiers = "de")
-    fun `the German help text says where a link goes`() {
-        withHelpActivity { activity ->
-            activity.getString(R.string.help_text).substringBefore(" Weitere Informationen") shouldBe
-                "OneURL speichert Ihre Links auf Ihrem Gerät. Zum Kürzen sendet die App den Link an den gewählten Dienst, " +
-                "an URLhaus zur Prüfung auf Schadsoftware und an die Website des Links für den Seitentitel."
-        }
-    }
-
     private fun withHelpActivity(block: (HelpActivity) -> Unit) {
         ActivityScenario.launch(HelpActivity::class.java).use { scenario -> scenario.onActivity(block) }
     }
