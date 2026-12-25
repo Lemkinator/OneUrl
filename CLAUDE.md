@@ -74,7 +74,7 @@ Framework and network work sits behind interfaces with a `Default*` implementati
 
 **`domain/`** — Use cases (`*UseCase.kt`), each doing one thing, injected by Hilt. `GenerateURLUseCase` is the core flow: checks internet →
 checks URL against URLhaus → delegates to the selected provider's `getCreateRequest()`. It reads connectivity through `NetworkMonitor`, checks
-through `CheckURLSafetyUseCase` over `UrlhausClient`, and creates through `ShortURLClient`. `ShortenURLUseCase` is the add flow around it: it looks for a stored entry, runs `GenerateURLUseCase` and saves the result. It fetches the page title in the `onURLSafe` step of `GenerateURLUseCase`, so the link's own site gets no request before the URLhaus check passes. Every HTTP call goes through `VolleyQueue`. `ProcessLongURLUseCase` cleans a long URL offline, one `UserSettings` switch per feature; the redirect hosts and parameter names it acts on are data in `domain/model/LongURLRules.kt`.
+through `CheckURLSafetyUseCase` over `UrlhausClient`, and creates through `ShortURLClient`. `ShortenURLUseCase` is the add flow around it: it looks for a stored entry, runs `GenerateURLUseCase` and saves the result. It fetches the page title in the `onURLSafe` step of `GenerateURLUseCase`, so the link's own site gets no request before the URLhaus check passes. Every HTTP call goes through `VolleyQueue`. `UrlText.kt` holds the URL text helpers. `ProcessLongURLUseCase` cleans a long URL offline, one `UserSettings` switch per feature; the redirect hosts and parameter names it acts on are data in `domain/model/LongURLRules.kt`.
 
 **`ui/`** — Activities, adapters, and ViewModels. Activities interact with use cases through ViewModels (MainViewModel, AddURLViewModel,
 URLViewModel, GenerateQRCodeViewModel, ShortURLQRCodeViewModel, ProviderViewModel), observing their state via coroutines and StateFlow rather
@@ -88,7 +88,11 @@ exposes them as `export: StateFlow<BitmapExport>`. `Context.launchBitmapExport` 
 **Backup** — `data/backup/` holds `UrlBackupSection`, the one `urls` section of a common-utils backup, over `UrlBackupEntry` (a serializable DTO,
 never `URLDb`). Merge keys by short URL and keeps the phone's entry, favorite when either side is; the `added` stamp travels as ISO-8601 text with
 its offset. `RoomBackupTransaction` runs the engine in one Room transaction. OneUrl signs nothing, so its `.oneurl` files stay plain zips. The
-Backup category comes from `commonutilsR.xml.preferences_backup` in `settingsPreferences`, which `App.onCreate` passes to `setupCommonUtilsSettingsActivity`.
+Import/Export category comes from `commonutilsR.xml.preferences_backup` in `settingsPreferences`, which `App.onCreate` passes to `setupCommonUtilsSettingsActivity`.
+
+**common-utils** — the app declares `io.github.lemkinator:common-utils-app`, which brings `common-utils-android` and
+`common-utils-backup` with it. Code imports `de.lemke.commonutils.R as commonutilsR` alongside the app's own `R`, and
+`de.lemke.commonutils.android.R as commonutilsAndroidR` for the texts of `common-utils-android` (R classes are non-transitive).
 
 **`domain/model/`** — Each shortener service with request code is an `object` (or nested objects for grouped services like `Tly`,
 `Kurzelinks`) implementing `ShorteningProvider`; only this type creates links. `ShortURLProviderCompanion` holds the master list; providers
