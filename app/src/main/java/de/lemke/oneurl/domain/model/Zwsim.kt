@@ -25,7 +25,6 @@ import com.android.volley.toolbox.JsonObjectRequest
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
 import org.json.JSONObject
-import de.lemke.commonutils.R as commonutilsR
 
 /*
 docs: https://zws.im/api-docs
@@ -60,7 +59,7 @@ object Zwsim : ShorteningProvider {
 
     override fun getTipsCardTitleAndInfo(context: Context) =
         Pair(
-            context.getString(commonutilsR.string.commonutils_info),
+            context.getString(R.string.info),
             context.getString(R.string.zwsim_zws),
         )
 

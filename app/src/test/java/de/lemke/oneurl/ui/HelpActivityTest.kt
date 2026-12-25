@@ -91,6 +91,7 @@ class HelpActivityTest {
             val emailIntent = shadowActivity.nextStartedActivity
             emailIntent.action shouldBe Intent.ACTION_SENDTO
             emailIntent.getStringArrayExtra(Intent.EXTRA_EMAIL)?.toList() shouldBe listOf("oneurl@leonard-lemke.com")
+            emailIntent.getStringExtra(Intent.EXTRA_TEXT) shouldBe "By far, this is the greatest app I’ve ever used!"
             shadowActivity.nextStartedActivity shouldBe null
         }
     }

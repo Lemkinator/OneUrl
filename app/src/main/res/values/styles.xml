@@ -15,6 +15,12 @@
     limitations under the License.
 -->
 <resources>
+    <style name="ButtonStyle.Transparent.Colored" parent="ButtonStyle.Transparent">
+        <item name="android:textColor">@color/primary_color_themed</item>
+        <item name="android:drawableTint">@color/primary_color_themed</item>
+        <item name="tint">@color/primary_color_themed</item>
+    </style>
+
     <style name="InfoRow">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>

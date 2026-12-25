@@ -97,7 +97,7 @@ class AddURLErrorDialogsTest {
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         idleMainLooper()
 
-        ShadowToast.getTextOfLatestToast() shouldBe context.getString(commonutilsR.string.commonutils_error)
+        ShadowToast.getTextOfLatestToast() shouldBe "Error"
     }
 
     @Test
@@ -106,7 +106,7 @@ class AddURLErrorDialogsTest {
         val error = GenerateURLError.BlacklistedURL(message = "custom blacklist message", urlhausLink = "https://urlhaus.example/1")
         val dialog = dialogFor(activity, error)
 
-        dialog.titleText() shouldBe activity.getString(commonutilsR.string.commonutils_error)
+        dialog.titleText() shouldBe "Error"
         dialog.messageText() shouldBe error.message
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isVisible.shouldBeFalse()
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).text.toString() shouldBe activity.getString(R.string.url_safety_urlhaus)
@@ -342,7 +342,7 @@ class AddURLErrorDialogsTest {
 
         cases.forEach { (error, expectedMessageRes) ->
             val dialog = dialogFor(activity, error)
-            dialog.titleText() shouldBe activity.getString(commonutilsR.string.commonutils_error)
+            dialog.titleText() shouldBe "Error"
             dialog.messageText() shouldBe activity.getString(expectedMessageRes)
         }
     }

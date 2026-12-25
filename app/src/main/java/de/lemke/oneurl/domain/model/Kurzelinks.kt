@@ -21,10 +21,10 @@ import android.util.Log
 import com.android.volley.NoConnectionError
 import com.android.volley.VolleyError
 import com.android.volley.toolbox.StringRequest
-import de.lemke.commonutils.ui.utils.withoutHttps
 import de.lemke.oneurl.BuildConfig
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
+import de.lemke.oneurl.domain.withoutHttps
 import org.json.JSONException
 import org.json.JSONObject
 import de.lemke.commonutils.R as commonutilsR
@@ -76,7 +76,7 @@ sealed class Kurzelinks : ShorteningProvider {
 
     override fun getTipsCardTitleAndInfo(context: Context) =
         Pair(
-            context.getString(commonutilsR.string.commonutils_info),
+            context.getString(R.string.info),
             context.getString(R.string.privacy_text),
         )
 

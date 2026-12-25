@@ -35,7 +35,8 @@ import de.lemke.oneurl.R
 import de.lemke.oneurl.domain.model.QRCodeStyle
 import dev.oneuiproject.oneui.qr.utils.QrEncoder
 import javax.inject.Inject
-import de.lemke.commonutils.R as commonutilsR
+
+private val LAUNCHER_ICON = R.drawable.ic_launcher_themed
 
 interface QRCodeRenderer {
     /**
@@ -70,10 +71,6 @@ class DefaultQRCodeRenderer @Inject constructor(
         setForegroundColor(style.foregroundColor, style.tintAnchor, style.tintBorder)
         setSize(style.size)
         roundedFrame(style.roundedFrame)
-    }
-
-    private companion object {
-        val LAUNCHER_ICON = commonutilsR.drawable.ic_launcher_themed
     }
 }
 

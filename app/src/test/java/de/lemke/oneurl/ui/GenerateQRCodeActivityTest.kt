@@ -77,7 +77,6 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowToast
-import de.lemke.commonutils.R as commonutilsR
 
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
@@ -240,7 +239,7 @@ class GenerateQRCodeActivityTest {
             activity.receivePickerResult(RESULT_OK, Intent().apply { data = Uri.fromFile(exportFile) })
             idleMainLooper()
 
-            ShadowToast.getTextOfLatestToast() shouldBe activity.getString(commonutilsR.string.commonutils_image_saved)
+            ShadowToast.getTextOfLatestToast() shouldBe "Image saved"
             BitmapFactory.decodeFile(exportFile.path) shouldNotBe null
         }
     }
@@ -255,7 +254,7 @@ class GenerateQRCodeActivityTest {
             idleMainLooper()
 
             ShadowToast.shownToastCount() shouldBe 1
-            ShadowToast.getTextOfLatestToast() shouldBe activity.getString(commonutilsR.string.commonutils_error_creating_file)
+            ShadowToast.getTextOfLatestToast() shouldBe "Error creating file"
         }
     }
 
@@ -364,7 +363,7 @@ class GenerateQRCodeActivityTest {
             activity.findViewById<View>(R.id.qr_code).performClick()
             idleMainLooper()
 
-            ShadowToast.getTextOfLatestToast() shouldBe activity.getString(commonutilsR.string.commonutils_copied_to_clipboard)
+            ShadowToast.getTextOfLatestToast() shouldBe "Copied to clipboard"
             val clip = activity.getSystemService(ClipboardManager::class.java).primaryClip!!
             val uri = clip.getItemAt(0).uri
             uri.toString() shouldMatch activity.cacheWriteUriPattern("qrCodes", "clipboard", "QRCode.png")
@@ -387,7 +386,7 @@ class GenerateQRCodeActivityTest {
 
             clipChanges shouldBe 1
             ShadowToast.shownToastCount() shouldBe 1
-            ShadowToast.getTextOfLatestToast() shouldBe activity.getString(commonutilsR.string.commonutils_copied_to_clipboard)
+            ShadowToast.getTextOfLatestToast() shouldBe "Copied to clipboard"
         }
     }
 

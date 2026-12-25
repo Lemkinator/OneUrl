@@ -143,4 +143,20 @@
     <string name="content_description_qr_code">QR-Code</string>
     <string name="qr_code_not_supported">QR-Codes werden\nvon diesem Anbieter\nnicht unterstützt</string>
 
+    <!--Links and QR codes-->
+    <string name="help_email_text">Wow, das ist mit Abstand die beste App, die ich je benutzt habe!</string>
+    <string name="add_to_fav">Zu Favoriten hinzufügen</string>
+    <string name="remove_from_fav">Aus Favoriten löschen</string>
+    <string name="contact_me">Kontaktier mich (E-Mail)</string>
+    <string name="error_unknown">Unbekannter Fehler</string>
+    <string name="frame">Rahmen</string>
+    <string name="help">Hilfe</string>
+    <string name="icon">Icon</string>
+    <string name="info">Info</string>
+    <string name="only_show_favorites">Nur Favoriten anzeigen</string>
+    <string name="show_all">Alle anzeigen</string>
+    <string name="tint_anchor">Anker einfärben</string>
+    <string name="tint_border">Rahmen einfärben</string>
+    <string name="tip">Tipp</string>
+
 </resources>

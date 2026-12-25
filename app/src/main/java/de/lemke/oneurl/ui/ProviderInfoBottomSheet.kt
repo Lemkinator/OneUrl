@@ -45,7 +45,7 @@ import de.lemke.oneurl.domain.model.ShortURLProvider
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
 import de.lemke.oneurl.domain.model.Tly
 import dev.oneuiproject.oneui.app.SemBottomSheetDialogFragment
-import de.lemke.commonutils.R as commonutilsR
+import de.lemke.commonutils.android.R as commonutilsAndroidR
 
 @AndroidEntryPoint
 class ProviderInfoBottomSheet : SemBottomSheetDialogFragment() {
@@ -116,7 +116,7 @@ class ProviderInfoBottomSheet : SemBottomSheetDialogFragment() {
         binding.providerBottomSheetTlyKeyInput.addTextChangedListener { viewModel.onTlyKeyChanged(it.toString()) }
         collectState(viewModel.tlyKeySaveFailed, minActiveState = RESUMED) { failed ->
             if (failed) {
-                requireContext().toast(commonutilsR.string.commonutils_error)
+                requireContext().toast(commonutilsAndroidR.string.commonutils_error)
                 viewModel.onTlyKeySaveFailedHandled()
             }
         }

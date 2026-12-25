@@ -150,7 +150,7 @@
             <dev.oneuiproject.oneui.widget.Separator
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/commonutils_info" />
+                android:text="@string/info" />
 
             <dev.oneuiproject.oneui.widget.RoundedLinearLayout
                 android:layout_width="match_parent"
@@ -274,7 +274,7 @@
                 android:id="@+id/bottomTipView"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:title="@string/commonutils_tip"
+                app:title="@string/tip"
                 app:linkText="@string/copy_shortened_url"
                 app:summary="@string/copy_to_clipboard_hint" />
 

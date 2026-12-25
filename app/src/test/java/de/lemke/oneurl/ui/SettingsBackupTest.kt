@@ -107,28 +107,28 @@ class SettingsBackupTest {
     }
 
     private fun ActivityScenario<*>.exportBackup() {
-        onView(withText("Export backup")).perform(click())
+        onView(withText("Export data")).perform(click())
         pickDocument()
-        latestDialog().message() shouldBe "Backup exported"
+        latestDialog().message() shouldBe "Data exported"
         latestDialog().click(AlertDialog.BUTTON_POSITIVE)
     }
 
     private fun ActivityScenario<*>.importBackup() {
-        onView(withText("Import backup")).perform(click())
+        onView(withText("Import data")).perform(click())
         pickDocument()
     }
 
     @Test
     fun `export opens the create-document picker for an octet stream under the oneurl extension`() {
         launchSettings { scenario ->
-            onView(withText("Export backup")).perform(click())
+            onView(withText("Export data")).perform(click())
 
             lateinit var picker: Intent
             scenario.onActivity { picker = it.receivePickerResult(Activity.RESULT_CANCELED, null) }
 
             picker.action shouldBe Intent.ACTION_CREATE_DOCUMENT
             picker.type shouldBe "application/octet-stream"
-            picker.getStringExtra(Intent.EXTRA_TITLE)!! shouldMatch Regex(""".+_backup_\d{4}_\d{2}_\d{2}_\d{2}_\d{2}_\d{2}\.oneurl""")
+            picker.getStringExtra(Intent.EXTRA_TITLE)!! shouldMatch Regex(""".+_export_\d{4}_\d{2}_\d{2}_\d{2}_\d{2}_\d{2}\.oneurl""")
         }
     }
 
@@ -147,7 +147,7 @@ class SettingsBackupTest {
             latestDialog().click(AlertDialog.BUTTON_POSITIVE)
 
             storedURLs() shouldContainExactly listOf(newer, older)
-            latestDialog().message() shouldBe "Backup imported: 2 added, 0 updated, 0 kept, 0 broken entries skipped."
+            latestDialog().message() shouldBe "Data imported: 2 added, 0 updated, 0 kept, 0 broken entries skipped."
         }
     }
 
@@ -169,13 +169,13 @@ class SettingsBackupTest {
             latestDialog().click(AlertDialog.BUTTON_NEUTRAL)
 
             latestDialog().message() shouldBe
-                "Attention: This deletes the current data of the parts in this backup and replaces it with the backup. This cannot be undone."
+                "Attention: This deletes the current data of the parts in this file and replaces it with the file. This cannot be undone."
             storedURLs() shouldContainExactly listOf(localOnly)
 
             latestDialog().click(AlertDialog.BUTTON_POSITIVE)
 
             storedURLs() shouldContainExactly listOf(newer, older)
-            latestDialog().message() shouldBe "Backup imported: 2 entries restored, 1 previous entry removed, 0 broken entries skipped."
+            latestDialog().message() shouldBe "Data imported: 2 entries restored, 1 previous entry removed, 0 broken entries skipped."
         }
     }
 }

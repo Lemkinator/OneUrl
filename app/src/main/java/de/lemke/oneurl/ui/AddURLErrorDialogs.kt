@@ -29,6 +29,7 @@ import de.lemke.oneurl.R
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.HttpStatusCode
 import de.lemke.commonutils.R as commonutilsR
+import de.lemke.commonutils.android.R as commonutilsAndroidR
 
 private const val MAX_PROVIDER_TEXT_LENGTH = 150
 private const val MARKUP_AND_LINE_BREAKS = "<{[\r\n\u0085\u2028\u2029"
@@ -57,14 +58,14 @@ internal fun AlertDialog.Builder.configureFor(error: GenerateURLError) {
 private fun AlertDialog.Builder.configureSimpleError(
     @StringRes messageRes: Int,
 ) {
-    setTitle(commonutilsR.string.commonutils_error)
+    setTitle(commonutilsAndroidR.string.commonutils_error)
     setMessage(messageRes)
 }
 
 private fun AlertDialog.Builder.configureSimpleProviderError(
     @StringRes messageRes: Int,
 ) {
-    setTitle(commonutilsR.string.commonutils_error)
+    setTitle(commonutilsAndroidR.string.commonutils_error)
     setProviderErrorMessage(this.context.getString(messageRes))
 }
 
@@ -76,13 +77,13 @@ private fun AlertDialog.Builder.configureNoInternet() {
             this.context.singleLaunchActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS))
         } catch (e: ActivityNotFoundException) {
             Log.e("AddURLErrorDialogs", "could not open wireless settings", e)
-            this.context.toast(commonutilsR.string.commonutils_error)
+            this.context.toast(commonutilsAndroidR.string.commonutils_error)
         }
     }
 }
 
 private fun AlertDialog.Builder.configureBlacklisted(error: GenerateURLError.BlacklistedURL) {
-    setTitle(commonutilsR.string.commonutils_error)
+    setTitle(commonutilsAndroidR.string.commonutils_error)
     setMessage(error.message ?: this.context.getString(R.string.error_blacklisted_url))
     if (error.urlhausLink != null) setPositiveButton(R.string.url_safety_urlhaus) { _, _ -> this.context.openURL(error.urlhausLink) }
     if (error.virustotalLink != null) {
@@ -102,7 +103,7 @@ private fun AlertDialog.Builder.configureProviderError(
 ) {
     setTitle(
         when (statusCode) {
-            null -> this.context.getString(commonutilsR.string.commonutils_error)
+            null -> this.context.getString(commonutilsAndroidR.string.commonutils_error)
             in HTTP_STATUS_RANGE -> this.context.getString(R.string.error_with_http_status, statusCode)
             else -> this.context.getString(R.string.error_with_code, statusCode)
         },
@@ -125,5 +126,5 @@ private fun statusMessageRes(statusCode: Int?): Int =
         HttpStatusCode.NOT_FOUND -> R.string.error_provider_cannot_handle_requests
         HttpStatusCode.TOO_MANY_REQUESTS -> R.string.error_rate_limit_exceeded
         in SERVER_ERROR_RANGE -> R.string.error_service_unavailable_text
-        else -> commonutilsR.string.commonutils_error_unknown
+        else -> R.string.error_unknown
     }

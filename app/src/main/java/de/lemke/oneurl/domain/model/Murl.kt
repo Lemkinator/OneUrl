@@ -24,7 +24,6 @@ import com.android.volley.VolleyError
 import com.android.volley.toolbox.StringRequest
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
-import de.lemke.commonutils.R as commonutilsR
 
 /*
 https://murl.com
@@ -46,7 +45,7 @@ object Murl : ShorteningProvider {
 
     override fun getTipsCardTitleAndInfo(context: Context) =
         Pair(
-            context.getString(commonutilsR.string.commonutils_info),
+            context.getString(R.string.info),
             context.getString(R.string.redirect_hint_text),
         )
 
