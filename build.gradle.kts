@@ -202,7 +202,7 @@ subprojects {
                         withModule("sesl.androidx.core:core-ktx") {
                             allVariants { withCapabilities { addCapability("androidx.core", "core-ktx", id.version) } }
                         }
-                        // ML Kit starts with the app and reports its usage to Google. Without it, the library's QR
+                        // ML Kit starts with the app, although the app never scans. Without it, the library's QR
                         // scanner classes (QrScanActivity, QrCodeScannerView) cannot be used.
                         withModule("io.github.tribalfs:oneui-design") {
                             allVariants {
