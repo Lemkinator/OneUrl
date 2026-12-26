@@ -18,15 +18,12 @@ package de.lemke.oneurl
 
 import android.app.Application
 import android.content.Context
-import android.content.pm.ComponentInfo
-import android.content.pm.PackageManager.GET_ACTIVITIES
 import android.content.pm.PackageManager.GET_PROVIDERS
-import android.content.pm.PackageManager.GET_RECEIVERS
 import android.content.pm.PackageManager.GET_SERVICES
 import android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS
 import androidx.test.core.app.ApplicationProvider
-import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldContain
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -36,19 +33,25 @@ import org.robolectric.annotation.Config
 @Config(application = Application::class, sdk = [36])
 class ManifestComponentsTest {
     @Test
-    fun `the app declares no component of ML Kit, Google datatransport or the camera library`() {
+    fun `the app and its libraries declare only known providers and services`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val flags = GET_ACTIVITIES or GET_PROVIDERS or GET_RECEIVERS or GET_SERVICES or MATCH_DISABLED_COMPONENTS
+        val flags = GET_PROVIDERS or GET_SERVICES or MATCH_DISABLED_COMPONENTS
         val manifest = context.packageManager.getPackageInfo(context.packageName, flags)
-        val components =
-            listOf<Array<out ComponentInfo>?>(manifest.activities, manifest.providers, manifest.receivers, manifest.services)
-                .flatMap { it.orEmpty().asList() }
-                .map { it.name }
+        val components = manifest.providers.orEmpty().map { it.name } + manifest.services.orEmpty().map { it.name }
 
-        components shouldContain "androidx.core.content.FileProvider"
-        components
-            .filter { name ->
-                listOf("com.google.mlkit.", "com.google.android.datatransport.", "androidx.camera.").any(name::startsWith)
-            }.shouldBeEmpty()
+        withClue(
+            "The background parts of the libraries changed. Android's backup takes the files they store. If the app does not " +
+                "need a new part (ML Kit, camera), remove its dependency. If it stores no secret and little data, add its name here. " +
+                "Otherwise add an exclude rule to the backup rules first. If a name is gone, delete it here.",
+        ) {
+            components.shouldContainExactlyInAnyOrder(
+                "androidx.core.content.FileProvider",
+                "androidx.room.MultiInstanceInvalidationService",
+                "androidx.startup.InitializationProvider",
+                "leakcanary.internal.LeakCanaryFileProvider",
+                "leakcanary.internal.MainProcessAppWatcherInstaller",
+                "leakcanary.internal.PlumberInstaller",
+            )
+        }
     }
 }
