@@ -66,6 +66,11 @@ internal class FakeURLRepository(
         if (stored.any { it.shortURL in updates }) rows.emit(stored.map { updates[it.shortURL] ?: it }.byAddedAndInsert())
     }
 
+    override suspend fun setFavorite(
+        shortURL: String,
+        favorite: Boolean,
+    ) = updateURLs(urls.filter { it.shortURL == shortURL }.map { it.copy(favorite = favorite) })
+
     override suspend fun deleteURL(url: URL) = deleteURLs(listOf(url))
 
     override suspend fun deleteURLs(urls: List<URL>) {

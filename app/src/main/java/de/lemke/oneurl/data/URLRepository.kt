@@ -48,6 +48,12 @@ interface URLRepository {
 
     suspend fun updateURLs(urls: List<URL>)
 
+    /** Changes only the star of the stored URL; nothing for an unknown short URL. */
+    suspend fun setFavorite(
+        shortURL: String,
+        favorite: Boolean,
+    )
+
     suspend fun deleteURL(url: URL)
 
     suspend fun deleteURLs(urls: List<URL>)
@@ -78,6 +84,11 @@ class DefaultURLRepository @Inject constructor(
     override suspend fun updateURL(url: URL) = urlDao.update(urlToDb(url))
 
     override suspend fun updateURLs(urls: List<URL>) = urlDao.updateMultiple(urls.map(::urlToDb))
+
+    override suspend fun setFavorite(
+        shortURL: String,
+        favorite: Boolean,
+    ) = urlDao.setFavorite(shortURL, favorite)
 
     override suspend fun deleteURL(url: URL) = urlDao.delete(url.shortURL)
 

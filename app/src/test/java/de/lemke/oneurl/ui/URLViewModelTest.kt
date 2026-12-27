@@ -24,7 +24,7 @@ import de.lemke.oneurl.data.FakeURLRepository
 import de.lemke.oneurl.domain.DeleteURLUseCase
 import de.lemke.oneurl.domain.GetURLUseCase
 import de.lemke.oneurl.domain.GetVisitCountUseCase
-import de.lemke.oneurl.domain.UpdateURLUseCase
+import de.lemke.oneurl.domain.SetFavoriteUseCase
 import de.lemke.oneurl.domain.testUrl
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -53,7 +53,7 @@ class URLViewModelTest : ShouldSpec(
             URLViewModel(
                 if (shortURL == null) SavedStateHandle() else SavedStateHandle(mapOf(ShortURLQRCodeViewModel.KEY_SHORT_URL to shortURL)),
                 GetURLUseCase(repository, UnconfinedTestDispatcher()),
-                UpdateURLUseCase(repository, UnconfinedTestDispatcher()),
+                SetFavoriteUseCase(repository, UnconfinedTestDispatcher()),
                 DeleteURLUseCase(repository, UnconfinedTestDispatcher()),
                 GetVisitCountUseCase(shortURLClient),
             )
@@ -114,6 +114,15 @@ class URLViewModelTest : ShouldSpec(
             viewModel.state.value.url
                 ?.favorite shouldBe true
             repository.urls shouldBe listOf(url.copy(favorite = true))
+        }
+
+        should("toggleFavorite keeps a change stored after the url was loaded") {
+            val viewModel = newViewModel()
+            repository.updateURL(url.copy(title = "New title"))
+
+            viewModel.toggleFavorite()
+
+            repository.urls shouldBe listOf(url.copy(title = "New title", favorite = true))
         }
 
         should("toggleFavorite is a no-op when no url is loaded") {
