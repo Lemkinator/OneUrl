@@ -314,6 +314,32 @@ abstract class URLRepositoryContract {
         }
 
     @Test
+    fun `setFavorite changes only the star of the stored url`() =
+        runTest(dispatcher) {
+            val repository = createRepository()
+            repository.addURL(first)
+            repository.addURL(second)
+
+            repository.setFavorite("https://da.gd/first", true)
+
+            repository.stored() shouldBe listOf(second, first.copy(favorite = true))
+
+            repository.setFavorite("https://da.gd/first", false)
+
+            repository.stored() shouldBe listOf(second, first)
+        }
+
+    @Test
+    fun `setFavorite of an unknown short url changes nothing`() =
+        observeWhileWriting { repository ->
+            repository.setFavorite("https://da.gd/missing", true)
+            settle()
+
+            expectNoEvents()
+            repository.stored() shouldBe listOf(second, first)
+        }
+
+    @Test
     fun `deleteURL removes the url with the same short url`() =
         runTest(dispatcher) {
             val repository = createRepository()

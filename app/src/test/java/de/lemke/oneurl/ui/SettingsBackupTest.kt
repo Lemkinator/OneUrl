@@ -17,6 +17,7 @@
 package de.lemke.oneurl.ui
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
@@ -32,12 +33,14 @@ import de.lemke.commonutils.RecordingDocumentsProvider
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.commonutils.receivePickerResult
 import de.lemke.commonutils.ui.activity.CommonUtilsSettingsActivity
+import de.lemke.commonutils.ui.utils.putTappedFile
 import de.lemke.commonutils.ui.utils.setupCommonUtilsSettingsActivity
 import de.lemke.oneurl.data.URLRepository
 import de.lemke.oneurl.domain.model.Dagd
 import de.lemke.oneurl.domain.model.URL
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldMatch
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -148,6 +151,28 @@ class SettingsBackupTest {
 
             storedURLs() shouldContainExactly listOf(newer, older)
             latestDialog().message() shouldBe "Data imported: 2 added, 0 updated, 0 kept, 0 broken entries skipped."
+        }
+    }
+
+    @Test
+    fun `settings started with a tapped export preview it and write only after the choice`() {
+        runBlocking {
+            urlRepository.addURL(older)
+            urlRepository.addURL(newer)
+        }
+        launchSettings { scenario -> scenario.exportBackup() }
+        runBlocking { urlRepository.deleteURLs(listOf(older, newer)) }
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val tap = Intent(context, CommonUtilsSettingsActivity::class.java).putTappedFile(context, documents.uri)
+
+        ActivityScenario.launch<CommonUtilsSettingsActivity>(tap).use {
+            idleMainLooper()
+            latestDialog().message() shouldContain "URLs: 2 entries"
+            storedURLs() shouldBe emptyList()
+
+            latestDialog().click(AlertDialog.BUTTON_POSITIVE)
+
+            storedURLs() shouldContainExactly listOf(newer, older)
         }
     }
 

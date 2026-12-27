@@ -24,7 +24,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.lemke.oneurl.domain.DeleteURLUseCase
 import de.lemke.oneurl.domain.GetURLUseCase
 import de.lemke.oneurl.domain.GetVisitCountUseCase
-import de.lemke.oneurl.domain.UpdateURLUseCase
+import de.lemke.oneurl.domain.SetFavoriteUseCase
 import de.lemke.oneurl.domain.model.URL
 import de.lemke.oneurl.domain.model.stackTraceWithoutMessages
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
 class URLViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val getURL: GetURLUseCase,
-    private val updateURL: UpdateURLUseCase,
+    private val setFavorite: SetFavoriteUseCase,
     private val deleteURL: DeleteURLUseCase,
     private val getVisitCount: GetVisitCountUseCase,
 ) : ViewModel() {
@@ -66,7 +66,7 @@ class URLViewModel @Inject constructor(
         val url = state.value.url ?: return
         val updated = url.copy(favorite = !url.favorite)
         state.update { it.copy(url = updated) }
-        viewModelScope.launch { updateURL(updated) }
+        viewModelScope.launch { setFavorite(updated.shortURL, updated.favorite) }
     }
 
     fun refreshVisitCount() {
