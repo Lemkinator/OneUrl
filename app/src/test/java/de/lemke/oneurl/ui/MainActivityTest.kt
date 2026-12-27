@@ -20,9 +20,11 @@ import android.app.SearchManager
 import android.content.Intent
 import android.content.Intent.ACTION_PROCESS_TEXT
 import android.content.Intent.ACTION_SEND
+import android.content.Intent.ACTION_VIEW
 import android.content.Intent.EXTRA_PROCESS_TEXT
 import android.content.Intent.EXTRA_TEXT
 import android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
+import android.net.Uri
 import android.os.Bundle
 import android.text.SpannableString
 import android.view.Menu
@@ -46,8 +48,10 @@ import de.lemke.commonutils.shouldBePlainStartTo
 import de.lemke.commonutils.shouldBePopOverTo
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutActivity
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutMeActivity
+import de.lemke.commonutils.ui.activity.CommonUtilsOOBEActivity
 import de.lemke.commonutils.ui.activity.CommonUtilsSettingsActivity
 import de.lemke.commonutils.ui.utils.COMMONUTILS_KEY_IS_SEARCH_MODE
+import de.lemke.commonutils.ui.utils.tappedFile
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.URLRepository
 import dev.oneuiproject.oneui.layout.NavDrawerLayout
@@ -254,6 +258,89 @@ class MainActivityTest {
             }
         }
     }
+
+    @Test
+    fun `a tapped file opens the settings with that file`() {
+        ActivityScenario.launch<MainActivity>(tappedFileIntent()).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                val started = shadowOf(activity).nextStartedActivity
+                started.component?.className shouldBe CommonUtilsSettingsActivity::class.java.name
+                started.tappedFile shouldBe Uri.parse(TAPPED_FILE)
+            }
+        }
+    }
+
+    @Test
+    fun `a file tapped while the list is open opens the settings with that file`() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        try {
+            val activity = controller.get()
+            controller.pause().newIntent(tappedFileIntent()).resume()
+            idleMainLooper()
+            val started = shadowOf(activity).nextStartedActivity
+            started?.component?.className shouldBe CommonUtilsSettingsActivity::class.java.name
+            started.tappedFile shouldBe Uri.parse(TAPPED_FILE)
+        } finally {
+            controller.destroy()
+        }
+    }
+
+    @Test
+    fun `a recreated list does not open the tapped file a second time`() {
+        ActivityScenario.launch<MainActivity>(tappedFileIntent()).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                shadowOf(activity).nextStartedActivity.component?.className shouldBe CommonUtilsSettingsActivity::class.java.name
+            }
+            scenario.recreate()
+            idleMainLooper()
+            scenario.onActivity { activity -> shadowOf(activity).nextStartedActivity shouldBe null }
+        }
+    }
+
+    @Test
+    fun `a list reopened from the recent apps does not open the tapped file again`() {
+        val intent = tappedFileIntent().addFlags(FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
+        val controller = Robolectric.buildActivity(MainActivity::class.java, intent).setup()
+        try {
+            idleMainLooper()
+            shadowOf(controller.get()).nextStartedActivity shouldBe null
+        } finally {
+            controller.destroy()
+        }
+    }
+
+    @Test
+    fun `a tapped file waits for the onboarding`() {
+        settings.lastVersionCode = -1
+        val controller = Robolectric.buildActivity(MainActivity::class.java, tappedFileIntent()).create()
+        try {
+            val started = shadowOf(controller.get()).nextStartedActivity
+            started.component?.className shouldBe CommonUtilsOOBEActivity::class.java.name
+            started.tappedFile shouldBe Uri.parse(TAPPED_FILE)
+        } finally {
+            controller.destroy()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "sw600dp")
+    fun `a tapped file on a One UI tablet opens the settings as a pop-over`() {
+        mockkStatic(DeviceInfo::class)
+        every { DeviceInfo.isOneUI() } returns true
+        ActivityScenario.launch<MainActivity>(tappedFileIntent()).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                shadowOf(activity).nextStartedActivityForResult.shouldBePopOver(CommonUtilsSettingsActivity::class.java)
+            }
+        }
+    }
+
+    private fun tappedFileIntent() =
+        Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+            .setAction(ACTION_VIEW)
+            .setDataAndType(Uri.parse(TAPPED_FILE), "application/octet-stream")
 
     @Test
     fun `onPrepareOptionsMenu shows only-show-favorites item while filter is off`() {
@@ -801,5 +888,6 @@ class MainActivityTest {
 
     private companion object {
         const val UNMAPPED_NAV_ITEM_ID = 987654321
+        const val TAPPED_FILE = "content://files/document/42"
     }
 }

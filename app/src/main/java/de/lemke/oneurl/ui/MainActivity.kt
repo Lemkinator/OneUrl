@@ -50,10 +50,12 @@ import de.lemke.commonutils.ui.utils.onSingleLaunchClick
 import de.lemke.commonutils.ui.utils.onSingleLaunchItemSelected
 import de.lemke.commonutils.ui.utils.onboardIfNeeded
 import de.lemke.commonutils.ui.utils.popOverOrStartActivity
+import de.lemke.commonutils.ui.utils.putTappedFile
 import de.lemke.commonutils.ui.utils.restoreSearchAndActionMode
 import de.lemke.commonutils.ui.utils.saveSearchAndActionMode
 import de.lemke.commonutils.ui.utils.setupHeaderAndNavRail
 import de.lemke.commonutils.ui.utils.singleLaunchActivity
+import de.lemke.commonutils.ui.utils.tappedFile
 import de.lemke.commonutils.ui.utils.toast
 import de.lemke.oneurl.BuildConfig
 import de.lemke.oneurl.R
@@ -206,6 +208,9 @@ class MainActivity :
         val textFromSelectMenu = intent.getCharSequenceExtra(EXTRA_PROCESS_TEXT)
         if (intent.action == ACTION_PROCESS_TEXT && !textFromSelectMenu.isNullOrBlank()) {
             singleLaunchActivity(Intent(this, AddURLActivity::class.java).putExtra("url", textFromSelectMenu.toString()))
+        }
+        intent.tappedFile?.let {
+            popOverOrStartActivity(Intent(this, CommonUtilsSettingsActivity::class.java).putTappedFile(this, it))
         }
     }
 
