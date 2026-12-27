@@ -92,6 +92,12 @@ class UserSettings(
     val cleaningFeatures: Set<CleaningFeature>
         get() = CleaningFeature.entries.filter { cleaningSwitch(it).get() }.toSet()
 
+    /**
+     * A [StateFlow] of the current [UserSettingsSnapshot]. See [settingsFlow] for the backing
+     * OnSharedPreferenceChangeListener contract.
+     */
+    val flow: StateFlow<UserSettingsSnapshot> = settingsFlow(scope, ::snapshot)
+
     /** The stored switch of [feature]. */
     fun cleaningSwitch(feature: CleaningFeature): KMutableProperty0<Boolean> =
         when (feature) {
@@ -100,12 +106,6 @@ class UserSettings(
             CleaningFeature.RemoveTracking -> ::removeTracking
             CleaningFeature.RemoveAffiliateCodes -> ::removeAffiliateCodes
         }
-
-    /**
-     * A [StateFlow] of the current [UserSettingsSnapshot]. See [settingsFlow] for the backing
-     * OnSharedPreferenceChangeListener contract.
-     */
-    val flow: StateFlow<UserSettingsSnapshot> = settingsFlow(scope, ::snapshot)
 
     private fun snapshot() = UserSettingsSnapshot(selectedShortURLProvider = selectedShortURLProvider, cleaningFeatures = cleaningFeatures)
 
