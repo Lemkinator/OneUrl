@@ -23,6 +23,7 @@ import de.lemke.commonutils.assertHiltTestRuleConventions
 import de.lemke.commonutils.assertLaunchLatchConventions
 import de.lemke.commonutils.assertNoCommonUtilsTypeExtensions
 import de.lemke.commonutils.assertNoMockedOwnTypes
+import de.lemke.commonutils.assertStorageCalls
 import io.kotest.core.spec.style.ShouldSpec
 
 class CodingConventionsTest : ShouldSpec() {
@@ -43,6 +44,15 @@ class CodingConventionsTest : ShouldSpec() {
         }
         should("no Room entity is serializable into a backup") {
             codeScope.assertBackupConventions()
+        }
+        should("storage calls stay in the known files") {
+            codeScope.assertStorageCalls(
+                mapOf(
+                    "PersistenceModule.kt" to setOf("databaseBuilder"),
+                    "SecretsModule.kt" to setOf("KSafe", "noBackupFilesDir"),
+                    "SettingsModule.kt" to setOf("getDefaultSharedPreferences"),
+                ),
+            )
         }
         should("mock no type of this project") {
             Konsist.scopeFromTest().assertNoMockedOwnTypes()

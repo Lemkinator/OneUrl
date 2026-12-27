@@ -154,7 +154,8 @@ Three tools run as part of `./gradlew build`:
   `popOverOrStartActivity` or `registerForSingleLaunchResult`; wrap taps in the input helpers (`onSingleLaunchClick`,
   `singleLaunchMenuItem`, `onSingleLaunchItemSelected`, `singleLaunch`); show dialogs with `showOnce(tag)`. The help, about-app, about-me and settings drawer destinations open through `popOverOrStartActivity` (a pop-over when the device runs One UI and the launching activity's smallest width is at least 600dp, a plain start otherwise); `qr_code_dest` and `provider_dest` always start plainly with `singleLaunchActivity`.
   The Konsist rules come from the common-utils testFixtures: `ArchitectureTest.kt` calls `assertArchitecture`, and
-  `CodingConventionsTest.kt` also calls `assertClassBodyOrder`, `assertNoCommonUtilsTypeExtensions` and
+  `CodingConventionsTest.kt` also calls `assertClassBodyOrder`, `assertNoCommonUtilsTypeExtensions`,
+  `assertStorageCalls` (a new storage call fails until it is listed, after a decision about the backup) and
   `assertHiltTestRuleConventions`. The last requires every `@HiltAndroidTest` to declare exactly one
   `@get:Rule(order = 0) val hiltRule = HiltTestRule(this)` (common-utils testFixtures), ordered before every other rule,
   and no raw `HiltAndroidRule`. `HiltTestRule` runs `HiltAndroidRule`, exposes `inject()`, and closes every resource
