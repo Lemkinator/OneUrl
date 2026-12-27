@@ -23,6 +23,7 @@ import de.lemke.commonutils.freshTestPreferences
 import de.lemke.oneurl.data.UserSettings.Companion.DEFAULT_QR_BACKGROUND_COLOR
 import de.lemke.oneurl.data.UserSettings.Companion.DEFAULT_QR_FOREGROUND_COLOR
 import de.lemke.oneurl.data.UserSettings.Companion.DEFAULT_QR_SIZE
+import de.lemke.oneurl.domain.model.CleaningFeature
 import de.lemke.oneurl.domain.model.Dagd
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
 import de.lemke.oneurl.domain.model.VgdIsgd
@@ -196,6 +197,21 @@ class UserSettingsTest {
     fun `removeAffiliateCodes round-trips true`() {
         settings.removeAffiliateCodes = true
         reload().removeAffiliateCodes.shouldBeTrue()
+    }
+
+    @Test
+    fun `cleaningFeatures holds the switches that are on`() {
+        settings.cleaningFeatures shouldBe
+            setOf(CleaningFeature.FindLinkInText, CleaningFeature.UnwrapRedirects, CleaningFeature.RemoveTracking)
+
+        settings.cleaningSwitch(CleaningFeature.FindLinkInText).set(false)
+        settings.cleaningSwitch(CleaningFeature.RemoveAffiliateCodes).set(true)
+
+        val reloaded = reload()
+        reloaded.findLinkInText.shouldBeFalse()
+        reloaded.removeAffiliateCodes.shouldBeTrue()
+        reloaded.cleaningFeatures shouldBe
+            setOf(CleaningFeature.UnwrapRedirects, CleaningFeature.RemoveTracking, CleaningFeature.RemoveAffiliateCodes)
     }
 
     @Test

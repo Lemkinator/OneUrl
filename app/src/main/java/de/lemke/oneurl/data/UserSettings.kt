@@ -20,8 +20,10 @@ import android.content.SharedPreferences
 import de.lemke.commonutils.data.SettingsRepository
 import de.lemke.commonutils.data.delegates
 import de.lemke.commonutils.data.mapped
+import de.lemke.oneurl.domain.model.CleaningFeature
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
 import de.lemke.oneurl.domain.model.ShorteningProvider
+import kotlin.reflect.KMutableProperty0
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -86,13 +88,26 @@ class UserSettings(
     /** Whether affiliate codes are removed from the long URL. */
     var removeAffiliateCodes: Boolean by preferences.delegates.boolean(false)
 
+    /** The cleaning features that are switched on. */
+    val cleaningFeatures: Set<CleaningFeature>
+        get() = CleaningFeature.entries.filter { cleaningSwitch(it).get() }.toSet()
+
+    /** The stored switch of [feature]. */
+    fun cleaningSwitch(feature: CleaningFeature): KMutableProperty0<Boolean> =
+        when (feature) {
+            CleaningFeature.FindLinkInText -> ::findLinkInText
+            CleaningFeature.UnwrapRedirects -> ::unwrapRedirects
+            CleaningFeature.RemoveTracking -> ::removeTracking
+            CleaningFeature.RemoveAffiliateCodes -> ::removeAffiliateCodes
+        }
+
     /**
      * A [StateFlow] of the current [UserSettingsSnapshot]. See [settingsFlow] for the backing
      * OnSharedPreferenceChangeListener contract.
      */
     val flow: StateFlow<UserSettingsSnapshot> = settingsFlow(scope, ::snapshot)
 
-    private fun snapshot() = UserSettingsSnapshot(selectedShortURLProvider = selectedShortURLProvider)
+    private fun snapshot() = UserSettingsSnapshot(selectedShortURLProvider = selectedShortURLProvider, cleaningFeatures = cleaningFeatures)
 
     companion object {
         const val DEFAULT_QR_BACKGROUND_COLOR = -1
@@ -105,15 +120,20 @@ class UserSettings(
  * Reactive snapshot of the settings other screens need to observe live.
  *
  * Deliberately narrow: every other [UserSettings] field is only ever read synchronously (at
- * ViewModel init or on submit) by the single screen that owns it. [selectedShortURLProvider] is the
- * one exception — [de.lemke.oneurl.ui.AddURLViewModel] must react to it changing while the Add-URL
- * screen is alive, because the user can change it from [de.lemke.oneurl.ui.ProviderActivity] in the
- * background.
+ * ViewModel init or on submit) by the single screen that owns it. [selectedShortURLProvider] and
+ * [cleaningFeatures] are the exceptions — [de.lemke.oneurl.ui.AddURLViewModel] must react to them changing
+ * while the Add-URL screen is alive, because the user can change them from another screen in the
+ * background: [de.lemke.oneurl.ui.ProviderActivity] or a second Add-URL screen.
  */
 data class UserSettingsSnapshot(
     val selectedShortURLProvider: ShorteningProvider = ShortURLProviderCompanion.default,
+    val cleaningFeatures: Set<CleaningFeature> = emptySet(),
 )
 
 /** Emits only when [UserSettingsSnapshot.selectedShortURLProvider] changes. */
 val StateFlow<UserSettingsSnapshot>.selectedShortURLProvider: Flow<ShorteningProvider>
     get() = map { it.selectedShortURLProvider }.distinctUntilChanged()
+
+/** Emits only when [UserSettingsSnapshot.cleaningFeatures] changes. */
+val StateFlow<UserSettingsSnapshot>.cleaningFeatures: Flow<Set<CleaningFeature>>
+    get() = map { it.cleaningFeatures }.distinctUntilChanged()

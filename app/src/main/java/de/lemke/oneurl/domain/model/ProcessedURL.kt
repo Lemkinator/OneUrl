@@ -16,9 +16,8 @@
 
 package de.lemke.oneurl.domain.model
 
-/** [result] is the link to shorten, [original] the one without any processing; [removed] is in the order of removal. */
+/** [result] is the link to shorten; [removed] is in the order of removal. */
 data class ProcessedURL(
-    val original: TargetURL,
     val result: TargetURL,
     val removed: List<RemovedPart>,
 )

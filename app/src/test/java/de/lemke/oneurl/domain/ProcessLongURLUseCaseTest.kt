@@ -147,10 +147,6 @@ class ProcessLongURLUseCaseTest : ShouldSpec(
                 removed(row.text) shouldBe row.removed
             }
 
-            should("keep the text as it is sent today as the original") {
-                processLongURL(TEXT_AROUND)?.original?.value shouldBe "https://Look at this https://example.com/a"
-            }
-
             should("return null for blank text") {
                 processLongURL(" \n") shouldBe null
             }

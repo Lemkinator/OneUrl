@@ -18,7 +18,9 @@ package de.lemke.oneurl.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.widget.TextView
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -36,14 +38,17 @@ import de.lemke.commonutils.ui.utils.toast
 import de.lemke.oneurl.R
 import de.lemke.oneurl.databinding.ActivityAddUrlBinding
 import de.lemke.oneurl.domain.model.AliasConfig
+import de.lemke.oneurl.domain.model.CleaningFeature
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.ProcessedURL
 import de.lemke.oneurl.domain.model.RemovedPart
 import de.lemke.oneurl.domain.model.ShorteningProvider
 import de.lemke.oneurl.ui.ProviderInfoBottomSheet.Companion.showProviderInfoBottomSheet
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
+import dev.oneuiproject.oneui.widget.SwitchItemView
 import de.lemke.commonutils.R as commonutilsR
 import de.lemke.commonutils.android.R as commonutilsAndroidR
+import dev.oneuiproject.oneui.design.R as oneuiDesignR
 
 @AndroidEntryPoint
 class AddURLActivity : AppCompatActivity() {
@@ -68,6 +73,7 @@ class AddURLActivity : AppCompatActivity() {
                 initViews(state)
             }
             updateProvider(state.selectedProvider)
+            renderCleaningSwitches(state.cleaningFeatures)
             renderCleanedLink(state.cleaned)
             renderLoadingState(state)
         }
@@ -104,7 +110,7 @@ class AddURLActivity : AppCompatActivity() {
         binding.editTextURL.addTextChangedListener { text -> viewModel.onLongURLChanged(text.toString()) }
         binding.editTextAlias.addTextChangedListener { text -> viewModel.onAliasChanged(text.toString()) }
         binding.editTextDescription.addTextChangedListener { text -> viewModel.onDescriptionChanged(text.toString()) }
-        binding.useOriginalButton.setOnClickListener { viewModel.onUseOriginal(binding.editTextURL.text.toString()) }
+        initCleaningSwitches()
         binding.providerSelection.onSingleLaunchClick { singleLaunchActivity(ProviderActivity.intent(this, ProviderScreenMode.Select)) }
     }
 
@@ -122,12 +128,41 @@ class AddURLActivity : AppCompatActivity() {
         }
     }
 
+    private fun initCleaningSwitches() {
+        CleaningFeature.entries.forEach { feature ->
+            val row = switchRowOf(feature)
+            // SwitchItemView keeps its switch clickable and focusable, which gives a screen reader a second item per row.
+            row.findViewById<View>(oneuiDesignR.id.switch_widget).apply {
+                isClickable = false
+                isFocusable = false
+            }
+            row.setOnClickListener { viewModel.onCleaningSwitched(feature, row.isChecked) }
+        }
+    }
+
+    private fun switchRowOf(feature: CleaningFeature): SwitchItemView =
+        when (feature) {
+            CleaningFeature.FindLinkInText -> binding.findLinkInTextSwitch
+            CleaningFeature.UnwrapRedirects -> binding.unwrapRedirectsSwitch
+            CleaningFeature.RemoveTracking -> binding.removeTrackingSwitch
+            CleaningFeature.RemoveAffiliateCodes -> binding.removeAffiliateCodesSwitch
+        }
+
+    private fun renderCleaningSwitches(enabled: Set<CleaningFeature>) {
+        CleaningFeature.entries.forEach { switchRowOf(it).isChecked = it in enabled }
+    }
+
     private fun renderCleanedLink(cleaned: ProcessedURL?) {
         binding.cleanedLink.isVisible = cleaned != null
         if (cleaned == null) return
-        binding.cleanedLinkURL.text = getString(R.string.cleaned_link, cleaned.result.value)
+        binding.cleanedLinkURL.setTextIfChanged(getString(R.string.cleaned_link, cleaned.result.value))
         val removed = cleaned.removed.flatMap { labelsOf(it) }.distinct()
-        binding.cleanedLinkRemoved.text = getString(R.string.removed_parts, removed.joinToString())
+        binding.cleanedLinkRemoved.setTextIfChanged(getString(R.string.removed_parts, removed.joinToString()))
+    }
+
+    /** Setting a text again makes a screen reader read it again. */
+    private fun TextView.setTextIfChanged(value: String) {
+        if (text.toString() != value) text = value
     }
 
     private fun labelsOf(part: RemovedPart): List<String> =
@@ -144,7 +179,7 @@ class AddURLActivity : AppCompatActivity() {
         binding.addUrlFooterButton.isVisible = !loading
         binding.providerSelection.isEnabled = !loading
         binding.editTextURL.isEnabled = !loading
-        binding.useOriginalButton.isEnabled = !loading
+        CleaningFeature.entries.forEach { switchRowOf(it).isEnabled = !loading }
         binding.editTextAlias.isEnabled = !loading
         binding.editTextDescription.isEnabled = !loading
     }
