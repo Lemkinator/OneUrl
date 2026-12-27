@@ -52,13 +52,13 @@ class AddURLViewModel @Inject constructor(
         field = MutableStateFlow<AddUrlOutcome>(AddUrlOutcome.None)
 
     private val intentUrl: String? = savedStateHandle.get<String>("url")
-    private var longURL = intentUrl ?: userSettings.lastURL
+    private var typedText = intentUrl ?: userSettings.lastURL
 
     init {
         state.update {
             it.copy(
                 selectedProvider = userSettings.selectedShortURLProvider,
-                initialURL = longURL,
+                initialURL = typedText,
                 initialAlias = userSettings.lastAlias,
                 initialDescription = userSettings.lastDescription,
             )
@@ -79,7 +79,7 @@ class AddURLViewModel @Inject constructor(
 
     fun onLongURLChanged(text: String) {
         userSettings.lastURL = text
-        longURL = text
+        typedText = text
         showCleaning()
     }
 
@@ -126,7 +126,7 @@ class AddURLViewModel @Inject constructor(
     }
 
     private fun showCleaning() {
-        val cleaned = processLongURL(longURL)?.takeIf { it.removed.isNotEmpty() }
+        val cleaned = processLongURL(typedText)?.takeIf { it.removed.isNotEmpty() }
         state.update { it.copy(cleaningFeatures = userSettings.cleaningFeatures, cleaned = cleaned) }
     }
 
