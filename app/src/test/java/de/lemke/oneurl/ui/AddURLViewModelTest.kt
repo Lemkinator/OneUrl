@@ -33,6 +33,7 @@ import de.lemke.oneurl.domain.GetURLUseCase
 import de.lemke.oneurl.domain.ProcessLongURLUseCase
 import de.lemke.oneurl.domain.ShortenURLUseCase
 import de.lemke.oneurl.domain.generateURL.GenerateURLUseCase
+import de.lemke.oneurl.domain.model.CleaningFeature
 import de.lemke.oneurl.domain.model.Dagd
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
@@ -453,43 +454,77 @@ class AddURLViewModelTest : ShouldSpec(
             repository.urls.single().longURL shouldBe TRACKED
         }
 
-        should("onUseOriginal hides the row and submit uses the typed link everywhere") {
+        should("init shows the stored switches") {
+            userSettings.unwrapRedirects = false
+            userSettings.removeAffiliateCodes = true
+
             val viewModel = newViewModel()
-            viewModel.onLongURLChanged(TRACKED)
 
-            viewModel.onUseOriginal(TRACKED)
-            viewModel.submit(TRACKED, "", "")
-
-            viewModel.state.value.cleaned shouldBe null
-            pageTitleFetcher.requested shouldBe listOf(TRACKED)
-            urlhausClient.checked shouldBe listOf(TRACKED)
-            shortURLClient.created shouldBe listOf(Create(provider, TRACKED, ""))
-            repository.urls.single().longURL shouldBe TRACKED
+            viewModel.state.value.cleaningFeatures shouldBe
+                setOf(CleaningFeature.FindLinkInText, CleaningFeature.RemoveTracking, CleaningFeature.RemoveAffiliateCodes)
         }
 
-        should("the choice of the original holds for that text only") {
+        should("a switch turned off is saved and cleans the current text again") {
             val viewModel = newViewModel()
-            viewModel.onUseOriginal(TRACKED)
-
             viewModel.onLongURLChanged(TRACKED)
-            viewModel.state.value.cleaned shouldBe null
 
-            viewModel.onLongURLChanged("$TRACKED&fbclid=Q")
+            viewModel.onCleaningSwitched(CleaningFeature.RemoveTracking, false)
+
+            userSettings.removeTracking.shouldBeFalse()
+            viewModel.state.value.cleaningFeatures shouldBe setOf(CleaningFeature.FindLinkInText, CleaningFeature.UnwrapRedirects)
+            viewModel.state.value.cleaned shouldBe null
+            userSettings.lastURL shouldBe TRACKED
+        }
+
+        should("a switch turned on cleans the text of the intent") {
+            userSettings.removeTracking = false
+            val viewModel = newViewModel(SavedStateHandle(mapOf("url" to TRACKED)))
+
+            viewModel.onCleaningSwitched(CleaningFeature.RemoveTracking, true)
+
+            userSettings.removeTracking.shouldBeTrue()
             viewModel.state.value.cleaned
                 ?.result
                 ?.value shouldBe CLEAN
         }
 
-        should("the choice of the original survives process death") {
-            val savedState = SavedStateHandle()
-            newViewModel(savedState).onUseOriginal(TRACKED)
+        should("a switch keeps the output hidden for an empty and for an invalid text") {
+            val viewModel = newViewModel()
 
-            val restored = newViewModel(SavedStateHandle(savedState.keys().associateWith { savedState.get<Any>(it) }))
-            restored.onLongURLChanged(TRACKED)
-            restored.submit(TRACKED, "", "")
+            viewModel.onCleaningSwitched(CleaningFeature.RemoveTracking, false)
+            viewModel.state.value.cleaned shouldBe null
 
-            restored.state.value.cleaned shouldBe null
-            shortURLClient.created shouldBe listOf(Create(provider, TRACKED, ""))
+            viewModel.onLongURLChanged("not a link")
+            viewModel.onCleaningSwitched(CleaningFeature.RemoveTracking, true)
+
+            viewModel.state.value.cleaned shouldBe null
+            viewModel.state.value.cleaningFeatures shouldBe
+                setOf(CleaningFeature.FindLinkInText, CleaningFeature.UnwrapRedirects, CleaningFeature.RemoveTracking)
+        }
+
+        should("a switch changed elsewhere reaches the screen") {
+            val viewModel = newViewModel()
+            viewModel.onLongURLChanged(TRACKED)
+
+            userSettings.removeTracking = false
+
+            viewModel.state.value.cleaningFeatures shouldBe setOf(CleaningFeature.FindLinkInText, CleaningFeature.UnwrapRedirects)
+            viewModel.state.value.cleaned shouldBe null
+        }
+
+        should("submit after a switch turned off sends the link the output shows") {
+            val viewModel = newViewModel()
+            val typed = "https://www.google.com/url?q=https%3A%2F%2Fexample.com%2Fa%3Futm_source%3Dx"
+            viewModel.onLongURLChanged(typed)
+            viewModel.onCleaningSwitched(CleaningFeature.RemoveTracking, false)
+
+            viewModel.submit(typed, "", "")
+
+            viewModel.state.value.cleaned
+                ?.result
+                ?.value shouldBe "https://example.com/a?utm_source=x"
+            shortURLClient.created shouldBe listOf(Create(provider, "https://example.com/a?utm_source=x", ""))
+            repository.urls.single().longURL shouldBe "https://example.com/a?utm_source=x"
         }
 
         should("submit checks the target of a redirect link with URLhaus") {

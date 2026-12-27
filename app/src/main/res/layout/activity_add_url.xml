@@ -133,40 +133,6 @@
 
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <LinearLayout
-                    android:id="@+id/cleanedLink"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="10dp"
-                    android:layout_marginBottom="10dp"
-                    android:orientation="vertical"
-                    android:paddingHorizontal="10dp"
-                    android:visibility="gone">
-
-                    <TextView
-                        android:id="@+id/cleanedLinkURL"
-                        android:accessibilityLiveRegion="polite"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:maxLines="3"
-                        android:textColor="@color/commonutils_secondary_text_icon_color_themed" />
-
-                    <TextView
-                        android:id="@+id/cleanedLinkRemoved"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textColor="@color/commonutils_secondary_text_icon_color_themed" />
-
-                    <androidx.appcompat.widget.AppCompatButton
-                        android:id="@+id/useOriginalButton"
-                        style="@style/ButtonStyle.Transparent.Colored"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/use_original" />
-
-                </LinearLayout>
-
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/textInputLayoutAlias"
                     android:layout_width="match_parent"
@@ -202,6 +168,82 @@
                         android:layout_height="wrap_content" />
 
                 </com.google.android.material.textfield.TextInputLayout>
+
+            </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+
+            <com.google.android.material.textview.MaterialTextView
+                style="?android:listSeparatorTextViewStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/clean_links" />
+
+            <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:background="?android:colorBackground"
+                android:orientation="vertical">
+
+                <dev.oneuiproject.oneui.widget.SwitchItemView
+                    android:id="@+id/findLinkInTextSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:showTopDivider="false"
+                    app:summaryOff="@string/find_link_in_text_summary"
+                    app:summaryOn="@string/find_link_in_text_summary"
+                    app:title="@string/find_link_in_text" />
+
+                <dev.oneuiproject.oneui.widget.SwitchItemView
+                    android:id="@+id/unwrapRedirectsSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:summaryOff="@string/unwrap_redirects_summary"
+                    app:summaryOn="@string/unwrap_redirects_summary"
+                    app:title="@string/unwrap_redirects" />
+
+                <dev.oneuiproject.oneui.widget.SwitchItemView
+                    android:id="@+id/removeTrackingSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:summaryOff="@string/remove_tracking_summary"
+                    app:summaryOn="@string/remove_tracking_summary"
+                    app:title="@string/remove_tracking" />
+
+                <dev.oneuiproject.oneui.widget.SwitchItemView
+                    android:id="@+id/removeAffiliateCodesSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:summaryOff="@string/remove_affiliate_codes_summary"
+                    app:summaryOn="@string/remove_affiliate_codes_summary"
+                    app:title="@string/remove_affiliate_codes" />
+
+                <LinearLayout
+                    android:id="@+id/cleanedLink"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <View style="@style/OneUI.ListDividerStyle" />
+
+                    <TextView
+                        android:id="@+id/cleanedLinkURL"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:accessibilityLiveRegion="polite"
+                        android:paddingHorizontal="?android:attr/listPreferredItemPaddingStart"
+                        android:paddingTop="16dp"
+                        android:textColor="@color/commonutils_secondary_text_icon_color_themed" />
+
+                    <TextView
+                        android:id="@+id/cleanedLinkRemoved"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingHorizontal="?android:attr/listPreferredItemPaddingStart"
+                        android:paddingBottom="16dp"
+                        android:textColor="@color/commonutils_secondary_text_icon_color_themed" />
+
+                </LinearLayout>
 
             </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 

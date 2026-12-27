@@ -19,11 +19,15 @@ package de.lemke.oneurl.ui
 import android.content.ClipboardManager
 import android.content.DialogInterface
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.EditText
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.SwitchCompat
+import androidx.core.view.descendants
 import androidx.core.view.isVisible
+import androidx.core.widget.addTextChangedListener
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -46,6 +50,7 @@ import de.lemke.oneurl.domain.model.VgdIsgd
 import de.lemke.oneurl.domain.testUrl
 import de.lemke.oneurl.ui.ProviderActivity.Companion.KEY_MODE
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
+import dev.oneuiproject.oneui.widget.SwitchItemView
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldBeNull
@@ -63,6 +68,9 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowToast
+
+private val SWITCHES =
+    listOf(R.id.findLinkInTextSwitch, R.id.unwrapRedirectsSwitch, R.id.removeTrackingSwitch, R.id.removeAffiliateCodesSwitch)
 
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
@@ -529,48 +537,114 @@ class AddURLActivityTest {
 
             activity.textOf(R.id.cleanedLinkURL) shouldBe "Bereinigter Link: https://example.com/a"
             activity.textOf(R.id.cleanedLinkRemoved) shouldBe "Entfernt: Weiterleitung über www.google.com"
-            activity.textOf(R.id.useOriginalButton) shouldBe "Original verwenden"
+            activity.row(R.id.removeTrackingSwitch).title shouldBe "Tracking entfernen"
         }
     }
 
     @Test
-    fun `use original hides the row and stays chosen after a recreation`() {
+    fun `the switches show the stored choice with their title and summary`() {
+        userSettings.unwrapRedirects = false
+
+        withAddURLActivity { activity, _, _, _ ->
+            val rows = SWITCHES.map { activity.row(it) }
+
+            rows.map { it.isChecked } shouldBe listOf(true, false, true, false)
+            rows.map { it.title } shouldBe
+                listOf("Find link in text", "Skip redirects", "Remove tracking", "Remove affiliate codes")
+            rows[2].textViews() shouldBe listOf("Remove tracking", "Remove parts that track you, e.g. utm_source or fbclid")
+        }
+    }
+
+    @Test
+    fun `a tap on a row switches it, saves it and cleans the text again without touching the field`() {
+        withAddURLActivity { activity, urlField, _, _ ->
+            val row = activity.row(R.id.removeTrackingSwitch)
+            val output = activity.findViewById<View>(R.id.cleanedLink)
+            urlField.setText("https://example.com/a?utm_source=x")
+            idleMainLooper()
+            output.isVisible.shouldBeTrue()
+
+            row.performClick()
+            idleMainLooper()
+
+            row.isChecked.shouldBeFalse()
+            userSettings.removeTracking.shouldBeFalse()
+            output.isVisible.shouldBeFalse()
+
+            row.performClick()
+            idleMainLooper()
+
+            userSettings.removeTracking.shouldBeTrue()
+            output.isVisible.shouldBeTrue()
+            activity.textOf(R.id.cleanedLinkURL) shouldBe "Cleaned link: https://example.com/a"
+            urlField.text.toString() shouldBe "https://example.com/a?utm_source=x"
+        }
+    }
+
+    @Test
+    fun `a switch turned off survives a recreation`() {
         ActivityScenario.launch(AddURLActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 activity.findViewById<EditText>(R.id.editTextURL).setText("https://example.com/a?utm_source=x")
+                activity.row(R.id.removeTrackingSwitch).performClick()
             }
             idleMainLooper()
-            scenario.onActivity { activity -> activity.findViewById<View>(R.id.useOriginalButton).performClick() }
-            idleMainLooper()
-            scenario.onActivity { activity -> activity.findViewById<View>(R.id.cleanedLink).isVisible.shouldBeFalse() }
 
             scenario.recreate()
             idleMainLooper()
 
             scenario.onActivity { activity ->
                 activity.textOf(R.id.editTextURL) shouldBe "https://example.com/a?utm_source=x"
+                activity.row(R.id.removeTrackingSwitch).isChecked.shouldBeFalse()
                 activity.findViewById<View>(R.id.cleanedLink).isVisible.shouldBeFalse()
             }
         }
     }
 
     @Test
-    fun `use original is disabled while the short url is being generated`() {
+    fun `a row holds one item for a screen reader and for touch`() {
+        withAddURLActivity { activity, _, _, _ ->
+            SWITCHES.forEach { id ->
+                val switch = (activity.row(id) as ViewGroup).descendants.filterIsInstance<SwitchCompat>().single()
+                switch.isClickable.shouldBeFalse()
+                switch.isFocusable.shouldBeFalse()
+            }
+        }
+    }
+
+    @Test
+    fun `the switches are disabled while the short url is being generated`() {
         val pending = CompletableDeferred<Unit>()
         shortURLClient.gate = pending
 
         withAddURLActivity { activity, urlField, _, submit ->
-            val useOriginal = activity.findViewById<View>(R.id.useOriginalButton)
+            val rows = SWITCHES.map { activity.row(it) }
             urlField.setText("https://example.com/a?utm_source=x")
             idleMainLooper()
-            useOriginal.isEnabled.shouldBeTrue()
+            rows.map { it.isEnabled } shouldBe listOf(true, true, true, true)
 
             submit()
             idleMainLooper()
-            useOriginal.isEnabled.shouldBeFalse()
+            rows.map { it.isEnabled } shouldBe listOf(false, false, false, false)
 
             pending.complete(Unit)
             idleMainLooper()
+        }
+    }
+
+    @Test
+    fun `an unchanged output is not set again`() {
+        withAddURLActivity { activity, urlField, _, _ ->
+            val output = activity.findViewById<TextView>(R.id.cleanedLinkURL)
+            var changes = 0
+            urlField.setText("https://example.com/a?utm_source=x")
+            idleMainLooper()
+            output.addTextChangedListener { changes++ }
+
+            urlField.setText("https://example.com/a?utm_source=y")
+            idleMainLooper()
+
+            changes shouldBe 0
         }
     }
 
@@ -590,6 +664,15 @@ class AddURLActivityTest {
             shortURLClient.created.single().longURL shouldBe "https://example.com/a?utm_source=x"
         }
     }
+
+    private fun AddURLActivity.row(id: Int): SwitchItemView = findViewById(id)
+
+    private fun View.textViews(): List<String> =
+        (this as ViewGroup)
+            .descendants
+            .filter { it is TextView && it !is SwitchCompat && it.isVisible }
+            .map { (it as TextView).text.toString() }
+            .toList()
 
     private fun AddURLActivity.textOf(id: Int): String = findViewById<TextView>(id).text.toString()
 

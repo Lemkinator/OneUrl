@@ -31,6 +31,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -60,6 +61,20 @@ class AddURLActivityScreenshotTest {
     @Config(qualifiers = "+night")
     fun addUrl_cleaned_dark() {
         captureCleaned("src/test/screenshots/add_url_cleaned_dark.png")
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h1800dp")
+    fun addUrl_cleaned_large_font() {
+        RuntimeEnvironment.setFontScale(2f)
+
+        captureCleaned("src/test/screenshots/add_url_cleaned_large_font.png")
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h1280dp-xhdpi")
+    fun addUrl_cleaned_tablet() {
+        captureCleaned("src/test/screenshots/add_url_cleaned_tablet.png")
     }
 
     private fun captureCleaned(fileName: String) {

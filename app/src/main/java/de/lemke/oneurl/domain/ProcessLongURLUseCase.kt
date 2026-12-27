@@ -63,9 +63,9 @@ class ProcessLongURLUseCase @Inject constructor(
     private val removeAffiliateCodes = RemoveParameters(AFFILIATE_RULES)
 
     operator fun invoke(text: String): ProcessedURL? {
-        val original = TargetURL.from(text) ?: return null
+        val typed = TargetURL.from(text) ?: return null
         val link = if (userSettings.findLinkInText) findLinkInText(text) else null
-        var url = link ?: original
+        var url = link ?: typed
         val steps = steps()
         // An unwrapped target can carry tracking parts or be a redirect link itself.
         val rounds = generateSequence { steps.mapNotNull { step -> step.apply(url)?.also { url = it.url } }.ifEmpty { null } }
@@ -76,7 +76,7 @@ class ProcessLongURLUseCase @Inject constructor(
                 .map { it.removed }
                 .toList()
         val removedText = listOfNotNull(link?.let { RemovedPart.SurroundingText })
-        return ProcessedURL(original, url, removedText + removedBySteps)
+        return ProcessedURL(url, removedText + removedBySteps)
     }
 
     private fun steps(): List<LongURLStep> =
