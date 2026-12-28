@@ -54,14 +54,11 @@ data class ProcessedURL(
 
     /** One part for each run of characters that share a reason. */
     private fun LinkPart.Kept.split(reasons: List<RemovalReason?>): List<LinkPart> {
-        var start = 0
-        return buildList {
-            for (end in 1..text.length) {
-                if (end < text.length && reasons[end] == reasons[start]) continue
-                val run = text.substring(start, end)
-                add(reasons[start]?.let { LinkPart.Removed(run, it) } ?: LinkPart.Kept(run))
-                start = end
-            }
+        val starts = text.indices.filter { it == 0 || reasons[it] != reasons[it - 1] }
+        return starts.zip(starts.drop(1) + text.length) { start, end ->
+            val run = text.substring(start, end)
+            val reason = reasons[start]
+            if (reason == null) LinkPart.Kept(run) else LinkPart.Removed(run, reason)
         }
     }
 }

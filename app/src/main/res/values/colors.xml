@@ -17,4 +17,5 @@
 <resources>
     <color name="primary_color">#8766C5</color>
     <color name="primary_color_themed">@color/primary_color</color>
+    <color name="removed_link_part">#6B6B70</color>
 </resources>

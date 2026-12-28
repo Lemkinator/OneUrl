@@ -18,6 +18,9 @@ package de.lemke.oneurl.ui
 
 import android.content.ClipboardManager
 import android.content.DialogInterface
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.StrikethroughSpan
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -64,6 +67,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
@@ -492,8 +496,12 @@ class AddURLActivityTest {
             idleMainLooper()
 
             activity.findViewById<View>(R.id.cleanedLink).isVisible.shouldBeTrue()
-            activity.textOf(R.id.cleanedLinkURL) shouldBe "Cleaned link: https://example.com/a"
-            activity.textOf(R.id.cleanedLinkRemoved) shouldBe "Removed: text around the link, utm_source"
+            val output = activity.output()
+            output.text.toString() shouldBe "Look at this https://example.com/a?utm_source=x"
+            output.struckTexts() shouldBe listOf("Look at this ", "?utm_source=x")
+            output.spanTexts<ForegroundColorSpan>() shouldBe listOf("Look at this ", "?utm_source=x")
+            output.spans<ForegroundColorSpan>().map { it.foregroundColor } shouldBe List(2) { 0xFF6B6B70.toInt() }
+            output.contentDescription shouldBe "Cleaned link: https://example.com/a\nRemoved: text around the link, utm_source"
             urlField.text.toString() shouldBe "Look at this https://example.com/a?utm_source=x"
         }
     }
@@ -524,7 +532,7 @@ class AddURLActivityTest {
             )
             idleMainLooper()
 
-            activity.textOf(R.id.cleanedLinkRemoved) shouldBe "Removed: redirect via www.google.com"
+            activity.output().contentDescription shouldBe "Cleaned link: https://example.com\nRemoved: redirect via www.google.com"
         }
     }
 
@@ -535,8 +543,9 @@ class AddURLActivityTest {
             urlField.setText("https://www.google.com/url?q=https%3A%2F%2Fexample.com%2Fa")
             idleMainLooper()
 
-            activity.textOf(R.id.cleanedLinkURL) shouldBe "Bereinigter Link: https://example.com/a"
-            activity.textOf(R.id.cleanedLinkRemoved) shouldBe "Entfernt: Weiterleitung über www.google.com"
+            activity.output().text.toString() shouldBe "https://www.google.com/url?q=https://example.com/a"
+            activity.output().contentDescription shouldBe
+                "Bereinigter Link: https://example.com/a\nEntfernt: Weiterleitung über www.google.com"
             activity.row(R.id.removeTrackingSwitch).title shouldBe "Tracking entfernen"
         }
     }
@@ -576,7 +585,7 @@ class AddURLActivityTest {
 
             userSettings.removeTracking.shouldBeTrue()
             output.isVisible.shouldBeTrue()
-            activity.textOf(R.id.cleanedLinkURL) shouldBe "Cleaned link: https://example.com/a"
+            activity.output().contentDescription shouldBe "Cleaned link: https://example.com/a\nRemoved: utm_source"
             urlField.text.toString() shouldBe "https://example.com/a?utm_source=x"
         }
     }
@@ -597,6 +606,27 @@ class AddURLActivityTest {
                 activity.textOf(R.id.editTextURL) shouldBe "https://example.com/a?utm_source=x"
                 activity.row(R.id.removeTrackingSwitch).isChecked.shouldBeFalse()
                 activity.findViewById<View>(R.id.cleanedLink).isVisible.shouldBeFalse()
+            }
+        }
+    }
+
+    @Test
+    fun `the output survives a recreation`() {
+        ActivityScenario.launch(AddURLActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.findViewById<EditText>(R.id.editTextURL).setText("Look at this https://example.com/a?utm_source=x")
+            }
+            idleMainLooper()
+
+            scenario.recreate()
+            idleMainLooper()
+
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.cleanedLink).isVisible.shouldBeTrue()
+                val output = activity.output()
+                output.text.toString() shouldBe "Look at this https://example.com/a?utm_source=x"
+                output.struckTexts() shouldBe listOf("Look at this ", "?utm_source=x")
+                output.contentDescription shouldBe "Cleaned link: https://example.com/a\nRemoved: text around the link, utm_source"
             }
         }
     }
@@ -633,18 +663,71 @@ class AddURLActivityTest {
     }
 
     @Test
-    fun `an unchanged output is not set again`() {
+    fun `the output has the text size of the field`() {
         withAddURLActivity { activity, urlField, _, _ ->
-            val output = activity.findViewById<TextView>(R.id.cleanedLinkURL)
+            urlField.setText("https://example.com/a?fbclid=Q")
+            idleMainLooper()
+
+            activity.output().textSize shouldBe urlField.textSize
+        }
+    }
+
+    @Test
+    fun `the output has the text size of the field at a large font scale`() {
+        RuntimeEnvironment.setFontScale(2f)
+
+        withAddURLActivity { activity, urlField, _, _ ->
+            urlField.setText("https://example.com/a?fbclid=Q")
+            idleMainLooper()
+
+            activity.output().textSize shouldBe urlField.textSize
+        }
+    }
+
+    @Test
+    fun `the output stands directly below the url field`() {
+        withAddURLActivity { activity, urlField, _, _ ->
+            val card = activity.findViewById<ViewGroup>(R.id.urlInputLayout)
+            val fieldLayout = card.getChildAt(card.indexOfChild(activity.output()) - 1) as ViewGroup
+
+            fieldLayout.descendants.contains(urlField).shouldBeTrue()
+        }
+    }
+
+    @Test
+    fun `the output is not set again while the link loads`() {
+        val pending = CompletableDeferred<Unit>()
+        shortURLClient.gate = pending
+
+        withAddURLActivity { activity, urlField, _, submit ->
             var changes = 0
             urlField.setText("https://example.com/a?utm_source=x")
             idleMainLooper()
-            output.addTextChangedListener { changes++ }
+            activity.output().addTextChangedListener { changes++ }
 
-            urlField.setText("https://example.com/a?utm_source=y")
+            submit()
             idleMainLooper()
 
+            activity.findViewById<View>(R.id.addUrlFooterProgress).isVisible.shouldBeTrue()
             changes shouldBe 0
+            pending.complete(Unit)
+            idleMainLooper()
+        }
+    }
+
+    @Test
+    fun `a switch that changes only what is crossed out updates the output`() {
+        withAddURLActivity { activity, urlField, _, _ ->
+            val link = "https://www.amazon.de/dp/B0?tag=blog-21&fbclid=Q"
+            urlField.setText(link)
+            idleMainLooper()
+            activity.output().struckTexts() shouldBe listOf("&fbclid=Q")
+
+            activity.row(R.id.removeAffiliateCodesSwitch).performClick()
+            idleMainLooper()
+
+            activity.output().struckTexts() shouldBe listOf("?tag=blog-21", "&fbclid=Q")
+            activity.output().text.toString() shouldBe link
         }
     }
 
@@ -666,6 +749,20 @@ class AddURLActivityTest {
     }
 
     private fun AddURLActivity.row(id: Int): SwitchItemView = findViewById(id)
+
+    private fun AddURLActivity.output(): TextView = findViewById(R.id.cleanedLink)
+
+    private fun TextView.struckTexts(): List<String> = spanTexts<StrikethroughSpan>()
+
+    private inline fun <reified T : Any> TextView.spans(): List<T> {
+        val spanned = text as Spanned
+        return spanned.getSpans(0, spanned.length, T::class.java).sortedBy(spanned::getSpanStart)
+    }
+
+    private inline fun <reified T : Any> TextView.spanTexts(): List<String> {
+        val spanned = text as Spanned
+        return spans<T>().map { spanned.substring(spanned.getSpanStart(it), spanned.getSpanEnd(it)) }
+    }
 
     private fun View.textViews(): List<String> =
         (this as ViewGroup)

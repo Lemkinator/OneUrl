@@ -97,17 +97,16 @@ class ProcessLongURLUseCase @Inject constructor(
                 .firstOrNull { URLParts.of(it.link).host.isNotEmpty() }
         val counting =
             if (first?.targetStart == null) first else LINK_START.matchAt(text, first.targetStart)?.let { text.linkAt(it.range.first) }
-        return counting?.let { found -> httpTargetOrNull(found.link)?.let { text.splitAround(found, it) } }
+        return counting?.let { text.splitAround(it) }
     }
 
-    private fun String.splitAround(
-        found: LinkInText,
-        target: TargetURL,
-    ): ProcessedURL {
-        val before = surroundingText(substring(0, found.start))
-        val behind = surroundingText(substring(found.start + found.link.length))
-        return ProcessedURL(listOfNotNull(before, LinkPart.Kept(target.value), behind))
-    }
+    /** The text before the link, the link as it goes out and the text behind it; null when the link is not clean. */
+    private fun String.splitAround(found: LinkInText): ProcessedURL? =
+        httpTargetOrNull(found.link)?.let { target ->
+            val before = surroundingText(substring(0, found.start))
+            val behind = surroundingText(substring(found.start + found.link.length))
+            ProcessedURL(listOfNotNull(before, LinkPart.Kept(target.value), behind))
+        }
 
     private fun surroundingText(text: String): LinkPart? =
         text.takeIf { it.isNotEmpty() }?.let { LinkPart.Removed(it, RemovalReason.SurroundingText) }

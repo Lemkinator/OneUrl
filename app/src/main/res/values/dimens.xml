@@ -15,5 +15,6 @@
     limitations under the License.
 -->
 <resources>
+    <dimen name="cleaned_link_text_size">17sp</dimen>
     <dimen name="list_item_qr_size">55dp</dimen>
 </resources>
