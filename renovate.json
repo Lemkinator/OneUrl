@@ -73,6 +73,12 @@
         "io.gitlab.arturbosch.detekt**",
         "com.diffplug.spotless**"
       ]
+    },
+    {
+      "matchPackageNames": [
+        "io.github.lemkinator**"
+      ],
+      "automerge": false
     }
   ]
 }
