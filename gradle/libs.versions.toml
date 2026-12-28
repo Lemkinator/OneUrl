@@ -20,7 +20,7 @@ androidx-test-ext-junit = "1.3.0"
 androidx-test-runner = "1.7.0"
 benchmark-macro = "1.5.0"
 bundler = "1.0.4"
-common-utils = "1.12.2"
+common-utils = "1.12.3"
 coroutines = "1.11.0"
 dependency-analysis = "3.21.0"
 detekt = "2.0.0-alpha.8"
@@ -36,7 +36,7 @@ kotlinx-serialization = "1.13.0"
 kover = "0.9.11"
 ksafe = "3.3.2"
 ksp = "2.3.14"
-# Used via spotless { kotlin { ktlint(libs.versions.ktlint.get()) } } — version-only ref, no library/plugin alias
+# The common-utils build plugin reads this by name for Spotless — version-only ref, no library/plugin alias
 #noinspection UnusedVersionCatalogEntry
 ktlint = "1.8.0"
 leakcanary = "2.14"
@@ -107,6 +107,9 @@ android-application = { id = "com.android.application", version.ref = "agp" }
 android-junit = { id = "de.mannodermaus.android-junit", version.ref = "junit-android-framework" }
 android-test = { id = "com.android.test", version.ref = "agp" }
 baselineprofile = { id = "androidx.baselineprofile", version.ref = "benchmark-macro" }
+common-utils-android-app = { id = "io.github.lemkinator.android-app", version.ref = "common-utils" }
+common-utils-android-benchmarks = { id = "io.github.lemkinator.android-benchmarks", version.ref = "common-utils" }
+common-utils-android-root = { id = "io.github.lemkinator.android-root", version.ref = "common-utils" }
 dependency-analysis = { id = "com.autonomousapps.dependency-analysis", version.ref = "dependency-analysis" }
 detekt = { id = "dev.detekt", version.ref = "detekt" }
 gradle-secrets = { id = "com.google.android.libraries.mapsplatform.secrets-gradle-plugin", version.ref = "gradle-secrets" }

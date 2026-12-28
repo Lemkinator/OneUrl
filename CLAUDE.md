@@ -36,10 +36,18 @@ Secret keys (API keys for Kurzelinks, URLhaus) go in `secrets.properties` (see `
 
 Debug APK has `applicationId = "de.lemke.oneurl.debug"` so it can coexist with release.
 
+### Shared Build Configuration
+
+The shared build configuration is the common-utils build plugin (`io.github.lemkinator.android-root`, `android-app`
+and `android-benchmarks`), at the `common-utils` version of the catalog. The module scripts hold what differs per app:
+identity, locales, test runner, the `APP_NAME` constant, the secrets and schema setup, the coverage floor and
+dependencies. They can override plugin values. The GMD device (`pixel9Api35`: Pixel 9 / API 35 / aosp / x86_64) comes from
+the plugin and is shared by `:app` instrumented tests and `:benchmarks` baseline profile generation.
+
 ### Baseline Profile & Benchmarks
 
 The baseline profile is generated automatically as part of every `assembleRelease` — no manual step
-and nothing committed to git (`app/build.gradle.kts`'s `baselineProfile { variants { create("release") { ... } } }`).
+and nothing committed to git (the `android-app` plugin turns on automatic generation for the `release` variant).
 PR CI passes `-Pandroidx.baselineprofile.skipgeneration` so a PR's `assembleRelease` never boots the
 GMD; the release workflow and a weekly smoke test (`baseline-profile.yml`) don't, so they always
 generate fresh. `./gradlew :app:generateBaselineProfile` still works standalone as a local diagnostic
@@ -169,8 +177,8 @@ downloads the Android framework jars it needs into `~/.m2` on the first run on a
 
 **Dependency analysis** — `./gradlew buildHealth` runs in the `check-formatting` CI job. It fails on unused
 dependencies, incorrect configurations and unused annotation processors; other advice warns, except "used transitive
-dependencies" (ignored: a version-less declaration of a transitive artifact protects nothing). The `dependencyAnalysis {}`
-block in the root `build.gradle.kts` holds one bundle, `leakcanary`: it names the primary and the two transitive
+dependencies" (ignored: a version-less declaration of a transitive artifact protects nothing). The `android-root` plugin
+configures one bundle, `leakcanary`: it names the primary and the two transitive
 internals the report lists, and it silences the "debugRuntimeOnly" advice for the `debugImplementation` leakcanary line. Report: `build/reports/dependency-analysis/build-health-report.txt`.
 
 **Pre-commit hook** — blocks commits with formatting violations. Opt in once per clone:
