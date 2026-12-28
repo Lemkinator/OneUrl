@@ -22,8 +22,8 @@ import io.kotest.matchers.shouldBe
 import java.io.File
 
 /**
- * `:benchmarks` is a `com.android.test` module and cannot depend on common-utils (see the SESL
- * exclusion comment in the root build.gradle.kts), so `BenchmarkUtils.kt` hardcodes this key
+ * `:benchmarks` is a `com.android.test` module and cannot depend on common-utils (it needs the genuine AOSP AndroidX,
+ * see `useSeslForks()` of the build plugin), so `BenchmarkUtils.kt` hardcodes this key
  * instead of importing it. Reads that file's actual declaration - not a second hardcoded literal -
  * so either a rename in common-utils or independent drift in the benchmark copy reddens this test
  * instead of silently breaking benchmark generation at runtime.
