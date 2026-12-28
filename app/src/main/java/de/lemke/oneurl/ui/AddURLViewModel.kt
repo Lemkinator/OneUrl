@@ -126,7 +126,7 @@ class AddURLViewModel @Inject constructor(
     }
 
     private fun showCleaning() {
-        val cleaned = processLongURL(typedText)?.takeIf { it.removed.isNotEmpty() }
+        val cleaned = processLongURL(typedText)?.takeIf { it.isChanged }
         state.update { it.copy(cleaningFeatures = userSettings.cleaningFeatures, cleaned = cleaned) }
     }
 

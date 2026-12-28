@@ -20,7 +20,7 @@ private const val SCHEME_SEPARATOR = "://"
 private val HTTP_SCHEME = Regex("^https?://", RegexOption.IGNORE_CASE)
 private val PORT = Regex(":[0-9]*$")
 
-/** A [TargetURL] split at the first `#`, then the first `?`. Every part keeps its spelling, so the parts join to the same text. */
+/** A [TargetURL] split at the first `#`, then the first `?`. Every part keeps its spelling, so a position counts as in the link. */
 internal data class URLParts(
     private val base: String,
     val query: String?,
@@ -45,9 +45,11 @@ internal data class URLParts(
 
     val hasFragment: Boolean get() = fragment != null
 
-    val parameters: List<QueryParameter> get() = query?.split('&').orEmpty().map(::QueryParameter)
-
-    fun toTargetURL(): TargetURL = TargetURL.ofSchemed(base + query?.let { "?$it" }.orEmpty() + fragment?.let { "#$it" }.orEmpty())
+    val parameters: List<QueryParameter>
+        get() {
+            var start = base.length + 1
+            return query?.split('&').orEmpty().map { text -> QueryParameter(text, start).also { start = it.end + 1 } }
+        }
 
     companion object {
         fun of(url: TargetURL): URLParts = of(url.value)
@@ -64,10 +66,12 @@ internal data class URLParts(
     }
 }
 
-/** One `&`-separated piece of a query, as typed. */
+/** One `&`-separated piece of a query, as typed; [start] is its position in the link. */
 internal class QueryParameter(
     val text: String,
+    val start: Int,
 ) {
+    val end: Int get() = start + text.length
     val name: String get() = text.substringBefore('=')
     val value: String get() = text.substringAfter('=', "")
 }

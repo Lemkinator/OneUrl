@@ -41,7 +41,7 @@ import de.lemke.oneurl.domain.model.AliasConfig
 import de.lemke.oneurl.domain.model.CleaningFeature
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.ProcessedURL
-import de.lemke.oneurl.domain.model.RemovedPart
+import de.lemke.oneurl.domain.model.RemovalReason
 import de.lemke.oneurl.domain.model.ShorteningProvider
 import de.lemke.oneurl.ui.ProviderInfoBottomSheet.Companion.showProviderInfoBottomSheet
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
@@ -156,7 +156,7 @@ class AddURLActivity : AppCompatActivity() {
         binding.cleanedLink.isVisible = cleaned != null
         if (cleaned == null) return
         binding.cleanedLinkURL.setTextIfChanged(getString(R.string.cleaned_link, cleaned.result.value))
-        val removed = cleaned.removed.flatMap { labelsOf(it) }.distinct()
+        val removed = cleaned.removalReasons.map { labelOf(it) }
         binding.cleanedLinkRemoved.setTextIfChanged(getString(R.string.removed_parts, removed.joinToString()))
     }
 
@@ -165,11 +165,11 @@ class AddURLActivity : AppCompatActivity() {
         if (text.toString() != value) text = value
     }
 
-    private fun labelsOf(part: RemovedPart): List<String> =
-        when (part) {
-            RemovedPart.SurroundingText -> listOf(getString(R.string.removed_surrounding_text))
-            is RemovedPart.Redirect -> listOf(getString(R.string.removed_redirect, part.host))
-            is RemovedPart.Parameters -> part.names
+    private fun labelOf(reason: RemovalReason): String =
+        when (reason) {
+            RemovalReason.SurroundingText -> getString(R.string.removed_surrounding_text)
+            is RemovalReason.Redirect -> getString(R.string.removed_redirect, reason.host)
+            is RemovalReason.Parameter -> reason.name
         }
 
     private fun renderLoadingState(state: AddUrlUiState) {

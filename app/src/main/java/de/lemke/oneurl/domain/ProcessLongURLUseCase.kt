@@ -18,11 +18,12 @@ package de.lemke.oneurl.domain
 
 import de.lemke.oneurl.data.UserSettings
 import de.lemke.oneurl.domain.model.AFFILIATE_RULES
+import de.lemke.oneurl.domain.model.LinkPart
 import de.lemke.oneurl.domain.model.LongURLStep
 import de.lemke.oneurl.domain.model.ProcessedURL
 import de.lemke.oneurl.domain.model.REDIRECT_RULES
+import de.lemke.oneurl.domain.model.RemovalReason
 import de.lemke.oneurl.domain.model.RemoveParameters
-import de.lemke.oneurl.domain.model.RemovedPart
 import de.lemke.oneurl.domain.model.TRACKING_RULES
 import de.lemke.oneurl.domain.model.TargetURL
 import de.lemke.oneurl.domain.model.URLParts
@@ -50,6 +51,7 @@ private const val MARKDOWN_TARGET = "]("
 
 /** A link as a text holds it; [targetStart] is set for a Markdown label and is where its target has to start. */
 private class LinkInText(
+    val start: Int,
     val link: String,
     val targetStart: Int?,
 )
@@ -63,20 +65,16 @@ class ProcessLongURLUseCase @Inject constructor(
     private val removeAffiliateCodes = RemoveParameters(AFFILIATE_RULES)
 
     operator fun invoke(text: String): ProcessedURL? {
-        val typed = TargetURL.from(text) ?: return null
-        val link = if (userSettings.findLinkInText) findLinkInText(text) else null
-        var url = link ?: typed
+        val trimmed = text.trim()
+        val typed = TargetURL.from(trimmed) ?: return null
+        val found = if (userSettings.findLinkInText) findLinkInText(trimmed) else null
+        var link = found ?: ProcessedURL(listOf(LinkPart.Kept(typed.value)))
         val steps = steps()
         // An unwrapped target can carry tracking parts or be a redirect link itself.
-        val rounds = generateSequence { steps.mapNotNull { step -> step.apply(url)?.also { url = it.url } }.ifEmpty { null } }
-        val removedBySteps =
-            rounds
-                .take(MAX_ROUNDS)
-                .flatten()
-                .map { it.removed }
-                .toList()
-        val removedText = listOfNotNull(link?.let { RemovedPart.SurroundingText })
-        return ProcessedURL(url, removedText + removedBySteps)
+        repeat(MAX_ROUNDS) {
+            steps.forEach { step -> step.edit(link.result)?.let { link = link.edited(it) } }
+        }
+        return link
     }
 
     private fun steps(): List<LongURLStep> =
@@ -90,8 +88,8 @@ class ProcessLongURLUseCase @Inject constructor(
      * In a text that holds more than a link, the first link with a host decides: it counts itself, or for a Markdown label the
      * link directly behind its `](`. Null when there is none or it is not clean.
      */
-    private fun findLinkInText(text: String): TargetURL? {
-        if (!text.trim().holdsMoreThanALink()) return null
+    private fun findLinkInText(text: String): ProcessedURL? {
+        if (!text.holdsMoreThanALink()) return null
         val first =
             LINK_START
                 .findAll(text)
@@ -99,8 +97,20 @@ class ProcessLongURLUseCase @Inject constructor(
                 .firstOrNull { URLParts.of(it.link).host.isNotEmpty() }
         val counting =
             if (first?.targetStart == null) first else LINK_START.matchAt(text, first.targetStart)?.let { text.linkAt(it.range.first) }
-        return counting?.let { httpTargetOrNull(it.link) }
+        return counting?.let { found -> httpTargetOrNull(found.link)?.let { text.splitAround(found, it) } }
     }
+
+    private fun String.splitAround(
+        found: LinkInText,
+        target: TargetURL,
+    ): ProcessedURL {
+        val before = surroundingText(substring(0, found.start))
+        val behind = surroundingText(substring(found.start + found.link.length))
+        return ProcessedURL(listOfNotNull(before, LinkPart.Kept(target.value), behind))
+    }
+
+    private fun surroundingText(text: String): LinkPart? =
+        text.takeIf { it.isNotEmpty() }?.let { LinkPart.Removed(it, RemovalReason.SurroundingText) }
 
     private fun String.holdsMoreThanALink(): Boolean = any { it.isWhitespace() } || first() in TEXT_STARTS
 
@@ -108,7 +118,7 @@ class ProcessLongURLUseCase @Inject constructor(
         val run = substring(start).takeWhile { !it.isWhitespace() && it !in LINK_END }
         val labelEnd = run.markdownLabelEnd()
         val link = run.take(labelEnd ?: run.length).withoutPunctuation()
-        return LinkInText(link, targetStart = labelEnd?.let { start + it + MARKDOWN_TARGET.length })
+        return LinkInText(start, link, targetStart = labelEnd?.let { start + it + MARKDOWN_TARGET.length })
     }
 
     /** Where a `](` stands whose `]` has no `[` in the link: what comes before it is the label of a Markdown link. */
