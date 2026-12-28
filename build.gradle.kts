@@ -15,7 +15,6 @@
  */
 
 import com.android.build.api.dsl.CommonExtension
-import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
 import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
 
@@ -64,78 +63,6 @@ dependencyAnalysis {
             primary(libs.leakcanary)
             includeDependency("com.squareup.leakcanary:leakcanary-android-core")
             includeDependency("com.squareup.leakcanary:leakcanary-object-watcher-android-core")
-        }
-    }
-}
-
-/**
- * Converts a camelCase or mixedCase string to ENV_VAR_STYLE (uppercase with underscores).
- * Example: githubAccessToken -> GITHUB_ACCESS_TOKEN
- */
-fun String.toEnvVarStyle(): String = replace(Regex("([a-z])([A-Z])"), "$1_$2").uppercase()
-
-/**
- * Note: To configure GitHub credentials, you have to generate an access token with at least `read:packages` scope at
- * https://github.com/settings/tokens/new and then add it to any of the following:
- *
- * - Add `ghUsername` and `ghAccessToken` to Global Gradle Properties
- * - Set `GH_USERNAME` and `GH_ACCESS_TOKEN` in your environment variables or
- * - Create a `github.properties` file in your project folder with the following content:
- *      ghUsername=&lt;YOUR_GITHUB_USERNAME&gt;
- *      ghAccessToken=&lt;YOUR_GITHUB_ACCESS_TOKEN&gt;
- */
-fun getProperty(key: String): String =
-    Properties()
-        .apply {
-            rootProject
-                .file("github.properties")
-                .takeIf { it.exists() }
-                ?.inputStream()
-                ?.use { load(it) }
-        }.getProperty(key)
-        ?: rootProject.findProperty(key)?.toString()
-        ?: System.getenv(key.toEnvVarStyle())
-        ?: throw GradleException("Property $key not found")
-
-val githubUsername = getProperty("ghUsername")
-val githubAccessToken = getProperty("ghAccessToken")
-
-allprojects {
-    repositories {
-        google {
-            content {
-                includeGroupByRegex("""com\.android.*""")
-                includeGroupByRegex("""com\.google.*""")
-                includeGroupByRegex("""androidx.*""")
-            }
-        }
-        mavenCentral()
-        exclusiveContent {
-            forRepository {
-                maven("https://maven.pkg.github.com/tribalfs/oneui-design") {
-                    credentials {
-                        username = githubUsername
-                        password = githubAccessToken
-                    }
-                }
-            }
-            filter {
-                includeGroup("io.github.tribalfs")
-                includeGroupByRegex("""sesl\..*""")
-            }
-        }
-        exclusiveContent {
-            forRepository {
-                maven("https://maven.pkg.github.com/lemkinator/common-utils") {
-                    credentials {
-                        username = githubUsername
-                        password = githubAccessToken
-                    }
-                }
-            }
-            filter {
-                includeGroup("io.github.lemkinator")
-            }
         }
     }
 }

@@ -9,9 +9,9 @@ public APIs, checks URLs against URLhaus before shortening, and generates QR cod
 
 ## Build & Run
 
-Requires GitHub credentials to access private Maven packages (`oneui-design`, `common-utils`). Provide via any of:
+Requires GitHub credentials to access private Maven packages (`oneui-design`, `common-utils`). The access token needs the
+`read:packages` scope. Create it at https://github.com/settings/tokens/new. Provide via any of:
 
-- `github.properties` in project root: `ghUsername=...` / `ghAccessToken=...` (needs `read:packages` scope)
 - Global Gradle properties: `ghUsername` / `ghAccessToken`
 - Environment variables: `GH_USERNAME` / `GH_ACCESS_TOKEN`
 
