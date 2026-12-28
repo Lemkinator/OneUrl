@@ -126,11 +126,13 @@ internal class RemoveParameters(
     private fun queryCuts(
         parameters: List<QueryParameter>,
         removed: List<QueryParameter>,
-    ): List<Cut> =
-        parameters.map { piece ->
-            val name = if (piece in removed) piece.name else removed.first().name
+    ): List<Cut> {
+        val removedPieces = removed.toSet()
+        return parameters.map { piece ->
+            val name = if (piece in removedPieces) piece.name else removed.first().name
             Cut(piece.start - 1 until piece.end, RemovalReason.Parameter(name))
         }
+    }
 
     /** A piece takes the `&` behind it, and behind the last kept piece the one in front of it. */
     private fun pieceCuts(

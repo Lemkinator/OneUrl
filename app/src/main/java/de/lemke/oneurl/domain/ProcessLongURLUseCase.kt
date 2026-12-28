@@ -71,9 +71,11 @@ class ProcessLongURLUseCase @Inject constructor(
         var link = found ?: ProcessedURL(listOf(LinkPart.Kept(typed.value)))
         val steps = steps()
         // An unwrapped target can carry tracking parts or be a redirect link itself.
-        repeat(MAX_ROUNDS) {
+        var rounds = 0
+        do {
+            val before = link
             steps.forEach { step -> step.edit(link.result)?.let { link = link.edited(it) } }
-        }
+        } while (++rounds < MAX_ROUNDS && link != before)
         return link
     }
 
