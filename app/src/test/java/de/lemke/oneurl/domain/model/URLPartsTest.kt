@@ -78,15 +78,10 @@ class URLPartsTest : ShouldSpec(
             }
         }
 
-        context("parts join to the same text") {
-            withData(
-                "https://example.com",
-                "https://example.com/a?",
-                "https://example.com/a#",
-                "https://example.com/a?b=1%26c=2&&d#e?f#g",
-            ) { text ->
-                partsOf(text).toTargetURL().value shouldBe text
-            }
+        should("hold each query piece as typed with its position") {
+            val parameters = partsOf("https://example.com/a?b=1%26c=2&&d#e?f#g").parameters
+
+            parameters.map { it.text to it.start } shouldBe listOf("b=1%26c=2" to 22, "" to 32, "d" to 33)
         }
 
         context("a country domain pattern") {

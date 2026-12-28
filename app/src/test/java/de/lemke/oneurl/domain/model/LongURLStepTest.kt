@@ -80,6 +80,28 @@ class LongURLStepTest : ShouldSpec(
             }
         }
 
+        context("marks what it removes in place") {
+            withData(
+                "?utm_source=x&id=5" to "?⟦utm_source=x&⟧id=5",
+                "?id=5&utm_source=x&b=2" to "?id=5&⟦utm_source=x&⟧b=2",
+                "?id=5&fbclid=Q" to "?id=5⟦&fbclid=Q⟧",
+                "?fbclid=1&id=5&id=6&fbclid=2" to "?⟦fbclid=1&⟧id=5&id=6⟦&fbclid=2⟧",
+                "?id=5&utm_source=x&fbclid=Q" to "?id=5⟦&utm_source=x⟧⟦&fbclid=Q⟧",
+                "?fbclid=Q" to "⟦?fbclid=Q⟧",
+                "?utm_source=x&fbclid=Q" to "⟦?utm_source=x⟧⟦&fbclid=Q⟧",
+                "?fbclid=Q&" to "⟦?fbclid=Q&⟧",
+                "?&fbclid=Q" to "⟦?&fbclid=Q⟧",
+                "?&&id=5&utm_source=x&" to "?&&id=5&⟦utm_source=x&⟧",
+                "?fbclid=Q#top" to "⟦?fbclid=Q⟧#top",
+                "?b=1%26c=2&fbclid=Q#top" to "?b=1%26c=2⟦&fbclid=Q⟧#top",
+                "\u0020?fbclid=Q" to "⟦\u0020?fbclid=Q⟧",
+                "?id=5\u0020&fbclid=Q" to "?id=5⟦\u0020&fbclid=Q⟧",
+                "?q=café😀&fbclid=😀" to "?q=café😀⟦&fbclid=😀⟧",
+            ) { (tail, marked) ->
+                removeTracking.editing("https://example.com/a$tail").marked() shouldBe "https://example.com/a$marked"
+            }
+        }
+
         context("leaves a link without tracking parts") {
             withData(
                 "https://example.com/a",
@@ -91,7 +113,7 @@ class LongURLStepTest : ShouldSpec(
                 "https://example.com/a?utm_source=x;id=5",
                 "https://example.com/a?utm_source;id=5",
             ) { text ->
-                removeTracking.apply(target(text)) shouldBe null
+                removeTracking.edit(target(text)) shouldBe null
             }
         }
 
@@ -100,13 +122,13 @@ class LongURLStepTest : ShouldSpec(
                 "https://example.com/f?utm_source=x&%73ig=ab",
                 "https://example.com/f?utm_source=x&id=5;sig=ab",
             ) { text ->
-                removeTracking.apply(target(text)) shouldBe null
+                removeTracking.edit(target(text)) shouldBe null
             }
         }
 
         context("leaves a signed link whole") {
             withData("signature", "Sig", "X-Amz-Signature", "x-goog-signature") { name ->
-                removeTracking.apply(target("https://example.com/f?utm_source=x&$name=ab")) shouldBe null
+                removeTracking.edit(target("https://example.com/f?utm_source=x&$name=ab")) shouldBe null
             }
         }
 
@@ -129,7 +151,7 @@ class LongURLStepTest : ShouldSpec(
             }
 
             should("leave the same name on another site") {
-                removeAffiliateCodes.apply(target("https://example.com/?tag=news")) shouldBe null
+                removeAffiliateCodes.edit(target("https://example.com/?tag=news")) shouldBe null
             }
         }
 
@@ -153,9 +175,9 @@ class LongURLStepTest : ShouldSpec(
                 Unwrap("https://lm.facebook.com/l.php?u=https%3A%2F%2Fexample.com", "https://example.com", "lm.facebook.com"),
                 Unwrap("https://l.messenger.com/l.php?u=https%3A%2F%2Fexample.com", "https://example.com", "l.messenger.com"),
             ) { (text, result, host) ->
-                val step = unwrapRedirects.apply(target(text))
-                step?.url?.value shouldBe result
-                step?.removed shouldBe RemovedPart.Redirect(host)
+                val link = unwrapRedirects.editing(text)
+                link.result.value shouldBe result
+                link.removalReasons shouldBe listOf(RemovalReason.Redirect(host))
             }
         }
 
@@ -178,7 +200,7 @@ class LongURLStepTest : ShouldSpec(
                 "https://google.com.evil.example/url?q=https%3A%2F%2Fexample.com",
                 "https://example.com/login?next=https://x.com/a",
             ) { text ->
-                unwrapRedirects.apply(target(text)) shouldBe null
+                unwrapRedirects.edit(target(text)) shouldBe null
             }
         }
     },
@@ -198,8 +220,16 @@ private data class Unwrap(
 
 private fun target(text: String) = requireNotNull(TargetURL.from(text))
 
-private fun RemoveParameters.shouldRemove(removal: Removal) {
-    val step = apply(target(removal.text))
-    step?.url?.value shouldBe removal.result
-    step?.removed shouldBe RemovedPart.Parameters(removal.names)
+private fun LongURLStep.editing(text: String): ProcessedURL {
+    val target = target(text)
+    return ProcessedURL(listOf(LinkPart.Kept(target.value))).edited(requireNotNull(edit(target)))
 }
+
+private fun RemoveParameters.shouldRemove(removal: Removal) {
+    val link = editing(removal.text)
+    link.result.value shouldBe removal.result
+    link.removalReasons shouldBe removal.names.map(RemovalReason::Parameter)
+}
+
+/** The whole link with each removed part between `⟦` and `⟧`. */
+internal fun ProcessedURL.marked(): String = parts.joinToString("") { if (it is LinkPart.Removed) "⟦${it.text}⟧" else it.text }

@@ -20,7 +20,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.widget.TextView
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -41,7 +40,7 @@ import de.lemke.oneurl.domain.model.AliasConfig
 import de.lemke.oneurl.domain.model.CleaningFeature
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.ProcessedURL
-import de.lemke.oneurl.domain.model.RemovedPart
+import de.lemke.oneurl.domain.model.RemovalReason
 import de.lemke.oneurl.domain.model.ShorteningProvider
 import de.lemke.oneurl.ui.ProviderInfoBottomSheet.Companion.showProviderInfoBottomSheet
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
@@ -56,6 +55,7 @@ class AddURLActivity : AppCompatActivity() {
     private val providerRow by lazy { ProviderRow(binding.providerSelection) }
     private val viewModel: AddURLViewModel by viewModels()
     private var isInitialized = false
+    private var renderedLink: ProcessedURL? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -153,23 +153,29 @@ class AddURLActivity : AppCompatActivity() {
     }
 
     private fun renderCleanedLink(cleaned: ProcessedURL?) {
+        // A switch can change only what is crossed out, and setting a text again makes a screen reader read it again.
+        if (cleaned == renderedLink) return
+        renderedLink = cleaned
+        if (cleaned != null) {
+            // Both before the view shows: a hidden view sends no accessibility event.
+            binding.cleanedLink.contentDescription = descriptionOf(cleaned)
+            binding.cleanedLink.text = cleaned.toStyledText(getColor(R.color.removed_link_part))
+        }
         binding.cleanedLink.isVisible = cleaned != null
-        if (cleaned == null) return
-        binding.cleanedLinkURL.setTextIfChanged(getString(R.string.cleaned_link, cleaned.result.value))
-        val removed = cleaned.removed.flatMap { labelsOf(it) }.distinct()
-        binding.cleanedLinkRemoved.setTextIfChanged(getString(R.string.removed_parts, removed.joinToString()))
     }
 
-    /** Setting a text again makes a screen reader read it again. */
-    private fun TextView.setTextIfChanged(value: String) {
-        if (text.toString() != value) text = value
+    /** A screen reader does not say that text is crossed out, so it gets the clean link and the names of the removed parts. */
+    private fun descriptionOf(cleaned: ProcessedURL): String {
+        val link = getString(R.string.cleaned_link, cleaned.result.value)
+        val removed = getString(R.string.removed_parts, cleaned.removalReasons.joinToString { labelOf(it) })
+        return "$link\n$removed"
     }
 
-    private fun labelsOf(part: RemovedPart): List<String> =
-        when (part) {
-            RemovedPart.SurroundingText -> listOf(getString(R.string.removed_surrounding_text))
-            is RemovedPart.Redirect -> listOf(getString(R.string.removed_redirect, part.host))
-            is RemovedPart.Parameters -> part.names
+    private fun labelOf(reason: RemovalReason): String =
+        when (reason) {
+            RemovalReason.SurroundingText -> getString(R.string.removed_surrounding_text)
+            is RemovalReason.Redirect -> getString(R.string.removed_redirect, reason.host)
+            is RemovalReason.Parameter -> reason.name
         }
 
     private fun renderLoadingState(state: AddUrlUiState) {

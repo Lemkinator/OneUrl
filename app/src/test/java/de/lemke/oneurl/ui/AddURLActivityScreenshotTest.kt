@@ -35,6 +35,9 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+private const val REDIRECT_LINK =
+    "https://www.google.com/url?sa=t&url=https%3A%2F%2Fexample.com%2Farticle%3Fid%3D5%26utm_source%3Dnewsletter&usg=x"
+
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
 @Config(application = HiltTestApplication::class, sdk = [36])
@@ -77,8 +80,22 @@ class AddURLActivityScreenshotTest {
         captureCleaned("src/test/screenshots/add_url_cleaned_tablet.png")
     }
 
-    private fun captureCleaned(fileName: String) {
-        userSettings.lastURL = "Look at this https://example.com/article?id=5&utm_source=newsletter"
+    @Test
+    fun addUrl_cleaned_redirect() {
+        captureCleaned("src/test/screenshots/add_url_cleaned_redirect.png", REDIRECT_LINK)
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land")
+    fun addUrl_cleaned_landscape() {
+        captureCleaned("src/test/screenshots/add_url_cleaned_landscape.png", REDIRECT_LINK)
+    }
+
+    private fun captureCleaned(
+        fileName: String,
+        text: String = "Look at this https://example.com/article?id=5&utm_source=newsletter",
+    ) {
+        userSettings.lastURL = text
         ActivityScenario.launch(AddURLActivity::class.java).use {
             onView(isRoot()).captureRoboImage(fileName)
         }

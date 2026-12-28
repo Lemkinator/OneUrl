@@ -22,12 +22,19 @@ private val SIGNATURE_NAMES = setOf("signature", "sig", "x-amz-signature", "x-go
 
 /** One change to a link; null when the link has nothing for this step. */
 internal interface LongURLStep {
-    fun apply(url: TargetURL): StepResult?
+    fun edit(url: TargetURL): LinkEdit?
 }
 
-internal class StepResult(
-    val url: TargetURL,
-    val removed: RemovedPart,
+/** Characters of `url.value` that go away; [range] counts in the link the step got. */
+internal class Cut(
+    val range: IntRange,
+    val reason: RemovalReason,
+)
+
+/** The [cuts] do not overlap. [target] replaces the text that stays, for a redirect target that shows decoded. */
+internal class LinkEdit(
+    val cuts: List<Cut>,
+    val target: TargetURL? = null,
 )
 
 internal sealed interface HostPattern {
@@ -77,19 +84,22 @@ internal class ParameterRule(
 internal class UnwrapRedirects(
     private val rules: List<RedirectRule>,
 ) : LongURLStep {
-    override fun apply(url: TargetURL): StepResult? {
+    override fun edit(url: TargetURL): LinkEdit? {
         val parts = URLParts.of(url)
         val rule = rules.firstOrNull { !parts.hasFragment && it.matches(parts) }
-        val target = rule?.encodedTarget(parts.parameters)?.let(::decodedTarget)
-        return target?.let { StepResult(it, RemovedPart.Redirect(parts.host)) }
+        val encoded = rule?.targetParameter(parts.parameters) ?: return null
+        return decodedTarget(encoded.value)?.let { target ->
+            val reason = RemovalReason.Redirect(parts.host)
+            val wrapper = listOf(0 until encoded.end - encoded.value.length, encoded.end until url.value.length)
+            LinkEdit(wrapper.filterNot { it.isEmpty() }.map { Cut(it, reason) }, target)
+        }
     }
 
-    private fun RedirectRule.encodedTarget(parameters: List<QueryParameter>): String? =
+    private fun RedirectRule.targetParameter(parameters: List<QueryParameter>): QueryParameter? =
         targetNames
             .map { name -> parameters.filter { it.name == name } }
             .firstOrNull { it.isNotEmpty() }
             ?.singleOrNull()
-            ?.value
 
     private fun decodedTarget(encoded: String): TargetURL? {
         // A plain '?' starts parameters that the wrapper's '&' split cuts off; a plain '+' is a space or a plus.
@@ -102,21 +112,42 @@ internal class UnwrapRedirects(
 internal class RemoveParameters(
     private val rules: List<ParameterRule>,
 ) : LongURLStep {
-    override fun apply(url: TargetURL): StepResult? {
+    override fun edit(url: TargetURL): LinkEdit? {
         val parts = URLParts.of(url)
         val parameters = parts.parameters
         val hostRules = if (parameters.holdSignature()) emptyList() else rules.filter { it.appliesTo(parts.host) }
         // Some servers split at ';' too, so such a piece can hold real data behind the tracking name.
         val (removed, kept) = parameters.partition { piece -> ';' !in piece.text && hostRules.any { it.covers(piece.name) } }
         if (removed.isEmpty()) return null
-        val query = kept.joinToString("&") { it.text }.ifEmpty { null }
-        return StepResult(parts.copy(query = query).toTargetURL(), RemovedPart.Parameters(removed.map { it.name }.distinct()))
+        return LinkEdit(if (kept.joinToString("&") { it.text }.isEmpty()) queryCuts(parameters, removed) else pieceCuts(removed, kept))
     }
+
+    /** No query text stays: every piece goes, each with the `?` or `&` in front of it. */
+    private fun queryCuts(
+        parameters: List<QueryParameter>,
+        removed: List<QueryParameter>,
+    ): List<Cut> {
+        val removedPieces = removed.toSet()
+        return parameters.map { piece ->
+            val name = if (piece in removedPieces) piece.name else removed.first().name
+            Cut(piece.start - 1 until piece.end, RemovalReason.Parameter(name))
+        }
+    }
+
+    /** A piece takes the `&` behind it, and behind the last kept piece the one in front of it. */
+    private fun pieceCuts(
+        removed: List<QueryParameter>,
+        kept: List<QueryParameter>,
+    ): List<Cut> =
+        removed.map { piece ->
+            val range = if (piece.start < kept.last().start) piece.start..piece.end else piece.start - 1 until piece.end
+            Cut(range, RemovalReason.Parameter(piece.name))
+        }
 
     /** Looks for a signature name as a server can read it: percent-encoded, or behind a `;`. */
     private fun List<QueryParameter>.holdSignature(): Boolean =
         flatMap { it.text.split(';') }
-            .map { QueryParameter(it).name }
+            .map { it.substringBefore('=') }
             .any { (decodedOrNull(it) ?: it).lowercase() in SIGNATURE_NAMES }
 }
 

@@ -133,6 +133,20 @@
 
                 </com.google.android.material.textfield.TextInputLayout>
 
+                <TextView
+                    android:id="@+id/cleanedLink"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="20dp"
+                    android:layout_marginBottom="10dp"
+                    android:accessibilityLiveRegion="polite"
+                    android:breakStrategy="simple"
+                    android:hyphenationFrequency="none"
+                    android:textColor="?android:textColorPrimary"
+                    android:textDirection="ltr"
+                    android:textSize="@dimen/cleaned_link_text_size"
+                    android:visibility="gone" />
+
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/textInputLayoutAlias"
                     android:layout_width="match_parent"
@@ -216,34 +230,6 @@
                     app:summaryOff="@string/remove_affiliate_codes_summary"
                     app:summaryOn="@string/remove_affiliate_codes_summary"
                     app:title="@string/remove_affiliate_codes" />
-
-                <LinearLayout
-                    android:id="@+id/cleanedLink"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:visibility="gone">
-
-                    <View style="@style/OneUI.ListDividerStyle" />
-
-                    <TextView
-                        android:id="@+id/cleanedLinkURL"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:accessibilityLiveRegion="polite"
-                        android:paddingHorizontal="?android:attr/listPreferredItemPaddingStart"
-                        android:paddingTop="16dp"
-                        android:textColor="@color/commonutils_secondary_text_icon_color_themed" />
-
-                    <TextView
-                        android:id="@+id/cleanedLinkRemoved"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:paddingHorizontal="?android:attr/listPreferredItemPaddingStart"
-                        android:paddingBottom="16dp"
-                        android:textColor="@color/commonutils_secondary_text_icon_color_themed" />
-
-                </LinearLayout>
 
             </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
