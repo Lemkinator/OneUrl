@@ -1,0 +1,10 @@
+N: android=http://schemas.android.com/apk/res/android (line=17)
+  E: manifest (line=17)
+    A: http://schemas.android.com/apk/res/android:versionCode(0x0101021b)=33
+      E: application (line=43)
+        A: http://schemas.android.com/apk/res/android:theme(0x01010000)=@0x7f1301a6
+          E: provider (line=178)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.mlkit.common.internal.MlKitInitProvider" (Raw: "com.google.mlkit.common.internal.MlKitInitProvider")
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=false
+            A: http://schemas.android.com/apk/res/android:authorities(0x01010018)="de.lemke.geticon.mlkitinitprovider" (Raw: "de.lemke.geticon.mlkitinitprovider")
+            A: http://schemas.android.com/apk/res/android:initOrder(0x0101001a)=99
