@@ -24,7 +24,7 @@ Secret keys (API keys for Kurzelinks, URLhaus) go in `secrets.properties` (see `
 # Release build (requires signing config in gradle.properties)
 ./gradlew assembleRelease
 
-# Install on connected device
+# Install on every connected device, or on ANDROID_SERIAL
 ./gradlew installDebug
 
 # Run lint
@@ -60,7 +60,7 @@ not a foreground shell with a short timeout; it takes ~9-10 minutes:
 
 Run macrobenchmarks manually on a **connected physical device**, never the GMD (the library flags an
 emulator as an `EMULATOR` error condition) — never in CI, only after touching the startup path or a
-benchmarked journey. Set `ANDROID_SERIAL` to a test phone:
+benchmarked journey. Set `ANDROID_SERIAL` to a test phone: the run uses the application ID of the installed release app.
 
 ```bash
 ./gradlew :benchmarks:connectedBenchmarkReleaseAndroidTest
@@ -202,7 +202,7 @@ after touching `libs.versions.toml` or a dependency block.
 ```
 
 If instrumented code changes, also run `./gradlew connectedDebugAndroidTest` with `ANDROID_SERIAL` set to a test phone. Without it,
-Gradle runs on every connected device and uninstalls the app afterwards, data included. The managed-device tests
+Gradle runs on every connected device. It uninstalls the debug app afterwards, data included. The managed-device tests
 (`pixel9Api35DebugAndroidTest`) run in CI only.
 
 If `spotlessCheck` fails, fix with `./gradlew spotlessApply` then re-run. If a screenshot golden mismatch is expected
