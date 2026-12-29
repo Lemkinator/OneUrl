@@ -76,7 +76,7 @@ class URLAdapter(
 
     var onClickItemFavorite: ((Int, URL) -> Unit)? = null
 
-    var onLongClickItem: (() -> Unit)? = null
+    var onLongClickItem: ((View) -> Unit)? = null
 
     var highlightWord = ""
         set(value) {
@@ -110,7 +110,7 @@ class URLAdapter(
                 onClickItem?.invoke(position, currentList[position], this@apply)
             }
             itemView.setOnLongClickListener {
-                onLongClickItem?.invoke()
+                onLongClickItem?.invoke(itemView)
                 true
             }
             listItemFav.setOnClickListener {

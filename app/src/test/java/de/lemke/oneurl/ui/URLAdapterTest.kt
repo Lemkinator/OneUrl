@@ -325,13 +325,13 @@ class URLAdapterTest {
     fun `itemView long-click invokes onLongClickItem and returns true`() {
         val url = testUrl("https://short.url/longclick")
         withAttachedAdapter(listOf(url)) { adapter, holder ->
-            var invoked = false
-            adapter.onLongClickItem = { invoked = true }
+            var longClickedRow: View? = null
+            adapter.onLongClickItem = { longClickedRow = it }
 
             val handled = holder.itemView.performLongClick()
 
             handled.shouldBeTrue()
-            invoked.shouldBeTrue()
+            longClickedRow shouldBe holder.itemView
         }
     }
 
