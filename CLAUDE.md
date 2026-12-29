@@ -60,7 +60,7 @@ not a foreground shell with a short timeout; it takes ~9-10 minutes:
 
 Run macrobenchmarks manually on a **connected physical device**, never the GMD (the library flags an
 emulator as an `EMULATOR` error condition) — never in CI, only after touching the startup path or a
-benchmarked journey:
+benchmarked journey. Set `ANDROID_SERIAL` to a test phone:
 
 ```bash
 ./gradlew :benchmarks:connectedBenchmarkReleaseAndroidTest
@@ -201,7 +201,8 @@ after touching `libs.versions.toml` or a dependency block.
 ./gradlew spotlessCheck detektMain detektTest buildHealth lintDebug testDebugUnitTest koverVerifyDebug koverHtmlReportDebug verifyRoborazziDebug assembleRelease "-Pandroidx.baselineprofile.skipgeneration" -x :benchmarks:pixel9Api35Setup
 ```
 
-If instrumented code changes, also run `./gradlew connectedDebugAndroidTest` on a connected test phone. The managed-device tests
+If instrumented code changes, also run `./gradlew connectedDebugAndroidTest` with `ANDROID_SERIAL` set to a test phone. Without it,
+Gradle runs on every connected device and uninstalls the app afterwards, data included. The managed-device tests
 (`pixel9Api35DebugAndroidTest`) run in CI only.
 
 If `spotlessCheck` fails, fix with `./gradlew spotlessApply` then re-run. If a screenshot golden mismatch is expected
