@@ -55,6 +55,7 @@ import de.lemke.commonutils.ui.utils.restoreSearchAndActionMode
 import de.lemke.commonutils.ui.utils.saveSearchAndActionMode
 import de.lemke.commonutils.ui.utils.setupHeaderAndNavRail
 import de.lemke.commonutils.ui.utils.singleLaunchActivity
+import de.lemke.commonutils.ui.utils.startSelectionFromLongClick
 import de.lemke.commonutils.ui.utils.tappedFile
 import de.lemke.commonutils.ui.utils.toast
 import de.lemke.oneurl.BuildConfig
@@ -301,9 +302,8 @@ class MainActivity :
             }
         }
         onClickItemFavorite = { _, url -> viewModel.setFavorite(url, !url.favorite) }
-        onLongClickItem = {
-            if (!isActionMode) launchActionMode()
-            binding.urlList.seslStartLongPressMultiSelection()
+        onLongClickItem = { row ->
+            binding.urlList.startSelectionFromLongClick(row, { if (!isActionMode) launchActionMode() }) { toggleItem(getItemId(it), it) }
         }
     }
 

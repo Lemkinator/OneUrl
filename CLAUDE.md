@@ -95,7 +95,7 @@ exposes them as `export: StateFlow<BitmapExport>`. `Context.launchBitmapExport` 
 
 **Backup** — `data/backup/` holds `UrlBackupSection`, the one `urls` section of a common-utils backup, over `UrlBackupEntry` (a serializable DTO,
 never `URLDb`). Merge keys by short URL and keeps the phone's entry, favorite when either side is; the `added` stamp travels as ISO-8601 text with
-its offset. `RoomBackupTransaction` runs the engine in one Room transaction. OneUrl signs nothing, so its `.oneurl` files stay plain zips. A tapped file (`MainActivity`, filter on `application/octet-stream`) opens the settings with its preview; every file goes to the backup reader. The
+its offset. `RoomBackupTransaction` runs the engine in one Room transaction. OneUrl signs nothing, so its `.oneurl` files stay plain zips. A tapped or shared file (`MainActivity`, `VIEW` and `SEND` filters on `application/octet-stream`) opens the settings with its preview; every file goes to the backup reader. The type keeps a shared file apart from a shared link (`text/plain`). The
 Import/Export category comes from `commonutilsR.xml.preferences_backup` in `settingsPreferences`, which `App.onCreate` passes to `setupCommonUtilsSettingsActivity`.
 
 **common-utils** — the app declares `io.github.lemkinator:common-utils-app`, which brings `common-utils-android` and

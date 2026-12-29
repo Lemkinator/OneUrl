@@ -17,9 +17,14 @@
 package de.lemke.oneurl.ui
 
 import android.os.Looper
+import android.os.SystemClock
+import android.view.KeyEvent
 import android.view.Menu
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.IdRes
 import androidx.core.view.descendants
 import androidx.core.view.isVisible
@@ -44,6 +49,7 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
 import java.time.Duration
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
@@ -243,7 +249,7 @@ class MainActivitySelectionTest {
         val url = urlRepository.seedUrl("https://da.gd/delete1")
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
-            scenario.onActivity { activity -> activity.selectFirstItemInActionMode() }
+            scenario.onActivity { activity -> activity.longClickFirstItem() }
             idleMainLooper()
             scenario.onActivity { activity -> activity.clickActionModeMenuItem(R.id.menu_item_delete) }
             idleMainLooper()
@@ -256,7 +262,7 @@ class MainActivitySelectionTest {
         val url = urlRepository.seedUrl("https://da.gd/bulkfav1", favorite = false)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
-            scenario.onActivity { activity -> activity.selectFirstItemInActionMode() }
+            scenario.onActivity { activity -> activity.longClickFirstItem() }
             idleMainLooper()
             scenario.onActivity { activity -> activity.clickActionModeMenuItem(R.id.menu_item_add_to_favorites) }
             idleMainLooper()
@@ -269,7 +275,7 @@ class MainActivitySelectionTest {
         val url = urlRepository.seedUrl("https://da.gd/bulkunfav1", favorite = true)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
-            scenario.onActivity { activity -> activity.selectFirstItemInActionMode() }
+            scenario.onActivity { activity -> activity.longClickFirstItem() }
             idleMainLooper()
             scenario.onActivity { activity -> activity.clickActionModeMenuItem(R.id.menu_item_remove_from_favorites) }
             idleMainLooper()
@@ -282,7 +288,7 @@ class MainActivitySelectionTest {
         urlRepository.seedUrl("https://da.gd/unmappedaction1")
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
-            scenario.onActivity { activity -> activity.selectFirstItemInActionMode() }
+            scenario.onActivity { activity -> activity.longClickFirstItem() }
             idleMainLooper()
             scenario.onActivity { activity ->
                 val menu = activity.bottomActionModeBar().menu
@@ -314,6 +320,53 @@ class MainActivitySelectionTest {
         }
     }
 
+    @Test
+    fun `a long click without a finger on an untouched list selects that row`() =
+        withThreeRows {
+            longClickWithoutFinger(1)
+            findViewById<NavDrawerLayout>(R.id.drawerLayout).isActionMode.shouldBeTrue()
+            selectedPositions() shouldBe listOf(1)
+        }
+
+    @Test
+    fun `a long click without a finger after a tap on another row selects only the clicked row`() =
+        withThreeRows {
+            tap(2)
+            longClickWithoutFinger(0)
+            selectedPositions() shouldBe listOf(0)
+        }
+
+    @Test
+    fun `a held Enter key selects the focused row`() =
+        withThreeRows {
+            holdEnter(1)
+            selectedPositions() shouldBe listOf(1)
+        }
+
+    @Test
+    fun `a long press and drag with a finger selects the dragged rows`() =
+        withThreeRows {
+            dragWithFinger(from = 0, to = 1, holdFirst = true)
+            selectedPositions() shouldBe listOf(0, 1)
+        }
+
+    @Test
+    fun `a swipe after a long click without a finger selects no rows`() =
+        withThreeRows {
+            tap(2)
+            longClickWithoutFinger(0)
+            dragWithFinger(from = 2, to = 1, holdFirst = false)
+            selectedPositions() shouldBe listOf(0)
+        }
+
+    @Test
+    fun `long clicks without a finger during a selection add each clicked row`() =
+        withThreeRows {
+            longClickWithoutFinger(0)
+            longClickWithoutFinger(1)
+            selectedPositions() shouldBe listOf(0, 1)
+        }
+
     private fun MainActivity.bottomActionModeBar(): BottomNavigationView =
         findViewById<ViewGroup>(designR.id.tbl_footer_parent).descendants.filterIsInstance<BottomNavigationView>().single()
 
@@ -335,14 +388,77 @@ class MainActivitySelectionTest {
         }
     }
 
-    private fun MainActivity.selectAllView(): View = findViewById(designR.id.toolbarlayout_selectall)
+    private fun seedThreeUrls() = (1..3).forEach { urlRepository.seedUrl("https://da.gd/longclick$it") }
 
-    private fun MainActivity.selectFirstItemInActionMode() {
-        longClickFirstItem()
+    private fun withThreeRows(block: MainActivity.() -> Unit) {
+        seedThreeUrls()
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity(block)
+        }
+    }
+
+    private fun MainActivity.row(position: Int): View =
+        findViewById<RecyclerView>(R.id.urlList).findViewHolderForAdapterPosition(position)!!.itemView
+
+    private fun MainActivity.selectedPositions(): List<Int> {
         idleMainLooper()
-        firstItemView().performClick()
+        return itemsSelected().withIndex().filter { it.value }.map { it.index }
+    }
+
+    private fun MainActivity.longClickWithoutFinger(position: Int) {
+        row(position).performAccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, null) shouldBe true
         idleMainLooper()
     }
+
+    private fun MainActivity.holdEnter(position: Int) {
+        val row = row(position)
+        row.isFocusableInTouchMode = true
+        row.requestFocus() shouldBe true
+        row.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
+        idleForLongPress()
+        row.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
+    }
+
+    private fun idleForLongPress() {
+        val timeout = ViewConfiguration.getTapTimeout() + ViewConfiguration.getLongPressTimeout()
+        shadowOf(Looper.getMainLooper()).idleFor(timeout.toLong(), TimeUnit.MILLISECONDS)
+    }
+
+    private fun MainActivity.touch(
+        action: Int,
+        position: Int,
+        downTime: Long,
+    ) {
+        val row = row(position)
+        val x = row.left + row.width / 2f
+        val y = row.top + row.height / 2f
+        val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0)
+        findViewById<RecyclerView>(R.id.urlList).dispatchTouchEvent(event)
+        event.recycle()
+    }
+
+    private fun MainActivity.tap(position: Int) {
+        val downTime = SystemClock.uptimeMillis()
+        touch(MotionEvent.ACTION_DOWN, position, downTime)
+        touch(MotionEvent.ACTION_UP, position, downTime)
+        idleMainLooper()
+    }
+
+    private fun MainActivity.dragWithFinger(
+        from: Int,
+        to: Int,
+        holdFirst: Boolean,
+    ) {
+        val downTime = SystemClock.uptimeMillis()
+        touch(MotionEvent.ACTION_DOWN, from, downTime)
+        if (holdFirst) idleForLongPress()
+        touch(MotionEvent.ACTION_MOVE, to, downTime)
+        touch(MotionEvent.ACTION_UP, to, downTime)
+        idleMainLooper()
+    }
+
+    private fun MainActivity.selectAllView(): View = findViewById(designR.id.toolbarlayout_selectall)
 
     private fun MainActivity.clickActionModeMenuItem(
         @IdRes itemId: Int,

@@ -17,11 +17,13 @@
 package de.lemke.oneurl.ui
 
 import android.app.SearchManager
+import android.content.ClipData
 import android.content.Intent
 import android.content.Intent.ACTION_PROCESS_TEXT
 import android.content.Intent.ACTION_SEND
 import android.content.Intent.ACTION_VIEW
 import android.content.Intent.EXTRA_PROCESS_TEXT
+import android.content.Intent.EXTRA_STREAM
 import android.content.Intent.EXTRA_TEXT
 import android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
 import android.net.Uri
@@ -336,6 +338,98 @@ class MainActivityTest {
             }
         }
     }
+
+    @Test
+    fun `a shared file opens the settings with that file`() {
+        ActivityScenario.launch<MainActivity>(sharedFileIntent()).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                val started = shadowOf(activity).nextStartedActivity
+                started.component?.className shouldBe CommonUtilsSettingsActivity::class.java.name
+                started.tappedFile shouldBe Uri.parse(TAPPED_FILE)
+                shadowOf(activity).nextStartedActivity shouldBe null
+            }
+        }
+    }
+
+    @Test
+    fun `a file shared to the open list opens the settings with that file`() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        try {
+            val activity = controller.get()
+            controller.pause().newIntent(sharedFileIntent()).resume()
+            idleMainLooper()
+            val started = shadowOf(activity).nextStartedActivity
+            started?.component?.className shouldBe CommonUtilsSettingsActivity::class.java.name
+            started.tappedFile shouldBe Uri.parse(TAPPED_FILE)
+        } finally {
+            controller.destroy()
+        }
+    }
+
+    @Test
+    fun `a recreated list does not open the shared file a second time`() {
+        ActivityScenario.launch<MainActivity>(sharedFileIntent()).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                shadowOf(activity).nextStartedActivity.component?.className shouldBe CommonUtilsSettingsActivity::class.java.name
+            }
+            scenario.recreate()
+            idleMainLooper()
+            scenario.onActivity { activity -> shadowOf(activity).nextStartedActivity shouldBe null }
+        }
+    }
+
+    @Test
+    fun `a shared file waits for the onboarding`() {
+        settings.lastVersionCode = -1
+        val controller = Robolectric.buildActivity(MainActivity::class.java, sharedFileIntent()).create()
+        try {
+            val started = shadowOf(controller.get()).nextStartedActivity
+            started.component?.className shouldBe CommonUtilsOOBEActivity::class.java.name
+            started.tappedFile shouldBe Uri.parse(TAPPED_FILE)
+        } finally {
+            controller.destroy()
+        }
+    }
+
+    @Test
+    fun `a shared link with a preview picture opens only AddURLActivity`() {
+        val intent =
+            Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+                .setAction(ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(EXTRA_TEXT, "https://example.com/shared")
+        intent.clipData = ClipData.newRawUri(null, Uri.parse(TAPPED_FILE))
+        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                val started = shadowOf(activity).nextStartedActivity
+                started.component?.className shouldBe AddURLActivity::class.java.name
+                started.getStringExtra("url") shouldBe "https://example.com/shared"
+                shadowOf(activity).nextStartedActivity shouldBe null
+            }
+        }
+    }
+
+    @Test
+    fun `a shared text file without text starts nothing`() {
+        val intent =
+            Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+                .setAction(ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(EXTRA_STREAM, Uri.parse(TAPPED_FILE))
+        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity -> shadowOf(activity).nextStartedActivity shouldBe null }
+        }
+    }
+
+    private fun sharedFileIntent() =
+        Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+            .setAction(ACTION_SEND)
+            .setType("application/octet-stream")
+            .putExtra(EXTRA_STREAM, Uri.parse(TAPPED_FILE))
 
     private fun tappedFileIntent() =
         Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)

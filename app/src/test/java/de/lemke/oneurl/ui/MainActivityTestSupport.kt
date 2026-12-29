@@ -16,9 +16,7 @@
 
 package de.lemke.oneurl.ui
 
-import android.os.SystemClock
 import android.view.MenuItem
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.widget.SearchView
@@ -38,14 +36,7 @@ internal fun MainActivity.searchView(): SearchView = (window.decorView as ViewGr
 
 internal fun MainActivity.firstItemView(): View = findViewById<RecyclerView>(R.id.urlList).findViewHolderForAdapterPosition(0)!!.itemView
 
-// seslStartLongPressMultiSelection (invoked from onLongClickItem) needs
-// RecyclerView.mPenDragSelectedItemArray, which SESL only lazily initializes from a real
-// dispatchTouchEvent(ACTION_DOWN) - a bare performLongClick() skips that and NPEs.
 internal fun MainActivity.longClickFirstItem() {
-    val recycler = findViewById<RecyclerView>(R.id.urlList)
-    val downTime = SystemClock.uptimeMillis()
-    recycler.dispatchTouchEvent(MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, 1f, 1f, 0))
-    recycler.dispatchTouchEvent(MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_UP, 1f, 1f, 0))
     firstItemView().performLongClick()
 }
 
