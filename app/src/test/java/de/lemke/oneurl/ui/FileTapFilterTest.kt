@@ -37,11 +37,16 @@ class FileTapFilterTest {
         address: String,
         type: String,
     ): Boolean {
-        val view = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(address), type).setPackage(context.packageName)
-        return context.packageManager
-            .queryIntentActivities(view, MATCH_DEFAULT_ONLY)
-            .any { it.activityInfo.name == MainActivity::class.java.name }
+        val view = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(address), type)
+        return offersMainActivity(view)
     }
+
+    private fun isOfferedForShare(type: String): Boolean = offersMainActivity(Intent(Intent.ACTION_SEND).setType(type))
+
+    private fun offersMainActivity(intent: Intent): Boolean =
+        context.packageManager
+            .queryIntentActivities(intent.setPackage(context.packageName), MATCH_DEFAULT_ONLY)
+            .any { it.activityInfo.name == MainActivity::class.java.name }
 
     @Test
     fun `the app is offered for a file of unknown type`() {
@@ -58,5 +63,19 @@ class FileTapFilterTest {
     @Test
     fun `the app is not offered for a file address`() {
         isOffered("file:///sdcard/Download/a.oneurl", "application/octet-stream") shouldBe false
+    }
+
+    @Test
+    fun `the app is offered for a shared file of unknown type only`() {
+        isOfferedForShare("application/octet-stream") shouldBe true
+        isOfferedForShare("image/jpeg") shouldBe false
+        isOfferedForShare("application/pdf") shouldBe false
+        isOfferedForShare("application/zip") shouldBe false
+    }
+
+    @Test
+    fun `the app is not offered for several shared files`() {
+        val share = Intent(Intent.ACTION_SEND_MULTIPLE).setType("application/octet-stream")
+        offersMainActivity(share) shouldBe false
     }
 }
