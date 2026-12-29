@@ -198,8 +198,11 @@ after touching `libs.versions.toml` or a dependency block.
 **After any change** — run the full local CI suite before declaring work done:
 
 ```bash
-./gradlew spotlessCheck detektMain detektTest buildHealth lintDebug testDebugUnitTest koverVerifyDebug koverHtmlReportDebug verifyRoborazziDebug pixel9Api35DebugAndroidTest assembleRelease
+./gradlew spotlessCheck detektMain detektTest buildHealth lintDebug testDebugUnitTest koverVerifyDebug koverHtmlReportDebug verifyRoborazziDebug assembleRelease
 ```
+
+If instrumented code changes, also run `./gradlew connectedDebugAndroidTest` on a connected test phone. The managed device
+(`pixel9Api35DebugAndroidTest`) runs in CI only.
 
 If `spotlessCheck` fails, fix with `./gradlew spotlessApply` then re-run. If a screenshot golden mismatch is expected
 (intentional UI change), re-record it with `./gradlew recordRoborazziDebug -Proborazzi.record=true`.
