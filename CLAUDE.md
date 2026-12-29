@@ -51,7 +51,7 @@ and nothing committed to git (the `android-app` plugin turns on automatic genera
 PR CI passes `-Pandroidx.baselineprofile.skipgeneration` so a PR's `assembleRelease` never boots the
 GMD; the release workflow and a weekly smoke test (`baseline-profile.yml`) don't, so they always
 generate fresh. `./gradlew :app:generateBaselineProfile` still works standalone as a local diagnostic
-(same GMD device — image already cached if you ran instrumented tests) — run it in the background,
+(same GMD device) — run it in the background,
 not a foreground shell with a short timeout; it takes ~9-10 minutes:
 
 ```bash
@@ -198,11 +198,11 @@ after touching `libs.versions.toml` or a dependency block.
 **After any change** — run the full local CI suite before declaring work done:
 
 ```bash
-./gradlew spotlessCheck detektMain detektTest buildHealth lintDebug testDebugUnitTest koverVerifyDebug koverHtmlReportDebug verifyRoborazziDebug assembleRelease
+./gradlew spotlessCheck detektMain detektTest buildHealth lintDebug testDebugUnitTest koverVerifyDebug koverHtmlReportDebug verifyRoborazziDebug assembleRelease "-Pandroidx.baselineprofile.skipgeneration" -x :benchmarks:pixel9Api35Setup
 ```
 
-If instrumented code changes, also run `./gradlew connectedDebugAndroidTest` on a connected test phone. The managed device
-(`pixel9Api35DebugAndroidTest`) runs in CI only.
+If instrumented code changes, also run `./gradlew connectedDebugAndroidTest` on a connected test phone. The managed-device tests
+(`pixel9Api35DebugAndroidTest`) run in CI only.
 
 If `spotlessCheck` fails, fix with `./gradlew spotlessApply` then re-run. If a screenshot golden mismatch is expected
 (intentional UI change), re-record it with `./gradlew recordRoborazziDebug -Proborazzi.record=true`.
