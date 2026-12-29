@@ -13,6 +13,9 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  RELEASE_APK: app/build/outputs/apk/release/app-release.apk
+
 jobs:
   check-formatting:
     runs-on: ubuntu-26.04
@@ -323,3 +326,5 @@ jobs:
         env:
           GH_USERNAME: ${{ secrets.GH_USERNAME }}
           GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
+      - name: Check APK manifest
+        run: python3 .github/scripts/check_release_apk.py manifest "$RELEASE_APK"

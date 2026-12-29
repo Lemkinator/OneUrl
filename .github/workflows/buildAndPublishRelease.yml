@@ -12,6 +12,11 @@ concurrency:
 permissions:
   contents: write
 
+env:
+  RELEASE_APK: app/build/outputs/apk/release/app-release.apk
+  # Public certificate fingerprint of the published APKs: apksigner verify --print-certs <apk>
+  RELEASE_CERT_SHA256: df647a9fe39b57589db8405efeaba62c097d5de2ca053dd01f90f155426bb251
+
 jobs:
   build-and-publish-release:
     runs-on: ubuntu-26.04
@@ -88,7 +93,7 @@ jobs:
       - name: Verify baseline profile packaged
         if: steps.version_info.outputs.changed == 'true'
         run: |
-          apk=app/build/outputs/apk/release/app-release.apk
+          apk="$RELEASE_APK"
           [ -f "$apk" ] || { echo "::error::Release APK not found at $apk"; exit 1; }
           prof_size=$(unzip -p "$apk" assets/dexopt/baseline.prof 2>/dev/null | wc -c)
           [ "$prof_size" -gt 1024 ] || { echo "::error::assets/dexopt/baseline.prof missing or too small in $apk ($prof_size bytes)"; exit 1; }
@@ -101,12 +106,20 @@ jobs:
             echo "Packaged baseline profile: $dm ($size bytes)"
           done
 
+      - name: Check APK signature
+        if: steps.version_info.outputs.changed == 'true'
+        run: python3 .github/scripts/check_release_apk.py certificate "$RELEASE_APK" "$RELEASE_CERT_SHA256"
+
+      - name: Check APK manifest
+        if: steps.version_info.outputs.changed == 'true'
+        run: python3 .github/scripts/check_release_apk.py manifest "$RELEASE_APK"
+
       - name: Create GitHub Release
         if: steps.version_info.outputs.changed == 'true'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.version_info.outputs.version_name }}
-          files: app/build/outputs/apk/release/app-release.apk
+          files: ${{ env.RELEASE_APK }}
           generate_release_notes: true
 
       - name: Prepare Play Store release
