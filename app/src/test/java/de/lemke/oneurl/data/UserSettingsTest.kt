@@ -18,6 +18,7 @@ package de.lemke.oneurl.data
 
 import android.app.Application
 import android.content.SharedPreferences
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.lemke.commonutils.data.assertDelegatedKeys
 import de.lemke.commonutils.freshTestPreferences
 import de.lemke.oneurl.data.UserSettings.Companion.DEFAULT_QR_BACKGROUND_COLOR
@@ -39,12 +40,11 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /** Pins OneUrl's own settings invariants (defaults, round-trip, golden key set) against the real [UserSettings]. */
 @OptIn(ExperimentalCoroutinesApi::class)
-@RunWith(RobolectricTestRunner::class)
+@RunWith(AndroidJUnit4::class)
 @Config(application = Application::class, sdk = [36])
 class UserSettingsTest {
     private lateinit var prefs: SharedPreferences

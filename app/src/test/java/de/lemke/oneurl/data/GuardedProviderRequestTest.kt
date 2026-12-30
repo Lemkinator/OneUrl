@@ -22,6 +22,7 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.volley.Network
 import com.android.volley.NetworkResponse
 import com.android.volley.NoConnectionError
@@ -40,13 +41,12 @@ import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
-import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import androidx.appcompat.R as appcompatR
 import de.lemke.commonutils.R as commonutilsR
 
 /** Sends real provider requests through [DefaultVolleyQueue] over a Volley queue whose network answers from a fixed map. */
-@RunWith(RobolectricTestRunner::class)
+@RunWith(AndroidJUnit4::class)
 @Config(application = Application::class, sdk = [36])
 class GuardedProviderRequestTest {
     private val longURL = "https://example.com"

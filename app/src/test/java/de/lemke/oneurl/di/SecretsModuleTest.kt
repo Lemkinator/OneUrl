@@ -18,6 +18,7 @@ package de.lemke.oneurl.di
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.lemke.oneurl.data.FakeAndroidKeyStoreRule
 import de.lemke.oneurl.data.KSafeSecretStore
 import io.kotest.matchers.ints.shouldBeGreaterThan
@@ -27,10 +28,9 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-@RunWith(RobolectricTestRunner::class)
+@RunWith(AndroidJUnit4::class)
 @Config(application = Application::class, sdk = [36])
 class SecretsModuleTest {
     @get:Rule

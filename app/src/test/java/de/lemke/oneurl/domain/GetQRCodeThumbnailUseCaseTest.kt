@@ -18,6 +18,7 @@ package de.lemke.oneurl.domain
 
 import android.app.Application
 import android.graphics.Bitmap
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.lemke.oneurl.data.FakeQRCodeRenderer
 import de.lemke.oneurl.data.FakeQRCodeRenderer.Render
 import de.lemke.oneurl.data.QRCodeCache
@@ -30,13 +31,12 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 private fun bitmap(size: Int = 4): Bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@RunWith(RobolectricTestRunner::class)
+@RunWith(AndroidJUnit4::class)
 @Config(application = Application::class, sdk = [36])
 class GetQRCodeThumbnailUseCaseTest {
     private val url = "https://short.url/x"
