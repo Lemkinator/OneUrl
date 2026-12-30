@@ -58,6 +58,30 @@ jobs:
 
           echo "Version: $VERSION_NAME (code: $VERSION_CODE, changed: $([ "$OLD_VERSION_CODE" != "$VERSION_CODE" ] && echo "true" || echo "false"))"
 
+      - name: Prepare release notes
+        if: steps.version_info.outputs.changed == 'true'
+        shell: bash
+        env:
+          NOTES_DIR: release-notes/${{ steps.version_info.outputs.version_name }}
+          WHATSNEW_DIR: ${{ runner.temp }}/whatsNew
+        run: |
+          shopt -s nullglob
+          mkdir -p "$WHATSNEW_DIR"
+          [ -d "$NOTES_DIR" ] || echo "::notice::No $NOTES_DIR folder, using the default release notes"
+          for file in "$NOTES_DIR"/*; do
+            name=${file##*/}
+            [[ $name =~ ^whatsnew-(en-US|de-DE)$ ]] || { echo "::error file=$file::Expected whatsnew-en-US or whatsnew-de-DE"; exit 1; }
+            iconv -f UTF-8 -t UTF-32LE "$file" > /dev/null && [ "$(tr -d '\0' < "$file" | wc -c)" -eq "$(wc -c < "$file")" ] ||
+              { echo "::error file=$file::Not UTF-8 text"; exit 1; }
+            text=$(sed '1s/^\xEF\xBB\xBF//; s/\r$//' "$file")
+            [[ $text =~ [^[:space:]] ]] || continue
+            length=$(( $(printf %s "$text" | iconv -f UTF-8 -t UTF-32LE | wc -c) / 4 ))
+            (( length <= 500 )) || { echo "::error file=$file::$length characters, Google Play takes 500"; exit 1; }
+            printf %s "$text" > "$WHATSNEW_DIR/$name"
+          done
+          [ -f "$WHATSNEW_DIR/whatsnew-en-US" ] || printf %s "Automated Upload" > "$WHATSNEW_DIR/whatsnew-en-US"
+          [ -f "$WHATSNEW_DIR/whatsnew-de-DE" ] || printf %s "Automatischer Upload" > "$WHATSNEW_DIR/whatsnew-de-DE"
+
       - name: Prepare for build
         if: steps.version_info.outputs.changed == 'true'
         run: |
@@ -118,11 +142,7 @@ jobs:
       - name: Prepare Play Store release
         if: steps.version_info.outputs.changed == 'true'
         env: *signing_env
-        run: |
-          ./gradlew :app:bundleRelease --stacktrace
-          mkdir -p app/build/outputs/whatsNew
-          echo "Automated Upload" > app/build/outputs/whatsNew/whatsnew-en-US
-          echo "Automatischer Upload" > app/build/outputs/whatsNew/whatsnew-de-DE
+        run: ./gradlew :app:bundleRelease --stacktrace
 
       - name: Check bundle signature
         if: steps.version_info.outputs.changed == 'true'
@@ -146,5 +166,5 @@ jobs:
           releaseFiles: app/build/outputs/bundle/release/app-release.aab
           mappingFile: app/build/outputs/mapping/release/mapping.txt
           debugSymbols: app/build/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib
-          whatsNewDirectory: app/build/outputs/whatsNew
+          whatsNewDirectory: ${{ runner.temp }}/whatsNew
           releaseName: ${{ steps.version_info.outputs.version_code }} (${{ steps.version_info.outputs.version_name }})
