@@ -29,7 +29,7 @@
             Comment="Primary Color"
             DefaultValue="074d4"
             DestAttribName="primary_color_themed"
-            UID="5"
+            UID="oneurl-1"
             ValueRef="1-A"
             ValueType="Color" />
 
@@ -38,7 +38,7 @@
             DefaultValue="#ff57b2d4"
             DestAttribName="oui_des_fab_bg_tint_color"
             DestQualifiers=""
-            UID="13-5-5"
+            UID="oneurl-2"
             ValueRef="1-8-1"
             ValueType="BgColor" />
 
@@ -46,7 +46,7 @@
             Comment="drawer background color for tablet"
             DefaultValue="#eaeaea"
             DestAttribName="oui_des_drawer_background_tablet_color"
-            UID="62-20-8-1"
+            UID="oneurl-3"
             ValueRef="1-7-1"
             ValueType="BgColor" />
 
@@ -54,7 +54,7 @@
             Comment="drawer menu category fg color"
             DefaultValue="#fcfcfc"
             DestAttribName="oui_des_drawer_menu_category_fg_color"
-            UID="62-20-8"
+            UID="oneurl-4"
             ValueRef="1-18-1"
             ValueType="BgColor" />
 
@@ -63,7 +63,7 @@
             DefaultValue="#0d000000"
             DestAttribName="oui_des_drawer_menu_item_selected_bg_color"
             Opacity="20"
-            UID="62-20-2-2"
+            UID="oneurl-5"
             ValueRef="1-3-1"
             ValueType="BgColor" />
 
@@ -71,7 +71,7 @@
             Comment="drawer menu category recoil color"
             DefaultValue="#19000000"
             DestAttribName="oui_des_drawer_menu_category_recoil_color"
-            UID="62-11-1"
+            UID="oneurl-6"
             ValueRef="1-52-1"
             ValueType="Color" />
 
@@ -79,29 +79,22 @@
             Comment="RoundedTabLayout selected tab text color"
             DefaultValue="#252525"
             DestAttribName="oui_des_rounded_tab_selected_text_color"
-            UID="16-61-11"
+            UID="oneurl-7"
             ValueRef="1-E"
             ValueType="TextColor" />
         <Property
             Comment="RoundedTabLayout unselected tab text color"
             DefaultValue="#949494"
             DestAttribName="oui_des_rounded_tab_unselected_text_color"
-            UID="16-61-8"
+            UID="oneurl-8"
             ValueRef="1-1-4"
             ValueType="TextColor" />
-        <Property
-            Comment="RoundedTabLayout selected BG color"
-            DefaultValue="#69696c"
-            DestAttribName="oui_des_rounded_tab_selected_background_color"
-            UID="16-61-12"
-            ValueRef="1-A"
-            ValueType="BgColor" />
 
         <Property
             Comment="Background color for RoundedTabLayout"
             DefaultValue="#e4e4e7"
             DestAttribName="oui_des_rounded_tab_layout_background_color"
-            UID="16-61-4"
+            UID="oneurl-9"
             ValueRef="1-7-1"
             ValueType="BgColor" />
 
