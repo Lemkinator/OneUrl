@@ -70,6 +70,11 @@ Read the delta between `startupBaselineProfile` and `startupNoCompilation` (same
 cancels) — that delta is what the profile is worth. Don't chase absolute ms, don't gate on them,
 don't store history.
 
+## Release Notes
+
+`release-notes/<versionName>/whatsnew-<language>` (`en-US`, `de-DE`; UTF-8, up to 500 characters) is the Play "What's new"
+text of that version. A missing or blank `en-US` or `de-DE` file gets the default "Automated Upload" text.
+
 ## Architecture
 
 Clean Architecture with three layers:
