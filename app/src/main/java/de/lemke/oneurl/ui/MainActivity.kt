@@ -135,7 +135,7 @@ class MainActivity :
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.action == ACTION_SEARCH) binding.drawerLayout.setSearchQueryFromIntent(intent)
-        checkIntent(intent)
+        checkIntent(intent, hasOwnTask = false)
     }
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
@@ -180,7 +180,9 @@ class MainActivity :
         binding.addFab.hideOnScroll(binding.urlList)
         binding.addFab.onSingleLaunchClick { singleLaunchActivity(Intent(this, AddURLActivity::class.java)) }
         collectState()
-        if (savedInstanceState == null && intent.flags and FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) checkIntent(intent)
+        if (savedInstanceState == null && intent.flags and FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+            checkIntent(intent, hasOwnTask = isTaskRoot)
+        }
     }
 
     private fun collectState() =
@@ -201,18 +203,33 @@ class MainActivity :
         }
     }
 
-    private fun checkIntent(intent: Intent) {
-        val extraText = intent.getCharSequenceExtra(EXTRA_TEXT)?.toString()
-        if (intent.action == ACTION_SEND && "text/plain" == intent.type && !extraText.isNullOrBlank()) {
-            singleLaunchActivity(Intent(this, AddURLActivity::class.java).putExtra("url", extraText))
+    /** [hasOwnTask] tells that [intent] created the task of this list. */
+    private fun checkIntent(
+        intent: Intent,
+        hasOwnTask: Boolean,
+    ) {
+        val sharedText = intent.getCharSequenceExtra(EXTRA_TEXT)?.toString()
+        val selectedText = intent.getCharSequenceExtra(EXTRA_PROCESS_TEXT)?.toString()
+        if (intent.action == ACTION_SEND && "text/plain" == intent.type && !sharedText.isNullOrBlank()) {
+            openAboveList(addUrlIntent(sharedText), hasOwnTask) { singleLaunchActivity(it) }
         }
-        val textFromSelectMenu = intent.getCharSequenceExtra(EXTRA_PROCESS_TEXT)
-        if (intent.action == ACTION_PROCESS_TEXT && !textFromSelectMenu.isNullOrBlank()) {
-            singleLaunchActivity(Intent(this, AddURLActivity::class.java).putExtra("url", textFromSelectMenu.toString()))
+        if (intent.action == ACTION_PROCESS_TEXT && !selectedText.isNullOrBlank()) {
+            openAboveList(addUrlIntent(selectedText), hasOwnTask) { singleLaunchActivity(it) }
         }
-        intent.tappedFile?.let {
-            popOverOrStartActivity(Intent(this, CommonUtilsSettingsActivity::class.java).putTappedFile(this, it))
+        intent.tappedFile?.let { file ->
+            val settings = Intent(this, CommonUtilsSettingsActivity::class.java).putTappedFile(this, file)
+            openAboveList(settings, hasOwnTask) { popOverOrStartActivity(it) }
         }
+    }
+
+    private fun addUrlIntent(url: String) = Intent(this, AddURLActivity::class.java).putExtra("url", url)
+
+    private fun openAboveList(
+        target: Intent,
+        hasOwnTask: Boolean,
+        startHere: (Intent) -> Unit,
+    ) {
+        if (hasOwnTask) moveToLauncherTask(target) else startHere(target)
     }
 
     private fun startSearch() =

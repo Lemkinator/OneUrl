@@ -218,14 +218,17 @@ class MainActivityTest {
                 .setAction(ACTION_SEND)
                 .setType("text/plain")
                 .putExtra(EXTRA_TEXT, "https://example.com/shared")
-        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
+        val controller = Robolectric.buildActivity(MainActivity::class.java, intent)
+        shadowOf(controller.get()).setIsTaskRoot(false)
+        controller.setup()
+        try {
             idleMainLooper()
-            scenario.onActivity { activity ->
-                shadowOf(activity).nextStartedActivity.getStringExtra("url") shouldBe "https://example.com/shared"
-            }
-            scenario.recreate()
+            shadowOf(controller.get()).nextStartedActivity.getStringExtra("url") shouldBe "https://example.com/shared"
+            controller.recreate()
             idleMainLooper()
-            scenario.onActivity { activity -> shadowOf(activity).nextStartedActivity shouldBe null }
+            shadowOf(controller.get()).nextStartedActivity shouldBe null
+        } finally {
+            controller.destroy()
         }
     }
 
@@ -253,23 +256,17 @@ class MainActivityTest {
                 .setAction(ACTION_SEND)
                 .setType("text/plain")
                 .putExtra(EXTRA_TEXT, SpannableString("https://example.com/styled"))
-        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
-            idleMainLooper()
-            scenario.onActivity { activity ->
-                shadowOf(activity).nextStartedActivity?.getStringExtra("url") shouldBe "https://example.com/styled"
-            }
+        openInSenderTask(intent) { activity ->
+            shadowOf(activity).nextStartedActivity?.getStringExtra("url") shouldBe "https://example.com/styled"
         }
     }
 
     @Test
     fun `a tapped file opens the settings with that file`() {
-        ActivityScenario.launch<MainActivity>(tappedFileIntent()).use { scenario ->
-            idleMainLooper()
-            scenario.onActivity { activity ->
-                val started = shadowOf(activity).nextStartedActivity
-                started.component?.className shouldBe CommonUtilsSettingsActivity::class.java.name
-                started.tappedFile shouldBe Uri.parse(TAPPED_FILE)
-            }
+        openInSenderTask(tappedFileIntent()) { activity ->
+            val started = shadowOf(activity).nextStartedActivity
+            started.component?.className shouldBe CommonUtilsSettingsActivity::class.java.name
+            started.tappedFile shouldBe Uri.parse(TAPPED_FILE)
         }
     }
 
@@ -290,14 +287,17 @@ class MainActivityTest {
 
     @Test
     fun `a recreated list does not open the tapped file a second time`() {
-        ActivityScenario.launch<MainActivity>(tappedFileIntent()).use { scenario ->
+        val controller = Robolectric.buildActivity(MainActivity::class.java, tappedFileIntent())
+        shadowOf(controller.get()).setIsTaskRoot(false)
+        controller.setup()
+        try {
             idleMainLooper()
-            scenario.onActivity { activity ->
-                shadowOf(activity).nextStartedActivity.component?.className shouldBe CommonUtilsSettingsActivity::class.java.name
-            }
-            scenario.recreate()
+            shadowOf(controller.get()).nextStartedActivity.component?.className shouldBe CommonUtilsSettingsActivity::class.java.name
+            controller.recreate()
             idleMainLooper()
-            scenario.onActivity { activity -> shadowOf(activity).nextStartedActivity shouldBe null }
+            shadowOf(controller.get()).nextStartedActivity shouldBe null
+        } finally {
+            controller.destroy()
         }
     }
 
@@ -331,24 +331,18 @@ class MainActivityTest {
     fun `a tapped file on a One UI tablet opens the settings as a pop-over`() {
         mockkStatic(DeviceInfo::class)
         every { DeviceInfo.isOneUI() } returns true
-        ActivityScenario.launch<MainActivity>(tappedFileIntent()).use { scenario ->
-            idleMainLooper()
-            scenario.onActivity { activity ->
-                shadowOf(activity).nextStartedActivityForResult.shouldBePopOver(CommonUtilsSettingsActivity::class.java)
-            }
+        openInSenderTask(tappedFileIntent()) { activity ->
+            shadowOf(activity).nextStartedActivityForResult.shouldBePopOver(CommonUtilsSettingsActivity::class.java)
         }
     }
 
     @Test
     fun `a shared file opens the settings with that file`() {
-        ActivityScenario.launch<MainActivity>(sharedFileIntent()).use { scenario ->
-            idleMainLooper()
-            scenario.onActivity { activity ->
-                val started = shadowOf(activity).nextStartedActivity
-                started.component?.className shouldBe CommonUtilsSettingsActivity::class.java.name
-                started.tappedFile shouldBe Uri.parse(TAPPED_FILE)
-                shadowOf(activity).nextStartedActivity shouldBe null
-            }
+        openInSenderTask(sharedFileIntent()) { activity ->
+            val started = shadowOf(activity).nextStartedActivity
+            started.component?.className shouldBe CommonUtilsSettingsActivity::class.java.name
+            started.tappedFile shouldBe Uri.parse(TAPPED_FILE)
+            shadowOf(activity).nextStartedActivity shouldBe null
         }
     }
 
@@ -369,14 +363,17 @@ class MainActivityTest {
 
     @Test
     fun `a recreated list does not open the shared file a second time`() {
-        ActivityScenario.launch<MainActivity>(sharedFileIntent()).use { scenario ->
+        val controller = Robolectric.buildActivity(MainActivity::class.java, sharedFileIntent())
+        shadowOf(controller.get()).setIsTaskRoot(false)
+        controller.setup()
+        try {
             idleMainLooper()
-            scenario.onActivity { activity ->
-                shadowOf(activity).nextStartedActivity.component?.className shouldBe CommonUtilsSettingsActivity::class.java.name
-            }
-            scenario.recreate()
+            shadowOf(controller.get()).nextStartedActivity.component?.className shouldBe CommonUtilsSettingsActivity::class.java.name
+            controller.recreate()
             idleMainLooper()
-            scenario.onActivity { activity -> shadowOf(activity).nextStartedActivity shouldBe null }
+            shadowOf(controller.get()).nextStartedActivity shouldBe null
+        } finally {
+            controller.destroy()
         }
     }
 
@@ -401,14 +398,11 @@ class MainActivityTest {
                 .setType("text/plain")
                 .putExtra(EXTRA_TEXT, "https://example.com/shared")
         intent.clipData = ClipData.newRawUri(null, Uri.parse(TAPPED_FILE))
-        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
-            idleMainLooper()
-            scenario.onActivity { activity ->
-                val started = shadowOf(activity).nextStartedActivity
-                started.component?.className shouldBe AddURLActivity::class.java.name
-                started.getStringExtra("url") shouldBe "https://example.com/shared"
-                shadowOf(activity).nextStartedActivity shouldBe null
-            }
+        openInSenderTask(intent) { activity ->
+            val started = shadowOf(activity).nextStartedActivity
+            started.component?.className shouldBe AddURLActivity::class.java.name
+            started.getStringExtra("url") shouldBe "https://example.com/shared"
+            shadowOf(activity).nextStartedActivity shouldBe null
         }
     }
 
@@ -422,6 +416,23 @@ class MainActivityTest {
         ActivityScenario.launch<MainActivity>(intent).use { scenario ->
             idleMainLooper()
             scenario.onActivity { activity -> shadowOf(activity).nextStartedActivity shouldBe null }
+        }
+    }
+
+    /** Opens the list above a screen of another app, as a tap or a selected text does. */
+    private fun openInSenderTask(
+        intent: Intent,
+        block: (MainActivity) -> Unit,
+    ) {
+        val controller = Robolectric.buildActivity(MainActivity::class.java, intent)
+        shadowOf(controller.get()).setIsTaskRoot(false)
+        controller.setup()
+        try {
+            idleMainLooper()
+            controller.get().isFinishing.shouldBeFalse()
+            block(controller.get())
+        } finally {
+            controller.destroy()
         }
     }
 
@@ -513,13 +524,10 @@ class MainActivityTest {
                 .setAction(ACTION_SEND)
                 .setType("text/plain")
                 .putExtra(EXTRA_TEXT, "https://example.com/shared")
-        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
-            idleMainLooper()
-            scenario.onActivity { activity ->
-                val started = shadowOf(activity).nextStartedActivity
-                started.component?.className shouldBe AddURLActivity::class.java.name
-                started.getStringExtra("url") shouldBe "https://example.com/shared"
-            }
+        openInSenderTask(intent) { activity ->
+            val started = shadowOf(activity).nextStartedActivity
+            started.component?.className shouldBe AddURLActivity::class.java.name
+            started.getStringExtra("url") shouldBe "https://example.com/shared"
         }
     }
 
@@ -542,13 +550,10 @@ class MainActivityTest {
             Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
                 .setAction(ACTION_PROCESS_TEXT)
                 .putExtra(EXTRA_PROCESS_TEXT, "https://example.com/selected")
-        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
-            idleMainLooper()
-            scenario.onActivity { activity ->
-                val started = shadowOf(activity).nextStartedActivity
-                started.component?.className shouldBe AddURLActivity::class.java.name
-                started.getStringExtra("url") shouldBe "https://example.com/selected"
-            }
+        openInSenderTask(intent) { activity ->
+            val started = shadowOf(activity).nextStartedActivity
+            started.component?.className shouldBe AddURLActivity::class.java.name
+            started.getStringExtra("url") shouldBe "https://example.com/selected"
         }
     }
 
