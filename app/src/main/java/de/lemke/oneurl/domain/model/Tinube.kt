@@ -53,6 +53,7 @@ https://api.tinu.be/Nx1ByyelU/stats
 object Tinube : ShorteningProvider {
     private const val MAX_ALIAS_LENGTH = 100 // no info, tested up to 100
 
+    override val enabled = false // moved to tinube.app, which has no API to create links
     override val name = "tinu.be"
     override val baseURL = "https://tinu.be"
     override val apiURL = "$baseURL/en"

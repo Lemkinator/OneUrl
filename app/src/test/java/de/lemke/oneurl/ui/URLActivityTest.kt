@@ -58,8 +58,11 @@ import de.lemke.oneurl.data.QRCodeCache
 import de.lemke.oneurl.data.URLRepository
 import de.lemke.oneurl.di.BitmapExporterModule
 import de.lemke.oneurl.domain.model.Dagd
+import de.lemke.oneurl.domain.model.Murl
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
+import de.lemke.oneurl.domain.model.ShorteningProvider
 import de.lemke.oneurl.domain.model.Spoome
+import de.lemke.oneurl.domain.model.Tinube
 import de.lemke.oneurl.domain.model.URL
 import de.lemke.oneurl.domain.urlEncode
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
@@ -931,6 +934,30 @@ class URLActivityTest {
             ShadowToast.shownToastCount() shouldBe 1
             ShadowToast.getTextOfLatestToast() shouldBe activity.getString(R.string.error_url_not_found)
             activity.isFinishing.shouldBeTrue()
+        }
+    }
+
+    @Test
+    fun `a saved murl_com link opens with its data and click count`() = assertSavedLinkShown(Murl, "https://murl.com/saved1")
+
+    @Test
+    fun `a saved tinu_be link opens with its data and click count`() = assertSavedLinkShown(Tinube, "https://tinu.be/saved1")
+
+    private fun assertSavedLinkShown(
+        provider: ShorteningProvider,
+        shortURL: String,
+    ) {
+        runBlocking { urlRepository.addURL(seededUrl.copy(shortURL = shortURL, shortURLProvider = provider)) }
+        shortURLClient.visitCounts[shortURL] = 5
+
+        withUrlActivity(shortURL = shortURL) { activity ->
+            idleMainLooper()
+            activity.findViewById<android.widget.TextView>(R.id.url_short_button).text.toString() shouldBe shortURL
+            activity.findViewById<android.widget.TextView>(R.id.url_long_button).text.toString() shouldBe
+                "https://example.com/seeded-page"
+            activity.findViewById<android.widget.TextView>(R.id.url_title_textview).text.toString() shouldBe "Seeded title"
+            activity.findViewById<android.widget.TextView>(R.id.url_visits_textview).text.toString() shouldBe "5"
+            activity.exitState() shouldBe UrlDetailExit.None
         }
     }
 

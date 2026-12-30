@@ -38,10 +38,8 @@ import de.lemke.oneurl.domain.model.Dagd
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
 import de.lemke.oneurl.domain.model.Kurzelinks
-import de.lemke.oneurl.domain.model.Murl
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
 import de.lemke.oneurl.domain.model.Spoome
-import de.lemke.oneurl.domain.model.Tinube
 import de.lemke.oneurl.domain.model.UrlhausResult
 import de.lemke.oneurl.domain.model.VgdIsgd
 import de.lemke.oneurl.domain.model.Zwsim
@@ -225,7 +223,7 @@ class AddURLViewModelTest : ShouldSpec(
         }
 
         should("submit trims the long URL before the provider adds https") {
-            listOf(Dagd, Murl, Tinube, Spoome.Default, Zwsim).forEach { httpsProvider ->
+            listOf(Dagd, Spoome.Default, Zwsim).forEach { httpsProvider ->
                 listOf(" example.com", "example.com ", "  example.com\n").forEach { raw ->
                     repository = FakeURLRepository()
                     userSettings.selectedShortURLProvider = httpsProvider

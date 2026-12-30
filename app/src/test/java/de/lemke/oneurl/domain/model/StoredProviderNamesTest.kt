@@ -93,9 +93,7 @@ private val englishEnabled =
         "is.gd",
         "v.gd",
         "da.gd",
-        "tinu.be",
         "go.shr.lc",
-        "murl.com",
         "t.ly",
         "t.ly (ibit.ly)",
         "t.ly (jpeg.ly)",
@@ -134,7 +132,7 @@ class StoredProviderNamesTest : ShouldSpec(
         }
 
         should("no retired name and no switched off name is taken as the default provider") {
-            (retiredLinks.keys + "tinyurl.com").forEach { name ->
+            (retiredLinks.keys + listOf("tinyurl.com", "murl.com", "tinu.be")).forEach { name ->
                 withClue(name) { ShortURLProviderCompanion.fromStringOrDefault(name) shouldBe VgdIsgd.Isgd }
             }
         }
