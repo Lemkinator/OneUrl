@@ -29,6 +29,7 @@ import android.content.Intent.EXTRA_TEXT
 import android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK
 import android.content.Intent.FLAG_ACTIVITY_NEW_DOCUMENT
 import android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+import android.content.Intent.FLAG_ACTIVITY_PREVIOUS_IS_TOP
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -138,6 +139,14 @@ class LauncherTaskTest {
             val target = activity.startedAboveNewList()
             target.component shouldBe ComponentName(context, AddURLActivity::class.java)
             target.getStringExtra("url") shouldBe "https://example.com/shared"
+        }
+
+    @Test
+    fun `the list of the new task starts although the same screen is on top`() =
+        open(sharedLink()) { activity ->
+            shadowOf(activity).nextStartedActivity.shouldNotBeNull()
+            val list = shadowOf(activity).nextStartedActivity.shouldNotBeNull()
+            (list.flags and FLAG_ACTIVITY_PREVIOUS_IS_TOP != 0).shouldBeTrue()
         }
 
     @Test
