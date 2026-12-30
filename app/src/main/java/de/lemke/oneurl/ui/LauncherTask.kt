@@ -40,7 +40,8 @@ private const val TAG = "LauncherTask"
 internal fun Activity.moveToLauncherTask(target: Intent) {
     // Android looks for a task of this app by affinity then, and skips only document tasks, so it could find this one.
     if (intent.flags and FLAG_ACTIVITY_NEW_DOCUMENT != 0 && launcherTasks(open = true).isNotEmpty()) {
-        if (singleLaunchActivity(target.addFlags(FLAG_ACTIVITY_NEW_TASK))) finishAndRemoveTask()
+        singleLaunchActivity(target.addFlags(FLAG_ACTIVITY_NEW_TASK))
+        finishAndRemoveTask()
     } else {
         // FLAG_ACTIVITY_MULTIPLE_TASK keeps them since Android 12, so the recent apps would show the app twice.
         launcherTasks(open = false).forEach { task -> unlessClosed { task.finishAndRemoveTask() } }
