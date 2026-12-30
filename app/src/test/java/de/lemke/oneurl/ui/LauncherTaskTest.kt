@@ -92,18 +92,16 @@ class LauncherTaskTest {
     private fun tappedBackup() =
         Intent(context, MainActivity::class.java).setAction(ACTION_VIEW).setDataAndType(file, "application/octet-stream")
 
-    private fun appTask(
+    private fun taskInfo(
         baseAction: String,
-        activities: Int = 1,
-    ): AppTask =
-        ShadowAppTask.newInstance().also { task ->
-            shadowOf(task).setTaskInfo(
-                RecentTaskInfo().apply {
-                    baseIntent = Intent(baseAction)
-                    numActivities = activities
-                },
-            )
-        }
+        activities: Int,
+        screen: String = MainActivity::class.java.name,
+    ) = RecentTaskInfo().apply {
+        baseIntent = Intent(baseAction).setClassName(context, screen)
+        numActivities = activities
+    }
+
+    private fun appTask(info: RecentTaskInfo): AppTask = ShadowAppTask.newInstance().also { shadowOf(it).setTaskInfo(info) }
 
     private fun setAppTasks(vararg tasks: AppTask) =
         shadowOf(context.getSystemService(ActivityManager::class.java)).setAppTasks(tasks.toList())
@@ -156,8 +154,8 @@ class LauncherTaskTest {
 
     @Test
     fun `a shared link opens above the open screen of the app and keeps that screen`() {
-        val open = appTask(ACTION_MAIN)
-        setAppTasks(appTask(ACTION_SEND), open)
+        val open = appTask(taskInfo(ACTION_MAIN, activities = 1))
+        setAppTasks(appTask(taskInfo(ACTION_SEND, activities = 1)), open)
 
         open(sharedLink()) { activity ->
             val target = shadowOf(activity).nextStartedActivity.shouldNotBeNull()
@@ -172,8 +170,41 @@ class LauncherTaskTest {
     @Test
     fun `a shared link opens in a new task if no other task has an open screen of the app icon`() {
         val gone = mockk<AppTask> { every { taskInfo } throws IllegalArgumentException("Unable to find task ID 5") }
-        setAppTasks(gone, ShadowAppTask.newInstance(), appTask(ACTION_SEND), appTask(ACTION_MAIN, activities = 0))
+        setAppTasks(gone, ShadowAppTask.newInstance(), appTask(taskInfo(ACTION_SEND, activities = 1)))
 
         open(sharedLink()) { activity -> activity.startedAboveNewList() }
+    }
+
+    @Test
+    fun `an open task of another launcher icon is not the task of the app icon`() {
+        val leaks = appTask(taskInfo(ACTION_MAIN, activities = 1, screen = LEAKS))
+        val oldLeaks = appTask(taskInfo(ACTION_MAIN, activities = 0, screen = LEAKS))
+        setAppTasks(leaks, oldLeaks)
+
+        open(sharedLink()) { activity ->
+            activity.startedAboveNewList()
+            listOf(leaks, oldLeaks).map { shadowOf(it).isFinishedAndRemoved } shouldBe listOf(false, false)
+        }
+    }
+
+    @Test
+    fun `a new task replaces the empty ones that a restart of the device left in the recent apps`() {
+        val emptyInfo = taskInfo(ACTION_MAIN, activities = 0)
+        val closing =
+            mockk<AppTask> {
+                every { taskInfo } returns emptyInfo
+                every { finishAndRemoveTask() } throws IllegalArgumentException("Unable to find task ID 6")
+            }
+        val empty = appTask(emptyInfo)
+        setAppTasks(closing, empty)
+
+        open(sharedLink()) { activity ->
+            activity.startedAboveNewList()
+            shadowOf(empty).isFinishedAndRemoved.shouldBeTrue()
+        }
+    }
+
+    private companion object {
+        const val LEAKS = "leakcanary.internal.activity.LeakLauncherActivity"
     }
 }

@@ -38,9 +38,11 @@ private const val TAG = "LauncherTask"
  */
 internal fun Activity.startInLauncherTask(target: Intent): Boolean =
     // Android looks for a task of this app by affinity then, and skips only document tasks, so it could find this one.
-    if (intent.flags and FLAG_ACTIVITY_NEW_DOCUMENT != 0 && hasOpenLauncherTask()) {
+    if (intent.flags and FLAG_ACTIVITY_NEW_DOCUMENT != 0 && launcherTasks(open = true).isNotEmpty()) {
         singleLaunchActivity(target.addFlags(FLAG_ACTIVITY_NEW_TASK))
     } else {
+        // FLAG_ACTIVITY_MULTIPLE_TASK keeps them since Android 12, so the recent apps would show the app twice.
+        launcherTasks(open = false).forEach { task -> unlessClosed { task.finishAndRemoveTask() } }
         singleLaunchActivities(stackAboveList(target))
     }
 
@@ -53,12 +55,21 @@ private fun Activity.stackAboveList(target: Intent): Array<Intent> =
         .intents
         .also { it.first().addFlags(FLAG_ACTIVITY_MULTIPLE_TASK) }
 
-private fun Activity.hasOpenLauncherTask(): Boolean = getSystemService(ActivityManager::class.java).appTasks.any { it.isOpenLauncherTask() }
+/** The tasks of the app icon with open screens, or the ones without any, which a restart of the device leaves in the recent apps. */
+private fun Activity.launcherTasks(open: Boolean): List<AppTask> {
+    val list = ComponentName(this, MainActivity::class.java)
+    return getSystemService(ActivityManager::class.java).appTasks.filter { task ->
+        val info = unlessClosed { task.taskInfo }?.takeIf { it.baseIntent.action == ACTION_MAIN && it.baseIntent.component == list }
+        val isOpen = info?.let { it.numActivities > 0 }
+        isOpen == open
+    }
+}
 
-private fun AppTask.isOpenLauncherTask(): Boolean =
+/** The result of [action] on a task, or null if the task closed on its own meanwhile. */
+private inline fun <T> unlessClosed(action: () -> T): T? =
     try {
-        taskInfo?.let { it.baseIntent.action == ACTION_MAIN && it.numActivities > 0 } == true
+        action()
     } catch (e: IllegalArgumentException) {
         Log.w(TAG, "The task closed on its own meanwhile:", e)
-        false
+        null
     }
