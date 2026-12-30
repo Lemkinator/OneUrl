@@ -20,6 +20,7 @@ import android.app.ActivityManager
 import android.app.ActivityManager.AppTask
 import android.app.ActivityManager.RecentTaskInfo
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.Intent.ACTION_MAIN
 import android.content.Intent.ACTION_SEND
@@ -29,7 +30,6 @@ import android.content.Intent.EXTRA_TEXT
 import android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK
 import android.content.Intent.FLAG_ACTIVITY_NEW_DOCUMENT
 import android.content.Intent.FLAG_ACTIVITY_NEW_TASK
-import android.content.Intent.FLAG_ACTIVITY_PREVIOUS_IS_TOP
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -40,6 +40,7 @@ import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.data.SettingsRepository
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.commonutils.ui.activity.CommonUtilsSettingsActivity
+import de.lemke.commonutils.ui.utils.singleLaunchActivities
 import de.lemke.commonutils.ui.utils.tappedFile
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -47,6 +48,8 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
 import javax.inject.Inject
 import org.junit.Before
 import org.junit.Rule
@@ -141,13 +144,22 @@ class LauncherTaskTest {
             target.getStringExtra("url") shouldBe "https://example.com/shared"
         }
 
+    /** Android hands a singleTop activity's intent to the same activity on top, unless that one is finishing. Robolectric does not. */
     @Test
-    fun `the list of the new task starts although the same screen is on top`() =
-        open(sharedLink()) { activity ->
-            shadowOf(activity).nextStartedActivity.shouldNotBeNull()
-            val list = shadowOf(activity).nextStartedActivity.shouldNotBeNull()
-            (list.flags and FLAG_ACTIVITY_PREVIOUS_IS_TOP != 0).shouldBeTrue()
+    fun `the sharing list is finishing before the list of the new task starts`() {
+        val finishing = mutableListOf<Boolean>()
+        mockkStatic(Context::singleLaunchActivities)
+        try {
+            every { any<Context>().singleLaunchActivities(any()) } answers {
+                finishing += firstArg<MainActivity>().isFinishing
+                callOriginal()
+            }
+            open(sharedLink()) { activity -> activity.startedAboveNewList() }
+        } finally {
+            unmockkStatic(Context::singleLaunchActivities)
         }
+        finishing shouldBe listOf(true)
+    }
 
     @Test
     fun `a shared backup opens in a new task that the app icon brings back`() =

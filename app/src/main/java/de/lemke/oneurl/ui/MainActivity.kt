@@ -229,11 +229,7 @@ class MainActivity :
         hasOwnTask: Boolean,
         startHere: (Intent) -> Unit,
     ) {
-        if (!hasOwnTask) {
-            startHere(target)
-        } else if (startInLauncherTask(target)) {
-            finishAndRemoveTask()
-        }
+        if (hasOwnTask) moveToLauncherTask(target) else startHere(target)
     }
 
     private fun startSearch() =

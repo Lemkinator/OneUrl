@@ -26,7 +26,6 @@ import android.content.Intent.ACTION_MAIN
 import android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK
 import android.content.Intent.FLAG_ACTIVITY_NEW_DOCUMENT
 import android.content.Intent.FLAG_ACTIVITY_NEW_TASK
-import android.content.Intent.FLAG_ACTIVITY_PREVIOUS_IS_TOP
 import android.util.Log
 import de.lemke.commonutils.ui.utils.singleLaunchActivities
 import de.lemke.commonutils.ui.utils.singleLaunchActivity
@@ -34,18 +33,22 @@ import de.lemke.commonutils.ui.utils.singleLaunchActivity
 private const val TAG = "LauncherTask"
 
 /**
- * Opens [target] in the task of the app icon, above the screen that is open there, or in a new task with the list below it.
+ * Moves from the task of this activity to [target] in the task of the app icon: above the screen that is open there, or in a
+ * new task with the list below it.
  * A task that a share created keeps the shared intent, and the app icon would stack a second list on [target] there.
  */
-internal fun Activity.startInLauncherTask(target: Intent): Boolean =
+internal fun Activity.moveToLauncherTask(target: Intent) {
     // Android looks for a task of this app by affinity then, and skips only document tasks, so it could find this one.
     if (intent.flags and FLAG_ACTIVITY_NEW_DOCUMENT != 0 && launcherTasks(open = true).isNotEmpty()) {
-        singleLaunchActivity(target.addFlags(FLAG_ACTIVITY_NEW_TASK))
+        if (singleLaunchActivity(target.addFlags(FLAG_ACTIVITY_NEW_TASK))) finishAndRemoveTask()
     } else {
         // FLAG_ACTIVITY_MULTIPLE_TASK keeps them since Android 12, so the recent apps would show the app twice.
         launcherTasks(open = false).forEach { task -> unlessClosed { task.finishAndRemoveTask() } }
+        // Before the start: Android hands the intent of a singleTop list to the list on top, unless that one is finishing.
+        finishAndRemoveTask()
         singleLaunchActivities(stackAboveList(target))
     }
+}
 
 private fun Activity.stackAboveList(target: Intent): Array<Intent> =
     TaskStackBuilder
@@ -54,8 +57,7 @@ private fun Activity.stackAboveList(target: Intent): Array<Intent> =
         .addNextIntent(Intent.makeMainActivity(ComponentName(this, MainActivity::class.java)))
         .addNextIntent(target)
         .intents
-        // The list is singleTop: without FLAG_ACTIVITY_PREVIOUS_IS_TOP, Android hands the intent to this activity and starts no list.
-        .also { it.first().addFlags(FLAG_ACTIVITY_MULTIPLE_TASK or FLAG_ACTIVITY_PREVIOUS_IS_TOP) }
+        .also { it.first().addFlags(FLAG_ACTIVITY_MULTIPLE_TASK) }
 
 /** The tasks of the app icon with open screens, or the ones without any, which a restart of the device leaves in the recent apps. */
 private fun Activity.launcherTasks(open: Boolean): List<AppTask> {
