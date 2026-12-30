@@ -17,6 +17,7 @@
 package de.lemke.oneurl.data
 
 import android.app.Application
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.volley.NetworkResponse
 import com.android.volley.VolleyError
 import de.lemke.oneurl.domain.model.targetURL
@@ -27,13 +28,12 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 // Volley's Request/VolleyLog touch android.util.Log/SystemClock in static initializers, which
 // crash under the default unit-test "not mocked" stub jar, hence Robolectric here.
 @OptIn(ExperimentalCoroutinesApi::class)
-@RunWith(RobolectricTestRunner::class)
+@RunWith(AndroidJUnit4::class)
 @Config(application = Application::class, sdk = [36])
 class DefaultPageTitleFetcherTest {
     private val queue = FakeVolleyQueue()

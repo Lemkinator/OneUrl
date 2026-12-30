@@ -17,6 +17,7 @@
 package de.lemke.oneurl.domain.model
 
 import android.app.Application
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.lemke.oneurl.data.FakeVolleyQueue
 import de.lemke.oneurl.data.deliverResponse
 import io.kotest.matchers.shouldBe
@@ -24,12 +25,11 @@ import org.json.JSONObject
 import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 // Volley's Request/VolleyLog touch android.util.Log/SystemClock in static initializers, which
 // crash under the default unit-test "not mocked" stub jar, hence Robolectric here.
-@RunWith(RobolectricTestRunner::class)
+@RunWith(AndroidJUnit4::class)
 @Config(application = Application::class, sdk = [36])
 class TlyIbitlyTest {
     private val queue = FakeVolleyQueue()

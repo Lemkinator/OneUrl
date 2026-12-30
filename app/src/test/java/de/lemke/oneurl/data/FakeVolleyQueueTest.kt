@@ -17,6 +17,7 @@
 package de.lemke.oneurl.data
 
 import android.app.Application
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.volley.NetworkResponse
 import com.android.volley.Request
 import com.android.volley.Response
@@ -25,10 +26,9 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-@RunWith(RobolectricTestRunner::class)
+@RunWith(AndroidJUnit4::class)
 @Config(application = Application::class, sdk = [36])
 class FakeVolleyQueueTest {
     @Test

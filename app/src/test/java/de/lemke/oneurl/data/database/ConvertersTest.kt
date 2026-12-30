@@ -17,17 +17,17 @@
 package de.lemke.oneurl.data.database
 
 import android.app.Application
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.kotest.matchers.shouldBe
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 // android.util.Log touches a static native binding under the default unit-test "not mocked" stub
 // jar, hence Robolectric here.
-@RunWith(RobolectricTestRunner::class)
+@RunWith(AndroidJUnit4::class)
 @Config(application = Application::class, sdk = [36])
 class ConvertersTest {
     @Test

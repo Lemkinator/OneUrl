@@ -22,14 +22,14 @@ import android.content.pm.PackageManager.GET_PROVIDERS
 import android.content.pm.PackageManager.GET_SERVICES
 import android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-@RunWith(RobolectricTestRunner::class)
+@RunWith(AndroidJUnit4::class)
 @Config(application = Application::class, sdk = [36])
 class ManifestComponentsTest {
     @Test

@@ -18,6 +18,7 @@ package de.lemke.oneurl.domain
 
 import android.app.Application
 import android.graphics.Bitmap
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.lemke.oneurl.data.FakeQRCodeRenderer
 import de.lemke.oneurl.data.FakeQRCodeRenderer.Render
 import de.lemke.oneurl.domain.model.QRCodeStyle
@@ -25,10 +26,9 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-@RunWith(RobolectricTestRunner::class)
+@RunWith(AndroidJUnit4::class)
 @Config(application = Application::class, sdk = [36])
 class GenerateQRCodeUseCaseTest {
     private val qrCode = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)

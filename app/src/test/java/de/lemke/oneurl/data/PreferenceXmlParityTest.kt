@@ -17,6 +17,7 @@
 package de.lemke.oneurl.data
 
 import android.app.Application
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.lemke.commonutils.data.assertPreferenceXmlBoundToSettings
 import de.lemke.oneurl.settingsPreferences
 import kotlinx.coroutines.CoroutineScope
@@ -27,7 +28,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
@@ -35,7 +35,7 @@ import org.robolectric.annotation.Config
  * `setupCommonUtilsSettingsActivity` is correctly bound to the real [UserSettings].
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-@RunWith(RobolectricTestRunner::class)
+@RunWith(AndroidJUnit4::class)
 @Config(application = Application::class, sdk = [36])
 class PreferenceXmlParityTest {
     private val settingsScope = CoroutineScope(Job() + UnconfinedTestDispatcher())

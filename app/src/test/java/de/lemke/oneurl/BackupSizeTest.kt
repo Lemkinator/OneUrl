@@ -19,6 +19,7 @@ package de.lemke.oneurl
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.lemke.oneurl.data.database.URLDb
 import de.lemke.oneurl.di.PersistenceModule
 import io.kotest.matchers.collections.shouldHaveSize
@@ -28,12 +29,11 @@ import java.time.ZonedDateTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 private val neverBackedUp = setOf("cache", "code_cache", "no_backup")
 
-@RunWith(RobolectricTestRunner::class)
+@RunWith(AndroidJUnit4::class)
 @Config(application = Application::class, sdk = [36])
 class BackupSizeTest {
     @Test

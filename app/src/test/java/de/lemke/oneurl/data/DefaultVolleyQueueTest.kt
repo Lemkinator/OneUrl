@@ -19,6 +19,7 @@ package de.lemke.oneurl.data
 import android.app.Application
 import android.os.Handler
 import android.os.Looper
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.volley.Cache
 import com.android.volley.CacheDispatcher
 import com.android.volley.Network
@@ -42,11 +43,10 @@ import javax.inject.Provider
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 
-@RunWith(RobolectricTestRunner::class)
+@RunWith(AndroidJUnit4::class)
 @Config(application = Application::class, sdk = [36])
 @LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST)
 class DefaultVolleyQueueTest {

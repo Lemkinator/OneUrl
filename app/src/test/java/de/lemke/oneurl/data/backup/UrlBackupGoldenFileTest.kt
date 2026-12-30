@@ -21,6 +21,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.lemke.commonutils.backup.BackupResult
 import de.lemke.commonutils.backup.BackupState
 import de.lemke.commonutils.backup.BackupStateHolder
@@ -51,13 +52,12 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 private const val GOLDEN_FILE = "backup/golden.oneurl"
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@RunWith(RobolectricTestRunner::class)
+@RunWith(AndroidJUnit4::class)
 @Config(application = Application::class, sdk = [36])
 class UrlBackupGoldenFileTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
