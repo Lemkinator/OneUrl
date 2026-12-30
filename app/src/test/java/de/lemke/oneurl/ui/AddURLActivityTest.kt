@@ -47,7 +47,6 @@ import de.lemke.oneurl.data.UserSettings
 import de.lemke.oneurl.domain.model.Dagd
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
-import de.lemke.oneurl.domain.model.Murl
 import de.lemke.oneurl.domain.model.Shareaholic
 import de.lemke.oneurl.domain.model.Spoome
 import de.lemke.oneurl.domain.model.VgdIsgd
@@ -181,8 +180,8 @@ class AddURLActivityTest {
 
     @Test
     fun `submit skips alias validation for a provider without alias support`() {
-        userSettings.selectedShortURLProvider = Murl
-        shortURLClient.results[Murl] = GenerateURLResult.Success("https://short.url/abc")
+        userSettings.selectedShortURLProvider = Shareaholic
+        shortURLClient.results[Shareaholic] = GenerateURLResult.Success("https://short.url/abc")
         withAddURLActivity { _, urlField, aliasField, submit ->
             urlField.setText("https://example.com")
             aliasField.setText("not valid!")
@@ -210,7 +209,7 @@ class AddURLActivityTest {
         withAddURLActivity { _, _, aliasField, _ ->
             aliasField.setText("user-typed-alias")
 
-            userSettings.selectedShortURLProvider = Murl
+            userSettings.selectedShortURLProvider = Shareaholic
             idleMainLooper()
 
             aliasField.text.toString() shouldBe "user-typed-alias"

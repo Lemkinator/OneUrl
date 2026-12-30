@@ -39,6 +39,7 @@ URL is not responding. (the long URL does not answer, e.g. a 404 page)
 
  */
 object Murl : ShorteningProvider {
+    override val enabled = false // create requests fail with HTTP 403
     override val name = "murl.com"
     override val baseURL = "https://murl.com"
     override val apiURL = "$baseURL/api"
