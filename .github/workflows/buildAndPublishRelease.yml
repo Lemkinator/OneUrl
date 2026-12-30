@@ -24,10 +24,6 @@ jobs:
     env:
       GH_USERNAME: ${{ secrets.GH_USERNAME }}
       GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
-      RELEASE_STORE_FILE: ${{ secrets.RELEASE_STORE_FILE }}
-      RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
-      RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
-      RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
 
     steps:
       - name: Checkout code
@@ -86,6 +82,11 @@ jobs:
 
       - name: Build APK
         if: steps.version_info.outputs.changed == 'true'
+        env: &signing_env
+          RELEASE_STORE_FILE: ${{ secrets.RELEASE_STORE_FILE }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           chmod +x ./gradlew && ./gradlew :app:assembleRelease \
             -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect --stacktrace
@@ -124,6 +125,7 @@ jobs:
 
       - name: Prepare Play Store release
         if: steps.version_info.outputs.changed == 'true'
+        env: *signing_env
         run: |
           ./gradlew :app:bundleRelease --stacktrace
           mkdir -p app/build/outputs/whatsNew
