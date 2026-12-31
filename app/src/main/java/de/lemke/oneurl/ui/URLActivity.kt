@@ -183,7 +183,7 @@ class URLActivity : AbsFloatingScrollActivity() {
         binding.bottomTipView.setOnLinkClickListener { copyToClipboard(url.shortURL, "Short URL") }
         binding.urlBnv.menu
             .findItem(R.id.url_bnv_analytics)
-            ?.isVisible = url.shortURLProvider.getAnalyticsURL(url.alias) != null
+            .isVisible = url.shortURLProvider.getAnalyticsURL(url.alias) != null
         binding.urlBnv.setOnItemSelectedListener { item -> handleBnvItemSelected(item, url) }
     }
 
@@ -272,10 +272,10 @@ class URLActivity : AbsFloatingScrollActivity() {
     ) {
         binding.urlBnv.menu
             .findItem(R.id.url_bnv_add_to_fav)
-            ?.isVisible = !url.favorite
+            .isVisible = !url.favorite
         binding.urlBnv.menu
             .findItem(R.id.url_bnv_remove_from_fav)
-            ?.isVisible = url.favorite
+            .isVisible = url.favorite
         val visitCount = state.visitCount
         binding.urlVisitsDivider.isVisible = visitCount != null
         binding.urlVisitsLayout.isVisible = visitCount != null
