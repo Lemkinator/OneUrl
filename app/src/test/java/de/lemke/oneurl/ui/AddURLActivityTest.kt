@@ -57,6 +57,7 @@ import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
 import dev.oneuiproject.oneui.widget.SwitchItemView
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -68,6 +69,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -129,6 +131,69 @@ class AddURLActivityTest {
             button.bottom shouldBeLessThanOrEqual activity.window.decorView.height - KEYBOARD_HEIGHT
             urlField.hasFocus() shouldBe true
             urlField.boundsInWindow().bottom shouldBeLessThanOrEqual button.top
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land")
+    fun `the page starts at its top and shows the whole url field when the form is laid out before the floating bars`() {
+        userSettings.lastURL = "https://example.com"
+        val controller = Robolectric.buildActivity(AddURLActivity::class.java).create()
+        try {
+            val activity = controller.get()
+            val form = activity.findViewById<NestedScrollView>(R.id.form)
+            form.layOutBeforeFloatingBars()
+            controller
+                .start()
+                .postCreate(null)
+                .resume()
+                .visible()
+            idleMainLooper()
+
+            form.scrollY shouldBe 0
+            val urlField = activity.findViewById<EditText>(R.id.editTextURL)
+            urlField.boundsInWindow().top shouldBeGreaterThanOrEqual
+                activity
+                    .getLayout()
+                    .appBarLayout
+                    .boundsInWindow()
+                    .bottom
+            urlField.boundsInWindow().bottom shouldBeLessThanOrEqual
+                activity.findViewById<View>(R.id.addUrlFooterButton).boundsInWindow().top
+            urlField.isFocused.shouldBeTrue()
+            urlField.selectionStart shouldBe 0
+            urlField.selectionEnd shouldBe 19
+        } finally {
+            controller.destroy()
+        }
+    }
+
+    @Test
+    fun `a recreated page keeps the focus in the alias field`() {
+        ActivityScenario.launch(AddURLActivity::class.java).use { scenario ->
+            scenario.onActivity { it.findViewById<EditText>(R.id.editTextAlias).requestFocus().shouldBeTrue() }
+
+            scenario.recreate()
+            idleMainLooper()
+
+            scenario.onActivity { it.findViewById<EditText>(R.id.editTextAlias).isFocused.shouldBeTrue() }
+        }
+    }
+
+    @Test
+    fun `a recreated page without a focus puts it in the url field`() {
+        ActivityScenario.launch(AddURLActivity::class.java).use { scenario ->
+            scenario.onActivity {
+                it.findViewById<EditText>(R.id.editTextURL).clearFocus()
+                it.window.decorView
+                    .findFocus()
+                    .shouldBeNull()
+            }
+
+            scenario.recreate()
+            idleMainLooper()
+
+            scenario.onActivity { it.findViewById<EditText>(R.id.editTextURL).isFocused.shouldBeTrue() }
         }
     }
 
