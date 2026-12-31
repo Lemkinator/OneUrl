@@ -85,6 +85,7 @@ import dev.oneuiproject.oneui.recyclerview.ktx.hideSoftInputOnScroll
 import dev.oneuiproject.oneui.utils.ItemDecorRule.NONE
 import dev.oneuiproject.oneui.utils.ItemDecorRule.SELECTED
 import dev.oneuiproject.oneui.utils.SemItemDecoration
+import java.time.Clock
 import javax.inject.Inject
 import de.lemke.commonutils.R as commonutilsR
 import dev.oneuiproject.oneui.R as iconsR
@@ -97,6 +98,9 @@ class MainActivity : AbsFloatingScrollActivity() {
 
     @Inject
     lateinit var getQRCodeThumbnail: GetQRCodeThumbnailUseCase
+
+    @Inject
+    lateinit var clock: Clock
 
     private lateinit var binding: ActivityMainBinding
     private val viewModel: MainViewModel by viewModels()
@@ -240,6 +244,7 @@ class MainActivity : AbsFloatingScrollActivity() {
     }
 
     private fun openMain(savedInstanceState: Bundle?) {
+        binding.homeBackground.clock = clock
         initNavigation()
         initRecycler()
         initAddButton()

@@ -29,6 +29,7 @@ import android.content.Intent.EXTRA_STREAM
 import android.content.Intent.EXTRA_TEXT
 import android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
 import android.content.IntentFilter
+import android.graphics.Color
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
@@ -40,15 +41,19 @@ import android.widget.TextView
 import androidx.annotation.IdRes
 import androidx.appcompat.view.menu.MenuItemImpl
 import androidx.appcompat.widget.Toolbar
+import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.children
+import androidx.core.view.drawToBitmap
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.reflect.DeviceInfo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
+import dagger.hilt.android.testing.UninstallModules
 import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.data.SettingsRepository
@@ -64,8 +69,10 @@ import de.lemke.commonutils.ui.activity.CommonUtilsSettingsActivity
 import de.lemke.commonutils.ui.utils.COMMONUTILS_KEY_IS_SEARCH_MODE
 import de.lemke.commonutils.ui.utils.onAppUpdateAvailable
 import de.lemke.commonutils.ui.utils.tappedFile
+import de.lemke.commonutils.ui.widget.HomeBackgroundView
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.URLRepository
+import de.lemke.oneurl.di.ClockModule
 import dev.oneuiproject.oneui.layout.NavDrawerLayout
 import dev.oneuiproject.oneui.navigation.widget.DrawerNavigationView
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -77,6 +84,9 @@ import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 import javax.inject.Inject
 import leakcanary.AppWatcher
 import org.junit.After
@@ -87,6 +97,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.fakes.RoboMenu
 import org.robolectric.shadows.ShadowActivity.IntentForResult
 import androidx.appcompat.R as appcompatR
@@ -95,9 +106,14 @@ import dev.oneuiproject.oneui.design.R as designR
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 @Config(application = HiltTestApplication::class, sdk = [36])
+@UninstallModules(ClockModule::class)
 class MainActivityTest {
     @get:Rule(order = 0)
     val hiltRule = HiltTestRule(this)
+
+    @BindValue
+    @JvmField
+    val clock: Clock = Clock.fixed(Instant.parse("2026-12-30T12:00:00Z"), ZoneOffset.UTC)
 
     @Inject
     lateinit var settings: SettingsRepository
@@ -710,6 +726,36 @@ class MainActivityTest {
                 .toString()
         } finally {
             controller.destroy()
+        }
+    }
+
+    @Test
+    fun `the moving light fills the page behind the list and follows the injected clock`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                val light = activity.findViewById<HomeBackgroundView>(R.id.homeBackground)
+                light.clock shouldBe clock
+                light.isImportantForAccessibility.shouldBeFalse()
+                light.height shouldBe activity.findViewById<View>(R.id.drawerLayout).height
+            }
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the page draws the light beside the rows and the card over it`() {
+        urlRepository.seedUrl("https://da.gd/light1")
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.homeBackground).foreground = Color.RED.toDrawable()
+                val row = activity.firstItemView().boundsInWindow()
+                val page = activity.findViewById<View>(R.id.drawerLayout).drawToBitmap()
+                page.getPixel(1, row.centerY()) shouldBe Color.RED
+                page.getPixel(row.left, row.centerY()) shouldBe 0xFFFCFCFF.toInt()
+                page.getPixel(row.centerX(), row.bottom + 2) shouldBe Color.RED
+            }
         }
     }
 

@@ -29,6 +29,12 @@
         app:layout_location="drawer_panel"
         app:menu="@menu/menu_navigation" />
 
+    <de.lemke.commonutils.ui.widget.HomeBackgroundView
+        android:id="@+id/homeBackground"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:layout_location="backdrop" />
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent">
@@ -44,7 +50,8 @@
         <de.lemke.commonutils.ui.widget.NoEntryView
             android:id="@+id/noEntryView"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent"
+            app:roundedCorners="none" />
 
     </FrameLayout>
 
