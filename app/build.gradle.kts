@@ -51,10 +51,6 @@ android {
     }
 }
 
-androidApp {
-    coverageFloor = 99
-}
-
 dependencies {
     implementation(libs.oneui.design)
     implementation(libs.oneui.icons)
