@@ -18,6 +18,7 @@ package de.lemke.oneurl.ui
 
 import android.app.SearchManager
 import android.content.ClipData
+import android.content.Context
 import android.content.Intent
 import android.content.Intent.ACTION_PROCESS_TEXT
 import android.content.Intent.ACTION_SEND
@@ -34,6 +35,7 @@ import android.view.View
 import androidx.annotation.IdRes
 import androidx.appcompat.view.menu.MenuItemImpl
 import androidx.appcompat.widget.Toolbar
+import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.reflect.DeviceInfo
@@ -54,6 +56,7 @@ import de.lemke.commonutils.ui.activity.CommonUtilsAboutMeActivity
 import de.lemke.commonutils.ui.activity.CommonUtilsOOBEActivity
 import de.lemke.commonutils.ui.activity.CommonUtilsSettingsActivity
 import de.lemke.commonutils.ui.utils.COMMONUTILS_KEY_IS_SEARCH_MODE
+import de.lemke.commonutils.ui.utils.onAppUpdateAvailable
 import de.lemke.commonutils.ui.utils.tappedFile
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.URLRepository
@@ -103,8 +106,9 @@ class MainActivityTest {
     }
 
     @After
-    fun unmockDeviceInfo() {
+    fun unmockStatics() {
         unmockkStatic(DeviceInfo::class)
+        unmockkStatic(Context::onAppUpdateAvailable)
     }
 
     @Test
@@ -684,6 +688,106 @@ class MainActivityTest {
     }
 
     @Test
+    fun `phone menu has the favorites item and six entries in order`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.menuTitles() shouldBe
+                    listOf(
+                        "Only show favorites",
+                        "Generate QR code",
+                        "Provider info",
+                        "Help",
+                        "About OneURL",
+                        "About me",
+                        "Settings",
+                    )
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "+de")
+    fun `phone menu has German titles`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.menuTitles() shouldBe
+                    listOf(
+                        "Nur Favoriten anzeigen",
+                        "QR-Code generieren",
+                        "Anbieter-Info",
+                        "Hilfe",
+                        "Über OneURL",
+                        "Über mich",
+                        "Einstellungen",
+                    )
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "sw599dp")
+    fun `the drawer is locked below 600dp`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                val drawerLayout = activity.findViewById<NavDrawerLayout>(R.id.drawerLayout)
+                drawerLayout.isDrawerLocked().shouldBeTrue()
+                drawerLayout.showNavigationButton.shouldBeFalse()
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "sw600dp")
+    fun `a tablet has the drawer and keeps only the favorites item in the menu`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.findViewById<NavDrawerLayout>(R.id.drawerLayout).isDrawerLocked().shouldBeFalse()
+                activity.menuTitles() shouldBe listOf("Only show favorites")
+                activity.mainToolbarMenu().findItem(R.id.leaks_dest) shouldBe null
+                activity.onOptionsItemSelected(menuItem(R.id.menu_item_only_show_favorites))
+            }
+            idleMainLooper()
+            scenario.onActivity { activity -> activity.menuTitles() shouldBe listOf("Show all") }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "sw600dp")
+    fun `the tablet drawer starts closed with the settings on top`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.findViewById<NavDrawerLayout>(R.id.drawerLayout).isOpen.shouldBeFalse()
+                val rowTops =
+                    listOf(
+                        R.id.settings_dest,
+                        R.id.qr_code_dest,
+                        R.id.provider_dest,
+                        R.id.help_dest,
+                        R.id.about_app_dest,
+                        R.id.about_me_dest,
+                    ).map { activity.findViewById<View>(it).boundsInWindow().top }
+                rowTops shouldBe rowTops.sorted()
+                rowTops.distinct().size shouldBe 6
+            }
+        }
+    }
+
+    @Test
+    fun `the about entry of the phone menu has a badge when an update is available`() {
+        mockkStatic(Context::onAppUpdateAvailable)
+        every { any<Context>().onAppUpdateAvailable(any()) } answers { secondArg<() -> Unit>()() }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                navigationEntry(activity, R.id.about_app_dest).badgeText shouldBe ""
+                navigationEntry(activity, R.id.settings_dest).badgeText shouldBe null
+            }
+        }
+    }
+
+    @Test
     fun `navigation item qr_code_dest opens GenerateQRCodeActivity`() =
         assertNavItemStarts(R.id.qr_code_dest, GenerateQRCodeActivity::class.java.name)
 
@@ -692,7 +796,7 @@ class MainActivityTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
             scenario.onActivity { activity ->
-                drawerItem(activity, R.id.provider_dest).invoke()
+                navigationEntry(activity, R.id.provider_dest).invoke()
             }
             idleMainLooper()
             scenario.onActivity { activity ->
@@ -719,7 +823,7 @@ class MainActivityTest {
     fun `navigation item settings_dest opens CommonUtilsSettingsActivity`() =
         assertNavItemStarts(R.id.settings_dest, CommonUtilsSettingsActivity::class.java.name)
 
-    private fun navigateFromDrawer(
+    private fun navigateTo(
         @IdRes navItemId: Int,
         isOneUi: Boolean,
         taps: Int = 1,
@@ -730,7 +834,7 @@ class MainActivityTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
             scenario.onActivity { activity ->
-                val item = drawerItem(activity, navItemId)
+                val item = navigationEntry(activity, navItemId)
                 repeat(taps) { item.invoke() }
             }
             idleMainLooper()
@@ -748,37 +852,37 @@ class MainActivityTest {
     @Test
     @Config(qualifiers = "sw600dp")
     fun `help_dest on a One UI tablet opens as a pop-over`() {
-        navigateFromDrawer(R.id.help_dest, isOneUi = true).single().shouldBePopOver(HelpActivity::class.java)
+        navigateTo(R.id.help_dest, isOneUi = true).single().shouldBePopOver(HelpActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw600dp")
     fun `about_app_dest on a One UI tablet opens as a pop-over`() {
-        navigateFromDrawer(R.id.about_app_dest, isOneUi = true).single().shouldBePopOver(CommonUtilsAboutActivity::class.java)
+        navigateTo(R.id.about_app_dest, isOneUi = true).single().shouldBePopOver(CommonUtilsAboutActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw600dp")
     fun `about_me_dest on a One UI tablet opens as a pop-over`() {
-        navigateFromDrawer(R.id.about_me_dest, isOneUi = true).single().shouldBePopOver(CommonUtilsAboutMeActivity::class.java)
+        navigateTo(R.id.about_me_dest, isOneUi = true).single().shouldBePopOver(CommonUtilsAboutMeActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw600dp")
     fun `settings_dest on a One UI tablet opens as a pop-over`() {
-        navigateFromDrawer(R.id.settings_dest, isOneUi = true).single().shouldBePopOver(CommonUtilsSettingsActivity::class.java)
+        navigateTo(R.id.settings_dest, isOneUi = true).single().shouldBePopOver(CommonUtilsSettingsActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw599dp")
     fun `help_dest on a One UI phone opens plainly`() {
-        navigateFromDrawer(R.id.help_dest, isOneUi = true).single().shouldBePlainStart(HelpActivity::class.java)
+        navigateTo(R.id.help_dest, isOneUi = true).single().shouldBePlainStart(HelpActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw599dp")
     fun `about_app_dest on a One UI phone opens plainly`() {
-        navigateFromDrawer(R.id.about_app_dest, isOneUi = true)
+        navigateTo(R.id.about_app_dest, isOneUi = true)
             .single()
             .shouldBePlainStart(CommonUtilsAboutActivity::class.java)
     }
@@ -786,7 +890,7 @@ class MainActivityTest {
     @Test
     @Config(qualifiers = "sw599dp")
     fun `about_me_dest on a One UI phone opens plainly`() {
-        navigateFromDrawer(R.id.about_me_dest, isOneUi = true)
+        navigateTo(R.id.about_me_dest, isOneUi = true)
             .single()
             .shouldBePlainStart(CommonUtilsAboutMeActivity::class.java)
     }
@@ -794,7 +898,7 @@ class MainActivityTest {
     @Test
     @Config(qualifiers = "sw599dp")
     fun `settings_dest on a One UI phone opens plainly`() {
-        navigateFromDrawer(R.id.settings_dest, isOneUi = true)
+        navigateTo(R.id.settings_dest, isOneUi = true)
             .single()
             .shouldBePlainStart(CommonUtilsSettingsActivity::class.java)
     }
@@ -802,13 +906,13 @@ class MainActivityTest {
     @Test
     @Config(qualifiers = "sw600dp")
     fun `help_dest on a non-One UI tablet opens plainly`() {
-        navigateFromDrawer(R.id.help_dest, isOneUi = false).single().shouldBePlainStart(HelpActivity::class.java)
+        navigateTo(R.id.help_dest, isOneUi = false).single().shouldBePlainStart(HelpActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw600dp")
     fun `about_app_dest on a non-One UI tablet opens plainly`() {
-        navigateFromDrawer(R.id.about_app_dest, isOneUi = false)
+        navigateTo(R.id.about_app_dest, isOneUi = false)
             .single()
             .shouldBePlainStart(CommonUtilsAboutActivity::class.java)
     }
@@ -816,7 +920,7 @@ class MainActivityTest {
     @Test
     @Config(qualifiers = "sw600dp")
     fun `about_me_dest on a non-One UI tablet opens plainly`() {
-        navigateFromDrawer(R.id.about_me_dest, isOneUi = false)
+        navigateTo(R.id.about_me_dest, isOneUi = false)
             .single()
             .shouldBePlainStart(CommonUtilsAboutMeActivity::class.java)
     }
@@ -824,7 +928,7 @@ class MainActivityTest {
     @Test
     @Config(qualifiers = "sw600dp")
     fun `settings_dest on a non-One UI tablet opens plainly`() {
-        navigateFromDrawer(R.id.settings_dest, isOneUi = false)
+        navigateTo(R.id.settings_dest, isOneUi = false)
             .single()
             .shouldBePlainStart(CommonUtilsSettingsActivity::class.java)
     }
@@ -832,19 +936,19 @@ class MainActivityTest {
     @Test
     @Config(qualifiers = "sw600dp")
     fun `qr_code_dest on a One UI tablet is not a pop-over`() {
-        navigateFromDrawer(R.id.qr_code_dest, isOneUi = true).single().shouldBePlainStart(GenerateQRCodeActivity::class.java)
+        navigateTo(R.id.qr_code_dest, isOneUi = true).single().shouldBePlainStart(GenerateQRCodeActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw600dp")
     fun `provider_dest on a One UI tablet is not a pop-over`() {
-        navigateFromDrawer(R.id.provider_dest, isOneUi = true).single().shouldBePlainStart(ProviderActivity::class.java)
+        navigateTo(R.id.provider_dest, isOneUi = true).single().shouldBePlainStart(ProviderActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw600dp")
     fun `double tap on settings_dest on a One UI tablet pops over once`() {
-        navigateFromDrawer(R.id.settings_dest, isOneUi = true, taps = 2)
+        navigateTo(R.id.settings_dest, isOneUi = true, taps = 2)
             .single()
             .shouldBePopOver(CommonUtilsSettingsActivity::class.java)
     }
@@ -854,7 +958,7 @@ class MainActivityTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
             scenario.onActivity { activity ->
-                drawerItem(activity, R.id.leaks_dest).invoke()
+                navigationEntry(activity, R.id.leaks_dest).invoke()
             }
             idleMainLooper()
             scenario.onActivity { activity ->
@@ -885,7 +989,7 @@ class MainActivityTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
             scenario.onActivity { activity ->
-                val item = drawerItem(activity, R.id.help_dest)
+                val item = navigationEntry(activity, R.id.help_dest)
                 item.invoke()
                 item.invoke()
             }
@@ -906,11 +1010,11 @@ class MainActivityTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
             scenario.onActivity { activity ->
-                drawerItem(activity, R.id.settings_dest).invoke()
+                navigationEntry(activity, R.id.settings_dest).invoke()
             }
             scenario.returnFromLaunchedScreen()
             scenario.onActivity { activity ->
-                drawerItem(activity, R.id.settings_dest).invoke()
+                navigationEntry(activity, R.id.settings_dest).invoke()
             }
             idleMainLooper()
             scenario.onActivity { activity ->
@@ -926,11 +1030,11 @@ class MainActivityTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
             scenario.onActivity { activity ->
-                drawerItem(activity, R.id.help_dest).invoke()
+                navigationEntry(activity, R.id.help_dest).invoke()
             }
             scenario.returnFromLaunchedScreen()
             scenario.onActivity { activity ->
-                drawerItem(activity, R.id.help_dest).invoke()
+                navigationEntry(activity, R.id.help_dest).invoke()
             }
             idleMainLooper()
             scenario.onActivity { activity ->
@@ -966,7 +1070,7 @@ class MainActivityTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
             scenario.onActivity { activity ->
-                drawerItem(activity, navItemId).invoke()
+                navigationEntry(activity, navItemId).invoke()
             }
             idleMainLooper()
             scenario.onActivity { activity ->
@@ -980,10 +1084,23 @@ class MainActivityTest {
     // panel-menu path) never populates - read the real Toolbar's own Menu instead.
     private fun MainActivity.mainToolbarMenu(): Menu = findViewById<Toolbar>(designR.id.toolbarlayout_main_toolbar).menu
 
-    private fun drawerItem(
+    /** The entry of the three-dot menu on phones, the drawer row on tablets. */
+    private fun navigationEntry(
         activity: MainActivity,
         @IdRes itemId: Int,
-    ) = activity.findViewById<DrawerNavigationView>(R.id.navigationView).findMenuItem(itemId) as MenuItemImpl
+    ): MenuItemImpl =
+        (
+            activity.mainToolbarMenu().findItem(itemId)
+                ?: activity.findViewById<DrawerNavigationView>(R.id.navigationView).findMenuItem(itemId)
+        )
+            as MenuItemImpl
+
+    private fun MainActivity.menuTitles(): List<String> =
+        mainToolbarMenu()
+            .children
+            .filter { it.isVisible && it.itemId != R.id.menu_item_search && it.itemId != R.id.leaks_dest }
+            .map { it.title.toString() }
+            .toList()
 
     private companion object {
         const val UNMAPPED_NAV_ITEM_ID = 987654321

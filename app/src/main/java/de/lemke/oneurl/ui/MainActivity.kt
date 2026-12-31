@@ -43,6 +43,7 @@ import de.lemke.commonutils.data.SettingsRepository
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutActivity
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutMeActivity
 import de.lemke.commonutils.ui.activity.CommonUtilsSettingsActivity
+import de.lemke.commonutils.ui.utils.badgeOnAppUpdate
 import de.lemke.commonutils.ui.utils.collectState
 import de.lemke.commonutils.ui.utils.onSingleLaunchClick
 import de.lemke.commonutils.ui.utils.onSingleLaunchItemSelected
@@ -51,7 +52,9 @@ import de.lemke.commonutils.ui.utils.popOverOrStartActivity
 import de.lemke.commonutils.ui.utils.putTappedFile
 import de.lemke.commonutils.ui.utils.restoreSearchAndActionMode
 import de.lemke.commonutils.ui.utils.saveSearchAndActionMode
+import de.lemke.commonutils.ui.utils.setupAdaptiveNavigation
 import de.lemke.commonutils.ui.utils.setupHeaderAndNavRail
+import de.lemke.commonutils.ui.utils.singleLaunch
 import de.lemke.commonutils.ui.utils.singleLaunchActivity
 import de.lemke.commonutils.ui.utils.startSelectionFromLongClick
 import de.lemke.commonutils.ui.utils.tappedFile
@@ -92,6 +95,7 @@ class MainActivity : AbsFloatingScrollActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private val viewModel: MainViewModel by viewModels()
+    private var hasDrawer = false
     private val urlAdapter: URLAdapter by lazy {
         URLAdapter(
             this,
@@ -139,8 +143,13 @@ class MainActivity : AbsFloatingScrollActivity() {
         checkIntent(intent, hasOwnTask = false)
     }
 
-    override fun onCreateOptionsMenu(menu: Menu?): Boolean {
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.main, menu)
+        if (hasDrawer) {
+            menu.removeGroup(R.id.navigation_group)
+        } else {
+            menu.findItem(R.id.about_app_dest).badgeOnAppUpdate(this)
+        }
         return true
     }
 
@@ -170,12 +179,19 @@ class MainActivity : AbsFloatingScrollActivity() {
             }
 
             else -> {
-                super.onOptionsItemSelected(item)
+                selectNavigationItem(item) || super.onOptionsItemSelected(item)
             }
         }
 
+    /** Handles a tap on a menu entry. A tap that the launch latch drops is handled too. */
+    private fun selectNavigationItem(item: MenuItem): Boolean {
+        var handled = true
+        singleLaunch { handled = onNavigationItemSelected(item) }
+        return handled
+    }
+
     private fun openMain(savedInstanceState: Bundle?) {
-        initDrawer()
+        initNavigation()
         initRecycler()
         savedInstanceState?.restoreSearchAndActionMode(onSearchMode = { startSearch() }, onActionMode = { launchActionMode(it) })
         binding.addFab.hideOnScroll(binding.urlList)
@@ -259,10 +275,11 @@ class MainActivity : AbsFloatingScrollActivity() {
             onBackBehavior = DISMISS,
         )
 
-    private fun initDrawer() {
+    private fun initNavigation() {
         binding.navigationView.onSingleLaunchItemSelected(::onNavigationItemSelected)
         binding.drawerLayout.setTitle(BuildConfig.APP_NAME)
         binding.drawerLayout.setupHeaderAndNavRail(getString(R.string.about_app))
+        hasDrawer = binding.drawerLayout.setupAdaptiveNavigation(binding.navigationView)
     }
 
     @VisibleForTesting(otherwise = PRIVATE)

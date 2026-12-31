@@ -40,4 +40,44 @@
         app:iconTint="?actionMenuTextColor"
         app:showAsAction="always"
         tools:ignore="AppCompatResource" />
+
+    <group android:id="@+id/navigation_group">
+
+        <item
+            android:id="@+id/qr_code_dest"
+            android:title="@string/generate_qr_code"
+            app:showAsAction="never" />
+
+        <item
+            android:id="@+id/provider_dest"
+            android:title="@string/provider_info"
+            app:showAsAction="never" />
+
+        <item
+            android:id="@+id/help_dest"
+            android:title="@string/help"
+            app:showAsAction="never" />
+
+        <item
+            android:id="@+id/about_app_dest"
+            android:title="@string/about_app"
+            app:showAsAction="never" />
+
+        <item
+            android:id="@+id/about_me_dest"
+            android:title="@string/commonutils_about_me"
+            app:showAsAction="never" />
+
+        <item
+            android:id="@+id/settings_dest"
+            android:title="@string/commonutils_settings"
+            app:showAsAction="never" />
+
+        <item
+            android:id="@+id/leaks_dest"
+            android:title="@string/memory_leaks"
+            android:visible="@bool/leaks_menu_visible"
+            app:showAsAction="never" />
+
+    </group>
 </menu>
