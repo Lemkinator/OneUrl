@@ -67,6 +67,7 @@ class GenerateQRCodeActivity : AbsFloatingScrollActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityGenerateQrCodeBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        focusAfterFirstLayout(binding.editTextURL, savedInstanceState)
         showInAppReviewOnBack(inAppReview)
         binding.sidePanel?.isNestedScrollingEnabled = false
         binding.options?.isNestedScrollingEnabled = false
@@ -158,7 +159,6 @@ class GenerateQRCodeActivity : AbsFloatingScrollActivity() {
 
     private fun initUrlField(initialState: QrUiState) {
         binding.editTextURL.setText(initialState.url)
-        binding.editTextURL.requestFocus()
         binding.editTextURL.selectAll()
         binding.editTextURL.addTextChangedListener { text -> viewModel.setUrl(text.toString()) }
     }
