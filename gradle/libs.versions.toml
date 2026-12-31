@@ -22,6 +22,7 @@ benchmark-macro = "1.5.0"
 bundler = "1.0.4"
 common-utils = "1.13.1"
 coroutines = "1.11.0"
+datastore = "1.2.1"
 dependency-analysis = "3.21.0"
 detekt = "2.0.0-alpha.8"
 gradle-secrets = "2.0.1"
@@ -57,6 +58,8 @@ androidx-activity = { module = "androidx.activity:activity", version.ref = "andr
 androidx-collection = { module = "androidx.collection:collection", version.ref = "androidx-collection" }
 androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "androidx-core-splashscreen" }
 apache-httpcore = { module = "org.apache.httpcomponents:httpcore", version.ref = "apache-httpcore" }
+androidx-datastore-core = { module = "androidx.datastore:datastore-core" }
+androidx-datastore-preferences-core = { module = "androidx.datastore:datastore-preferences-core" }
 androidx-test-core = { module = "androidx.test:core", version.ref = "androidx-test-core" }
 androidx-test-espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "androidx-test-espresso" }
 androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "androidx-test-ext-junit" }

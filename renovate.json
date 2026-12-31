@@ -19,6 +19,13 @@
       "automerge": true
     },
     {
+      "description": "KSafe 3.3.2 can deadlock with DataStore 1.3.0",
+      "matchPackageNames": [
+        "androidx.datastore:**"
+      ],
+      "enabled": false
+    },
+    {
       "groupName": "kotlin",
       "matchPackageNames": [
         "org.jetbrains.kotlin:**",

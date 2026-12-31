@@ -71,6 +71,13 @@ dependencies {
     ksp(libs.room.compiler)
     ksp(libs.hilt.compiler)
 
+    constraints {
+        // DataStore 1.3.0 reads on the caller's threads, which KSafe blocks: on a device with two processors both wait forever.
+        listOf(libs.androidx.datastore.core, libs.androidx.datastore.preferences.core).forEach { library ->
+            implementation(library) { version { strictly(libs.versions.datastore.get()) } }
+        }
+    }
+
     runtimeOnly(libs.profileinstaller)
     baselineProfile(project(":benchmarks"))
     debugImplementation(libs.leakcanary)
@@ -89,6 +96,7 @@ dependencies {
     testImplementation(libs.bundles.unit.test)
     testImplementation(libs.bundles.robolectric.test)
     testImplementation(libs.hilt.android.testing)
+    testImplementation(libs.androidx.datastore.core)
     testImplementation(libs.konsist)
     testImplementation(libs.junit4)
     testImplementation(libs.roborazzi.core)
