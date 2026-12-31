@@ -391,7 +391,7 @@ class MainActivity : AbsFloatingScrollActivity() {
             addItemDecoration(linkCard)
             addItemDecoration(
                 SemItemDecoration(context, SELECTED { it.bindingAdapterPosition < urlAdapter.itemCount - 1 }, NONE).apply {
-                    setDividerInsetStart(92f.dpToPx(resources))
+                    setDividerInsetStart(85f.dpToPx(resources))
                 },
             )
             enableCoreSeslFeatures(fillBottom = false, lastRoundedCorner = false, fillHorizontalPadding = false)
