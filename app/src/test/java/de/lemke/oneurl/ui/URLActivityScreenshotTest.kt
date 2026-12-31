@@ -31,6 +31,7 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.idleMainLooper
+import de.lemke.commonutils.startColorOnPrimaryCheck
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.FakeShortURLClient
 import de.lemke.oneurl.data.URLRepository
@@ -73,6 +74,7 @@ class URLActivityScreenshotTest {
     @Before
     fun setup() {
         hiltRule.inject()
+        ApplicationProvider.getApplicationContext<HiltTestApplication>().startColorOnPrimaryCheck()
         seededUrl =
             URL(
                 shortURL = "https://da.gd/seeded1",
