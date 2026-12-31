@@ -92,17 +92,6 @@ class GenerateQRCodeActivity : AbsFloatingScrollActivity() {
         limitOptionsHeight()
     }
 
-    /** Keeps the preview visible above the options, and the options between the app bar and an open keyboard. */
-    private fun limitOptionsHeight() {
-        val options = binding.options ?: return
-        val content = binding.optionsContent ?: return
-        val toolbarLayout = binding.toolbarLayout
-        val spaceBelowOptions = toolbarLayout.getBottomOcclusion() - options.height
-        val spaceForOptions = toolbarLayout.height - toolbarLayout.appBarLayout.height - spaceBelowOptions
-        val height = minOf(content.height, (toolbarLayout.height * MAX_OPTIONS_SHARE).toInt(), spaceForOptions)
-        if (height > 0 && options.layoutParams.height != height) options.updateLayoutParams { this.height = height }
-    }
-
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.menu_qr, menu)
         return true
@@ -129,6 +118,17 @@ class GenerateQRCodeActivity : AbsFloatingScrollActivity() {
                 super.onOptionsItemSelected(item)
             }
         }
+
+    /** Keeps the preview visible above the options, and the options between the app bar and an open keyboard. */
+    private fun limitOptionsHeight() {
+        val options = binding.options ?: return
+        val content = binding.optionsContent ?: return
+        val toolbarLayout = binding.toolbarLayout
+        val spaceBelowOptions = toolbarLayout.getBottomOcclusion() - options.height
+        val spaceForOptions = toolbarLayout.height - toolbarLayout.appBarLayout.height - spaceBelowOptions
+        val height = minOf(content.height, (toolbarLayout.height * MAX_OPTIONS_SHARE).toInt(), spaceForOptions)
+        if (height > 0 && options.layoutParams.height != height) options.updateLayoutParams { this.height = height }
+    }
 
     private fun collectState() =
         collectState(viewModel.state) { state ->
