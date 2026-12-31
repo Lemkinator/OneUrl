@@ -49,6 +49,7 @@ import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
 import dev.oneuiproject.oneui.layout.NavDrawerLayout
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import java.time.Duration
 import java.util.concurrent.TimeUnit
@@ -198,6 +199,25 @@ class MainActivitySelectionTest {
             scenario.onActivity { activity ->
                 activity.findViewById<View>(R.id.addFab).isVisible.shouldBeTrue()
                 activity.searchPill().isShown.shouldBeTrue()
+            }
+        }
+    }
+
+    @Test
+    fun `a recreated list keeps the selection and shows its bar`() {
+        urlRepository.seedUrl("https://da.gd/recreated1")
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity -> activity.longClickFirstItem() }
+            idleMainLooper()
+            scenario.recreate()
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.findViewById<NavDrawerLayout>(R.id.drawerLayout).isActionMode.shouldBeTrue()
+                activity.itemsSelected() shouldBe listOf(true)
+                activity.bottomActionModeBar().isShown.shouldBeTrue()
+                activity.bottomActionModeBar().height shouldBeGreaterThan 0
+                activity.findViewById<View>(R.id.addFab).isVisible.shouldBeFalse()
             }
         }
     }

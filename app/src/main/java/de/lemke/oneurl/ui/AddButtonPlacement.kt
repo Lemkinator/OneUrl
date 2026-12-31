@@ -16,8 +16,15 @@
 
 package de.lemke.oneurl.ui
 
-/** The margins in dp that put the round add button beside the search pill, or above it if the page is too narrow. */
-internal data class AddButtonPlacement(val end: Float, val bottom: Float) {
+/**
+ * The margins in dp that put the round add button beside the search pill, or above it if the page is too narrow.
+ * Above the pill it covers the end of the list, so the last link needs [spaceBelowLinks] more.
+ */
+internal data class AddButtonPlacement(
+    val end: Float,
+    val bottom: Float,
+    val spaceBelowLinks: Float,
+) {
     companion object {
         private const val BUTTON_SIZE = 56f
         private const val PILL_HEIGHT = 52f
@@ -32,11 +39,12 @@ internal data class AddButtonPlacement(val end: Float, val bottom: Float) {
         ): AddButtonPlacement {
             val freeWidth = (pageWidth - pillWidth) / 2
             return if (freeWidth < BUTTON_SIZE + 2 * MIN_GAP) {
-                AddButtonPlacement(end = MAX_END, bottom = pillTop + MIN_GAP)
+                AddButtonPlacement(end = MAX_END, bottom = pillTop + MIN_GAP, spaceBelowLinks = BUTTON_SIZE + 2 * MIN_GAP)
             } else {
                 AddButtonPlacement(
                     end = ((freeWidth - BUTTON_SIZE) / 2).coerceAtMost(MAX_END),
                     bottom = pillTop - (PILL_HEIGHT + BUTTON_SIZE) / 2,
+                    spaceBelowLinks = 0f,
                 )
             }
         }

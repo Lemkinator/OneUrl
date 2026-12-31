@@ -22,12 +22,12 @@ import io.kotest.matchers.shouldBe
 class AddButtonPlacementTest : ShouldSpec({
     context("the pill is 245dp wide") {
         listOf(
-            359f to AddButtonPlacement(end = 24f, bottom = 76f),
-            388f to AddButtonPlacement(end = 24f, bottom = 76f),
-            389f to AddButtonPlacement(end = 8f, bottom = 14f),
-            393f to AddButtonPlacement(end = 9f, bottom = 14f),
-            411f to AddButtonPlacement(end = 13.5f, bottom = 14f),
-            600f to AddButtonPlacement(end = 24f, bottom = 14f),
+            359f to AddButtonPlacement(end = 24f, bottom = 76f, spaceBelowLinks = 72f),
+            388f to AddButtonPlacement(end = 24f, bottom = 76f, spaceBelowLinks = 72f),
+            389f to AddButtonPlacement(end = 8f, bottom = 14f, spaceBelowLinks = 0f),
+            393f to AddButtonPlacement(end = 9f, bottom = 14f, spaceBelowLinks = 0f),
+            411f to AddButtonPlacement(end = 13.5f, bottom = 14f, spaceBelowLinks = 0f),
+            600f to AddButtonPlacement(end = 24f, bottom = 14f, spaceBelowLinks = 0f),
         ).forEach { (pageWidth, placement) ->
             should("give $placement on a page of $pageWidth dp") {
                 AddButtonPlacement.of(pageWidth, pillWidth = 245f, pillTop = 68f) shouldBe placement
@@ -36,6 +36,7 @@ class AddButtonPlacementTest : ShouldSpec({
     }
 
     should("put the button beside the wider landscape pill") {
-        AddButtonPlacement.of(pageWidth = 960f, pillWidth = 341f, pillTop = 68f) shouldBe AddButtonPlacement(end = 24f, bottom = 14f)
+        AddButtonPlacement.of(pageWidth = 960f, pillWidth = 341f, pillTop = 68f) shouldBe
+            AddButtonPlacement(end = 24f, bottom = 14f, spaceBelowLinks = 0f)
     }
 })

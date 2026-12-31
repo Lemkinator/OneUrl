@@ -29,18 +29,15 @@
         app:layout_location="drawer_panel"
         app:menu="@menu/menu_navigation" />
 
-    <dev.oneuiproject.oneui.widget.RoundedFrameLayout
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        app:edgeInsetLeft="10dp"
-        app:edgeInsetRight="10dp"
-        app:roundedCorners="top_left|top_right">
+        android:layout_height="match_parent">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/urlList"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="?android:colorBackground"
+            android:layout_marginHorizontal="10dp"
             android:paddingHorizontal="10dp"
             android:scrollbarStyle="outsideOverlay" />
 
@@ -49,7 +46,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
-    </dev.oneuiproject.oneui.widget.RoundedFrameLayout>
+    </FrameLayout>
 
     <com.google.android.material.oneui.floatingactioncontainer.FloatingBottomLayout
         android:id="@+id/addFabContainer"

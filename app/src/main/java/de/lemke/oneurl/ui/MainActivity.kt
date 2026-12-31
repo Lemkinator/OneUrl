@@ -82,8 +82,8 @@ import dev.oneuiproject.oneui.layout.startActionMode
 import dev.oneuiproject.oneui.recyclerview.ktx.configureItemSwipeAnimator
 import dev.oneuiproject.oneui.recyclerview.ktx.enableCoreSeslFeatures
 import dev.oneuiproject.oneui.recyclerview.ktx.hideSoftInputOnScroll
-import dev.oneuiproject.oneui.utils.ItemDecorRule.ALL
 import dev.oneuiproject.oneui.utils.ItemDecorRule.NONE
+import dev.oneuiproject.oneui.utils.ItemDecorRule.SELECTED
 import dev.oneuiproject.oneui.utils.SemItemDecoration
 import javax.inject.Inject
 import de.lemke.commonutils.R as commonutilsR
@@ -110,6 +110,7 @@ class MainActivity : AbsFloatingScrollActivity() {
         )
     }
 
+    private val linkCard by lazy { LinkCardDecoration(this) }
     private var hasDrawer = false
 
     private val searchModeListener =
@@ -169,7 +170,8 @@ class MainActivity : AbsFloatingScrollActivity() {
 
     override fun getLayout(): ToolbarLayout = binding.drawerLayout
 
-    override fun getScrollingView(): SeslScrollable = binding.urlList
+    override fun getScrollingView(): SeslScrollable =
+        if (binding.noEntryView.isVisible) binding.noEntryView.scrollingView else binding.urlList
 
     override fun autoApplyBottomPadding(): Boolean = true
 
@@ -241,7 +243,10 @@ class MainActivity : AbsFloatingScrollActivity() {
         initNavigation()
         initRecycler()
         initAddButton()
-        savedInstanceState?.restoreSearchAndActionMode(onSearchMode = { startSearch() }, onActionMode = { launchActionMode(it) })
+        savedInstanceState?.restoreSearchAndActionMode(
+            onSearchMode = { startSearch() },
+            onActionMode = { binding.root.post { launchActionMode(it) } },
+        )
         showSearchPill()
         collectState()
         if (savedInstanceState == null && intent.flags and FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
@@ -252,7 +257,10 @@ class MainActivity : AbsFloatingScrollActivity() {
     private fun collectState() =
         collectState(viewModel.state) { state ->
             if (!state.isUIReady) return@collectState
-            urlAdapter.submitList(state.urls) { revealPending() }
+            urlAdapter.submitList(state.urls) {
+                binding.urlList.invalidateItemDecorations()
+                revealPending()
+            }
             updateRecyclerView(state.urls)
         }
 
@@ -342,6 +350,10 @@ class MainActivity : AbsFloatingScrollActivity() {
         binding.addFabContainer.updateLayoutParams<MarginLayoutParams> {
             bottomMargin = placement.bottom.dpToPx(resources) - binding.addFabContainer.paddingBottom
         }
+        val spaceBelow = placement.spaceBelowLinks.dpToPx(resources)
+        if (linkCard.spaceBelow == spaceBelow) return
+        linkCard.spaceBelow = spaceBelow
+        binding.urlList.invalidateItemDecorations()
     }
 
     private fun initNavigation() {
@@ -371,8 +383,13 @@ class MainActivity : AbsFloatingScrollActivity() {
             layoutManager = LinearLayoutManager(context)
             adapter = urlAdapter.also { it.setupOnClickListeners() }
             itemAnimator = null
-            addItemDecoration(SemItemDecoration(context, ALL, NONE).apply { setDividerInsetStart(92f.dpToPx(resources)) })
-            enableCoreSeslFeatures()
+            addItemDecoration(linkCard)
+            addItemDecoration(
+                SemItemDecoration(context, SELECTED { it.bindingAdapterPosition < urlAdapter.itemCount - 1 }, NONE).apply {
+                    setDividerInsetStart(92f.dpToPx(resources))
+                },
+            )
+            enableCoreSeslFeatures(fillBottom = false, lastRoundedCorner = false, fillHorizontalPadding = false)
             hideSoftInputOnScroll()
             urlAdapter.configureWith(this)
         }
@@ -387,7 +404,9 @@ class MainActivity : AbsFloatingScrollActivity() {
                 urls.isEmpty() -> getString(R.string.no_urls)
                 else -> ""
             }
+        if (binding.noEntryView.isVisible == urls.isEmpty()) return
         binding.noEntryView.updateVisibilityWith(urls, binding.urlList)
+        rebindFloatingScrollView()
     }
 
     private fun URLAdapter.setupOnClickListeners() {
