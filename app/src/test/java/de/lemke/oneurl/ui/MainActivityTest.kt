@@ -626,11 +626,9 @@ class MainActivityTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity -> activity.tapHomeSearchPill() }
             idleMainLooper()
-            scenario.onActivity { activity ->
-                activity.searchPlate().setColor(0xFFFCFCFC.toInt())
-                activity.findViewById<NavDrawerLayout>(R.id.drawerLayout).endSearchMode()
-            }
+            scenario.onActivity { activity -> activity.findViewById<NavDrawerLayout>(R.id.drawerLayout).endSearchMode() }
             idleMainLooper()
+            scenario.onActivity { activity -> activity.searchPlate().setColor(0xFFFCFCFC.toInt()) }
             scenario.onActivity { activity -> activity.tapHomeSearchPill() }
             idleMainLooper()
             scenario.onActivity { activity -> activity.searchPlate().color?.defaultColor shouldBe 0xFF3A3A3D.toInt() }
