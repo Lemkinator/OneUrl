@@ -51,6 +51,12 @@ android {
     }
 }
 
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "androidx.datastore") useVersion(libs.versions.datastore.get())
+    }
+}
+
 dependencies {
     implementation(libs.oneui.design)
     implementation(libs.oneui.icons)
@@ -89,6 +95,7 @@ dependencies {
     testImplementation(libs.bundles.unit.test)
     testImplementation(libs.bundles.robolectric.test)
     testImplementation(libs.hilt.android.testing)
+    testImplementation(libs.androidx.datastore.core)
     testImplementation(libs.konsist)
     testImplementation(libs.junit4)
     testImplementation(libs.roborazzi.core)
