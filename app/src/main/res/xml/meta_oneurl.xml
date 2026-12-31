@@ -43,14 +43,6 @@
             ValueType="BgColor" />
 
         <Property
-            Comment="drawer background color for tablet"
-            DefaultValue="#eaeaea"
-            DestAttribName="oui_des_drawer_background_tablet_color"
-            UID="oneurl-3"
-            ValueRef="1-7-1"
-            ValueType="BgColor" />
-
-        <Property
             Comment="drawer menu category fg color"
             DefaultValue="#fcfcfc"
             DestAttribName="oui_des_drawer_menu_category_fg_color"

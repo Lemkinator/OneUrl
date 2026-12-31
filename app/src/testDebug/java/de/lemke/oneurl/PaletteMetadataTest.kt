@@ -25,6 +25,7 @@ import de.lemke.commonutils.readPaletteMetadata
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldBeUnique
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
 import java.io.File
@@ -73,6 +74,13 @@ class PaletteMetadataTest {
         release.entries.map { it.uid }.forEach { it shouldStartWith "oneurl-" }
         release.entries.map { it.uid }.shouldBeUnique()
         release.entries.map { it.colorName to it.valueRef } shouldBe debug.entries.map { it.colorName to it.valueRef }
+    }
+
+    @Test
+    fun paletteFilesKeepTheTabletDrawerColor() {
+        val colorNames = listOf("main", "debug").flatMap { sourcePalette(it).entries }.map { it.colorName }
+
+        colorNames shouldNotContain "oui_des_drawer_background_tablet_color"
     }
 
     private fun builtPalette() = context.resources.getXml(R.xml.meta_oneurl).use { it.readPaletteMetadata() }
