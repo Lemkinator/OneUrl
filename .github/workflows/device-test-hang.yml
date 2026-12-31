@@ -25,7 +25,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          ref: b4e50c7bf33f8ce7283051028e884a5345711524
+          ref: 92a61ae90b8e00e9fb5091c98e3d167940ec761e
           persist-credentials: false
       - name: Checkout watcher
         uses: actions/checkout@v7
