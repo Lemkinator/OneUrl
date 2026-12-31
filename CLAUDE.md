@@ -40,7 +40,7 @@ Debug APK has `applicationId = "de.lemke.oneurl.debug"` so it can coexist with r
 
 The shared build configuration is the common-utils build plugin (`io.github.lemkinator.android-root`, `android-app`
 and `android-benchmarks`), at the `common-utils` version of the catalog. The module scripts hold what differs per app:
-identity, locales, test runner, the `APP_NAME` constant, the secrets and schema setup, the coverage floor and
+identity, locales, test runner, the `APP_NAME` constant, the secrets and schema setup and
 dependencies. They can override plugin values. The GMD device (`pixel9Api35`: Pixel 9 / API 35 / aosp / x86_64) comes from
 the plugin and is shared by `:app` instrumented tests and `:benchmarks` baseline profile generation.
 
