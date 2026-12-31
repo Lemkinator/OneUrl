@@ -17,7 +17,7 @@
 package de.lemke.oneurl.ui
 
 import android.os.Bundle
-import androidx.appcompat.app.AppCompatActivity
+import androidx.core.widget.SeslScrollable
 import dagger.hilt.android.AndroidEntryPoint
 import de.lemke.commonutils.ui.utils.onSingleLaunchClick
 import de.lemke.commonutils.ui.utils.sendEmail
@@ -25,9 +25,11 @@ import de.lemke.commonutils.ui.utils.singleLaunchActivity
 import de.lemke.oneurl.BuildConfig
 import de.lemke.oneurl.R
 import de.lemke.oneurl.databinding.ActivityHelpBinding
+import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
+import dev.oneuiproject.oneui.layout.ToolbarLayout
 
 @AndroidEntryPoint
-class HelpActivity : AppCompatActivity() {
+class HelpActivity : AbsFloatingScrollActivity() {
     private lateinit var binding: ActivityHelpBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -39,4 +41,10 @@ class HelpActivity : AppCompatActivity() {
             sendEmail(getString(R.string.commonutils_email), BuildConfig.APP_NAME, getString(R.string.help_email_text))
         }
     }
+
+    override fun getLayout(): ToolbarLayout = binding.toolbarLayout
+
+    override fun getScrollingView(): SeslScrollable = binding.helpContent
+
+    override fun autoApplyBottomPadding(): Boolean = true
 }

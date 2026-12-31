@@ -30,6 +30,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.view.descendants
 import androidx.core.view.isVisible
+import androidx.core.widget.NestedScrollView
 import androidx.core.widget.addTextChangedListener
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
@@ -56,6 +57,7 @@ import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
 import dev.oneuiproject.oneui.widget.SwitchItemView
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -103,6 +105,31 @@ class AddURLActivityTest {
         userSettings.selectedShortURLProvider = VgdIsgd.Vgd
         pageTitleFetcher.titles["https://example.com"] = "title"
         shortURLClient.results[VgdIsgd.Vgd] = GenerateURLResult.Success("https://short.url/abc")
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp")
+    fun `the last switch stays above the add button and the navigation bar`() {
+        withAddURLActivity { activity, _, _, _ ->
+            activity.showNavigationBar()
+            activity.findViewById<NestedScrollView>(R.id.form).run { scrollTo(0, getChildAt(0).height) }
+            idleMainLooper()
+            val button = activity.findViewById<View>(R.id.addUrlFooterButton).boundsInWindow()
+            activity.findViewById<View>(R.id.removeAffiliateCodesSwitch).boundsInWindow().bottom shouldBeLessThanOrEqual button.top
+            button.bottom shouldBeLessThanOrEqual activity.window.decorView.height - NAVIGATION_BAR_HEIGHT
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp", shadows = [ShadowActiveInputMethod::class])
+    fun `the add button and the focused field stay above the keyboard`() {
+        withAddURLActivity { activity, urlField, _, _ ->
+            activity.showKeyboard()
+            val button = activity.findViewById<View>(R.id.addUrlFooterButton).boundsInWindow()
+            button.bottom shouldBeLessThanOrEqual activity.window.decorView.height - KEYBOARD_HEIGHT
+            urlField.hasFocus() shouldBe true
+            urlField.boundsInWindow().bottom shouldBeLessThanOrEqual button.top
+        }
     }
 
     @Test

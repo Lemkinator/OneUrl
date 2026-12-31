@@ -25,8 +25,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
+import androidx.core.widget.SeslScrollable
 import androidx.lifecycle.Lifecycle.State.RESUMED
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -38,6 +38,8 @@ import de.lemke.commonutils.ui.utils.onSingleLaunchClick
 import de.lemke.oneurl.R
 import de.lemke.oneurl.databinding.ActivityProviderBinding
 import de.lemke.oneurl.ui.ProviderInfoBottomSheet.Companion.showProviderInfoBottomSheet
+import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
+import dev.oneuiproject.oneui.layout.ToolbarLayout
 import dev.oneuiproject.oneui.recyclerview.ktx.enableCoreSeslFeatures
 import dev.oneuiproject.oneui.utils.ItemDecorRule.ALL
 import dev.oneuiproject.oneui.utils.ItemDecorRule.NONE
@@ -45,7 +47,7 @@ import dev.oneuiproject.oneui.utils.SemItemDecoration
 import dev.oneuiproject.oneui.R as oneuiR
 
 @AndroidEntryPoint
-class ProviderActivity : AppCompatActivity() {
+class ProviderActivity : AbsFloatingScrollActivity() {
     private lateinit var binding: ActivityProviderBinding
     private val viewModel: ProviderViewModel by viewModels()
     private val providerAdapter = ProviderAdapter()
@@ -64,11 +66,19 @@ class ProviderActivity : AppCompatActivity() {
         collectState(viewModel.navigation, minActiveState = RESUMED) { if (it is ProviderNavigation.Request) navigate(it) }
     }
 
+    override fun getLayout(): ToolbarLayout = binding.root
+
+    override fun getScrollingView(): SeslScrollable = binding.providerList
+
+    override fun autoApplyBottomPadding(): Boolean = true
+
     private fun render(state: ProviderUiState) {
         binding.root.setTitle(getString(state.mode.title))
         providerAdapter.submitList(state.items)
         state.scrollToPosition?.let {
             binding.providerList.scrollToPosition(it)
+            // The list gets its bottom padding after the first layout, which can push the row behind the navigation bar.
+            binding.providerList.post { binding.providerList.scrollToPosition(it) }
             viewModel.onScrolledToSelected()
         }
     }
