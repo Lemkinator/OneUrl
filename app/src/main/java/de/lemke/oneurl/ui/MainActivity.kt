@@ -64,6 +64,7 @@ import de.lemke.commonutils.ui.utils.singleLaunchActivity
 import de.lemke.commonutils.ui.utils.startSelectionFromLongClick
 import de.lemke.commonutils.ui.utils.tappedFile
 import de.lemke.commonutils.ui.utils.toast
+import de.lemke.commonutils.ui.utils.useSolidSearchPlate
 import de.lemke.oneurl.BuildConfig
 import de.lemke.oneurl.R
 import de.lemke.oneurl.databinding.ActivityMainBinding
@@ -126,6 +127,7 @@ class MainActivity : AbsFloatingScrollActivity() {
                 isActive: Boolean,
             ) {
                 this.searchView = searchView
+                searchView.useSolidSearchPlate()
                 if (isActive) startEditing() else endEditing()
             }
 
