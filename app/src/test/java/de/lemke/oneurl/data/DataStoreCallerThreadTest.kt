@@ -28,7 +28,6 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
@@ -53,7 +52,8 @@ class DataStoreCallerThreadTest {
 
     private val onlyCallerThread = Executors.newSingleThreadExecutor()
     private val callers = CoroutineScope(onlyCallerThread.asCoroutineDispatcher() + SupervisorJob())
-    private val storeScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val storeThread = Executors.newSingleThreadExecutor()
+    private val storeScope = CoroutineScope(storeThread.asCoroutineDispatcher() + SupervisorJob())
     private val serializer = PausedSerializer()
 
     @After
@@ -62,6 +62,7 @@ class DataStoreCallerThreadTest {
         callers.cancel()
         storeScope.cancel()
         onlyCallerThread.shutdownNow()
+        storeThread.shutdownNow()
     }
 
     @Test
