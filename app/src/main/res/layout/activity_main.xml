@@ -72,7 +72,7 @@
             android:contentDescription="@string/add_url"
             android:src="@drawable/ic_oui_add"
             app:backgroundTint="@color/oui_des_enabled_disabled_primary_color_selector"
-            android:tint="@color/oui_primary_icon_color"
+            app:tint="?attr/commonutilsColorOnPrimary"
             app:fabSize="normal"
             app:layout_behavior="@null" />
 

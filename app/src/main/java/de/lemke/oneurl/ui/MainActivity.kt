@@ -437,7 +437,7 @@ class MainActivity : AbsFloatingScrollActivity() {
         binding.urlList.configureItemSwipeAnimator(
             rightToLeftLabel = getString(R.string.add_to_fav),
             leftToRightLabel = getString(R.string.remove_from_fav),
-            rightToLeftColor = getColor(R.color.primary_color_themed),
+            rightToLeftColor = getColor(R.color.primary_color),
             leftToRightColor = getColor(designR.color.oui_des_functional_red_color),
             rightToLeftDrawableRes = iconsR.drawable.ic_oui_favorite_on,
             leftToRightDrawableRes = iconsR.drawable.ic_oui_delete_outline,
