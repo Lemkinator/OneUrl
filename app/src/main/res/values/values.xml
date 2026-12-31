@@ -18,5 +18,8 @@
     <!--Override commonutils-->
     <integer name="commonutils_tos_version" tools:ignore="UnusedResources">1</integer>
 
+    <drawable name="commonutils_oobe2_icon" tools:ignore="UnusedResources">@drawable/ic_link</drawable>
+    <drawable name="commonutils_oobe3_icon" tools:ignore="UnusedResources">@drawable/ic_oui_qr_code</drawable>
+
     <bool name="leaks_menu_visible">false</bool>
 </resources>
