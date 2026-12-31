@@ -52,7 +52,7 @@ object Tinyurl : ShorteningProvider {
     override fun getInfoContents(context: Context): List<ProviderInfo> =
         listOf(
             ProviderInfo(
-                dev.oneuiproject.oneui.R.drawable.ic_oui_tool_outline,
+                dev.oneuiproject.oneui.R.drawable.ic_oui_pen_drawing,
                 context.getString(R.string.alias),
                 context.getString(
                     R.string.alias_text,

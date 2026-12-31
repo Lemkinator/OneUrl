@@ -28,7 +28,7 @@
 
     <item
         android:id="@+id/url_bnv_provider_info"
-        android:icon="@drawable/ic_oui_info_outline"
+        android:icon="@drawable/ic_oui_internet_website"
         android:title="@string/provider_info"
         android:visible="true"
         app:iconTint="?actionMenuTextColor"
