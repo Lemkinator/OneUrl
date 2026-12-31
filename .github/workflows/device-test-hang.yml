@@ -1,0 +1,102 @@
+name: Device test hang
+
+on:
+  push:
+    branches: [ci/device-test-hang]
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  instrumented-tests:
+    name: run ${{ matrix.run }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        run: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: b4e50c7bf33f8ce7283051028e884a5345711524
+          persist-credentials: false
+      - name: Checkout watcher
+        uses: actions/checkout@v7
+        with:
+          path: watcher
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v2.0.0
+        with:
+          android: false
+          tool-cache: true
+          dotnet: true
+          haskell: true
+          swap-storage: true
+          docker-images: false
+          large-packages: false
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25.0.4+101.0.LTS'
+          verify-signature: true
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Set up GMD system image
+        uses: ./.github/actions/gmd-system-image
+      - name: Run instrumented tests (GMD)
+        id: tests
+        timeout-minutes: 16
+        run: |
+          set -o pipefail
+          chmod +x ./gradlew
+          bash watcher/.github/scripts/watch-device-tests.sh hang-state gmd-build.log 180 &
+          watcher=$!
+          trap 'kill "$watcher" 2> /dev/null || true' EXIT
+          ./gradlew pixel9Api35DebugAndroidTest \
+            --no-daemon --parallel --max-workers=3 --configuration-cache \
+            -Dorg.gradle.configuration-cache.parallel=true \
+            -Dorg.gradle.java.installations.auto-download=false \
+            -Pkotlin.incremental=false \
+            -Pandroid.testoptions.manageddevices.emulator.gpu=swangle \
+            -Pandroid.experimental.testOptions.managedDevices.emulator.showKernelLogging=true \
+            --info \
+            --stacktrace \
+            | tee gmd-build.log
+        env:
+          GH_USERNAME: ${{ secrets.GH_USERNAME }}
+          GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
+      - name: Summarize
+        if: always()
+        env:
+          RUN: ${{ matrix.run }}
+          OUTCOME: ${{ steps.tests.outcome }}
+        run: |
+          hang=$(sed -n 's/.*TestRunner: started: //p' hang-state/sample-1/test.txt 2> /dev/null || true)
+          echo "- run $RUN: $OUTCOME, hanging test: ${hang:-none}, image $ImageVersion" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload GMD diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gmd-diagnostics-${{ matrix.run }}
+          if-no-files-found: ignore
+          path: |
+            ~/.android/avd/gradle-managed/**/*.txt
+            gmd-build.log
+            hang-state/
+            app/build/outputs/androidTest-results/managedDevice/
