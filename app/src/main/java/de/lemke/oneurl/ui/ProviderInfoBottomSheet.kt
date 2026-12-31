@@ -128,17 +128,15 @@ class ProviderInfoBottomSheet : SemBottomSheetDialogFragment() {
         }
     }
 
-    private fun infoButtonAt(index: Int): AppCompatButton? =
-        when (index) {
-            0 -> binding.providerBottomSheetInfoButton1
-            1 -> binding.providerBottomSheetInfoButton2
-            2 -> binding.providerBottomSheetInfoButton3
-            else -> null
-        }
-
     private fun bindInfoButtons(provider: ShortURLProvider) {
-        provider.getInfoButtons(requireContext()).forEachIndexed { index, info ->
-            infoButtonAt(index)?.apply {
+        val buttons =
+            listOf(
+                binding.providerBottomSheetInfoButton1,
+                binding.providerBottomSheetInfoButton2,
+                binding.providerBottomSheetInfoButton3,
+            )
+        provider.getInfoButtons(requireContext()).zip(buttons).forEach { (info, button) ->
+            button.apply {
                 text = info.title
                 setIcon(info.icon)
                 onSingleLaunchClick { openURL(info.linkOrDescription) }
