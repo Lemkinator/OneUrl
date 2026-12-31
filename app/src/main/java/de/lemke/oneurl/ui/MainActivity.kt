@@ -16,6 +16,7 @@
 
 package de.lemke.oneurl.ui
 
+import android.app.SearchManager.QUERY
 import android.content.Intent
 import android.content.Intent.ACTION_PROCESS_TEXT
 import android.content.Intent.ACTION_SEARCH
@@ -24,14 +25,17 @@ import android.content.Intent.EXTRA_PROCESS_TEXT
 import android.content.Intent.EXTRA_TEXT
 import android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
 import android.os.Bundle
+import android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH
 import android.view.Menu
 import android.view.MenuItem
-import android.view.inputmethod.InputMethodManager
+import android.view.ViewGroup.MarginLayoutParams
 import androidx.activity.viewModels
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.VisibleForTesting.Companion.PRIVATE
+import androidx.appcompat.widget.SearchView
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.core.widget.SeslScrollable
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ItemTouchHelper.END
@@ -54,6 +58,7 @@ import de.lemke.commonutils.ui.utils.restoreSearchAndActionMode
 import de.lemke.commonutils.ui.utils.saveSearchAndActionMode
 import de.lemke.commonutils.ui.utils.setupAdaptiveNavigation
 import de.lemke.commonutils.ui.utils.setupHeaderAndNavRail
+import de.lemke.commonutils.ui.utils.showSoftInput
 import de.lemke.commonutils.ui.utils.singleLaunch
 import de.lemke.commonutils.ui.utils.singleLaunchActivity
 import de.lemke.commonutils.ui.utils.startSelectionFromLongClick
@@ -69,11 +74,11 @@ import de.lemke.oneurl.ui.URLActivity.Companion.KEY_HIGHLIGHT_TEXT
 import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
 import dev.oneuiproject.oneui.ktx.dpToPx
 import dev.oneuiproject.oneui.ktx.hideSoftInput
+import dev.oneuiproject.oneui.ktx.setSearchableInfoFrom
 import dev.oneuiproject.oneui.layout.ToolbarLayout
 import dev.oneuiproject.oneui.layout.ToolbarLayout.SearchModeOnBackBehavior.DISMISS
 import dev.oneuiproject.oneui.layout.ToolbarLayout.SearchOnActionMode
 import dev.oneuiproject.oneui.layout.startActionMode
-import dev.oneuiproject.oneui.layout.startSearchMode
 import dev.oneuiproject.oneui.recyclerview.ktx.configureItemSwipeAnimator
 import dev.oneuiproject.oneui.recyclerview.ktx.enableCoreSeslFeatures
 import dev.oneuiproject.oneui.recyclerview.ktx.hideSoftInputOnScroll
@@ -95,7 +100,6 @@ class MainActivity : AbsFloatingScrollActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private val viewModel: MainViewModel by viewModels()
-    private var hasDrawer = false
     private val urlAdapter: URLAdapter by lazy {
         URLAdapter(
             this,
@@ -105,6 +109,48 @@ class MainActivity : AbsFloatingScrollActivity() {
             onBlockActionMode = ::launchActionMode,
         )
     }
+
+    private var hasDrawer = false
+
+    private val searchModeListener =
+        object : ToolbarLayout.SearchModeListener {
+            private lateinit var searchView: SearchView
+
+            override fun onSearchModeToggle(
+                searchView: SearchView,
+                isActive: Boolean,
+            ) {
+                this.searchView = searchView
+                if (isActive) startEditing() else endEditing()
+            }
+
+            override fun onQueryTextChange(newText: String): Boolean {
+                viewModel.setSearch(newText)
+                urlAdapter.highlightWord = newText
+                settings.search = newText
+                return true
+            }
+
+            override fun onQueryTextSubmit(query: String): Boolean {
+                searchView.clearFocus()
+                return onQueryTextChange(query)
+            }
+
+            private fun startEditing() {
+                binding.addFab.isVisible = false
+                viewModel.setSearch(settings.search)
+                searchView.queryHint = getString(R.string.search_links)
+                searchView.setSearchableInfoFrom(this@MainActivity)
+                searchView.setQuery(settings.search, false)
+                searchView.showSoftInput()
+            }
+
+            private fun endEditing() {
+                binding.addFab.isVisible = !binding.drawerLayout.isActionMode
+                viewModel.setSearch(null)
+                urlAdapter.highlightWord = ""
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -127,6 +173,12 @@ class MainActivity : AbsFloatingScrollActivity() {
 
     override fun autoApplyBottomPadding(): Boolean = true
 
+    override fun onBottomOcclusionChanged(
+        bottomOcclusion: Int,
+        navBarInset: Int,
+        ablCurrentHeight: Int,
+    ) = placeAddButton()
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         if (!this::binding.isInitialized) return
@@ -139,7 +191,7 @@ class MainActivity : AbsFloatingScrollActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.action == ACTION_SEARCH) binding.drawerLayout.setSearchQueryFromIntent(intent)
+        if (intent.action == ACTION_SEARCH) onSearchIntent(intent)
         checkIntent(intent, hasOwnTask = false)
     }
 
@@ -161,11 +213,6 @@ class MainActivity : AbsFloatingScrollActivity() {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean =
         when (item.itemId) {
-            R.id.menu_item_search -> {
-                startSearch()
-                true
-            }
-
             R.id.menu_item_show_all -> {
                 viewModel.setFilterFavorite(false)
                 invalidateOptionsMenu()
@@ -193,9 +240,9 @@ class MainActivity : AbsFloatingScrollActivity() {
     private fun openMain(savedInstanceState: Bundle?) {
         initNavigation()
         initRecycler()
+        initAddButton()
         savedInstanceState?.restoreSearchAndActionMode(onSearchMode = { startSearch() }, onActionMode = { launchActionMode(it) })
-        binding.addFab.hideOnScroll(binding.urlList)
-        binding.addFab.onSingleLaunchClick { singleLaunchActivity(Intent(this, AddURLActivity::class.java)) }
+        showSearchPill()
         collectState()
         if (savedInstanceState == null && intent.flags and FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
             checkIntent(intent, hasOwnTask = isTaskRoot)
@@ -249,31 +296,53 @@ class MainActivity : AbsFloatingScrollActivity() {
         if (hasOwnTask) moveToLauncherTask(target) else startHere(target)
     }
 
-    private fun startSearch() =
-        binding.drawerLayout.startSearchMode(
-            onStart = {
-                viewModel.setSearch(settings.search)
-                binding.addFab.isVisible = false
-                it.setQuery(viewModel.search.value, false)
-                (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(it, 0)
-            },
-            onQuery = { query, isSubmit ->
-                viewModel.setSearch(query)
-                urlAdapter.highlightWord = query
-                settings.search = query
-                if (isSubmit) hideSoftInput()
-                true
-            },
-            onEnd = {
-                viewModel.setSearch(null)
-                if (!binding.drawerLayout.isActionMode) {
-                    binding.addFab.isVisible = true
-                    binding.addFab.show()
-                }
-                urlAdapter.highlightWord = ""
-            },
-            onBackBehavior = DISMISS,
+    private fun startSearch() {
+        // startSearchMode drops its listener when it ends an action mode itself.
+        binding.drawerLayout.endActionMode()
+        binding.drawerLayout.startSearchMode(searchModeListener, DISMISS)
+    }
+
+    private fun showSearchPill() =
+        binding.drawerLayout.showHomeSearchView(
+            searchModeListener,
+            enableVoiceSearch = canRecognizeSpeech(),
+            searchHint = getString(R.string.search_links),
+            searchModeOnBackBehavior = DISMISS,
         )
+
+    private fun canRecognizeSpeech(): Boolean = Intent(ACTION_RECOGNIZE_SPEECH).resolveActivity(packageManager) != null
+
+    private fun onSearchIntent(intent: Intent) {
+        if (binding.drawerLayout.isSearchMode) {
+            binding.drawerLayout.setSearchQueryFromIntent(intent)
+        } else {
+            intent.getStringExtra(QUERY)?.let { settings.search = it }
+            startSearch()
+        }
+    }
+
+    private fun initAddButton() {
+        binding.addFab.onSingleLaunchClick { singleLaunchActivity(Intent(this, AddURLActivity::class.java)) }
+        binding.addFabContainer.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if (right - left != oldRight - oldLeft) binding.addFabContainer.post(::placeAddButton)
+        }
+    }
+
+    private fun placeAddButton() {
+        val density = resources.displayMetrics.density
+        val placement =
+            AddButtonPlacement.of(
+                pageWidth = binding.addFabContainer.width / density,
+                pillWidth = resources.getDimension(designR.dimen.oui_des_home_search_view_width) / density,
+                pillTop = binding.drawerLayout.getBottomOcclusion() / density,
+            )
+        binding.addFab.updateLayoutParams<MarginLayoutParams> {
+            marginEnd = placement.end.dpToPx(resources) - binding.addFabContainer.paddingEnd
+        }
+        binding.addFabContainer.updateLayoutParams<MarginLayoutParams> {
+            bottomMargin = placement.bottom.dpToPx(resources) - binding.addFabContainer.paddingBottom
+        }
+    }
 
     private fun initNavigation() {
         binding.navigationView.onSingleLaunchItemSelected(::onNavigationItemSelected)
@@ -372,10 +441,7 @@ class MainActivity : AbsFloatingScrollActivity() {
             onInflateMenu = { menu, menuInflater -> menuInflater.inflate(R.menu.menu_select, menu) },
             onEnd = {
                 urlAdapter.toggleActionMode(false)
-                if (!binding.drawerLayout.isSearchMode) {
-                    binding.addFab.isVisible = true
-                    binding.addFab.show()
-                }
+                binding.addFab.isVisible = !binding.drawerLayout.isSearchMode
             },
             onSelectMenuItem = { menuItem ->
                 val urls = viewModel.state.value.urls

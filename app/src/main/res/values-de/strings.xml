@@ -152,6 +152,7 @@
     <string name="help">Hilfe</string>
     <string name="icon">Icon</string>
     <string name="info">Info</string>
+    <string name="search_links">Links suchen</string>
     <string name="only_show_favorites">Nur Favoriten anzeigen</string>
     <string name="show_all">Alle anzeigen</string>
     <string name="tint_anchor">Anker einfärben</string>

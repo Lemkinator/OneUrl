@@ -30,6 +30,7 @@ import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.data.SettingsRepository
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.commonutils.read
+import de.lemke.commonutils.tapHomeSearchPill
 import de.lemke.commonutils.ui.widget.NoEntryView
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.URLRepository
@@ -71,7 +72,7 @@ class MainActivityUrlListTest {
         repeat(PRESCROLL_ITEM_COUNT) { urlRepository.seedUrl("https://da.gd/keyboard$it") }
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
-            scenario.onActivity { activity -> activity.onOptionsItemSelected(menuItem(R.id.menu_item_search)) }
+            scenario.onActivity { activity -> activity.tapHomeSearchPill() }
             idleMainLooper()
             scenario.onActivity { activity -> activity.searchView().setQuery("da.gd", false) }
             idleMainLooper()
@@ -100,7 +101,7 @@ class MainActivityUrlListTest {
         urlRepository.seedUrl("https://da.gd/searchnomatch1")
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
-            scenario.onActivity { activity -> activity.onOptionsItemSelected(menuItem(R.id.menu_item_search)) }
+            scenario.onActivity { activity -> activity.tapHomeSearchPill() }
             idleMainLooper()
             scenario.onActivity { activity -> activity.searchView().setQuery("no-such-query-matches-anything", false) }
             idleMainLooper()

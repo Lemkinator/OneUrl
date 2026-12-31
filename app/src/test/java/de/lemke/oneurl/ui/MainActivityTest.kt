@@ -18,6 +18,7 @@ package de.lemke.oneurl.ui
 
 import android.app.SearchManager
 import android.content.ClipData
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.Intent.ACTION_PROCESS_TEXT
@@ -27,11 +28,15 @@ import android.content.Intent.EXTRA_PROCESS_TEXT
 import android.content.Intent.EXTRA_STREAM
 import android.content.Intent.EXTRA_TEXT
 import android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
+import android.content.IntentFilter
+import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
+import android.speech.RecognizerIntent
 import android.text.SpannableString
 import android.view.Menu
 import android.view.View
+import android.widget.TextView
 import androidx.annotation.IdRes
 import androidx.appcompat.view.menu.MenuItemImpl
 import androidx.appcompat.widget.Toolbar
@@ -51,6 +56,7 @@ import de.lemke.commonutils.idleMainLooper
 import de.lemke.commonutils.returnFromLaunchedScreen
 import de.lemke.commonutils.shouldBePlainStartTo
 import de.lemke.commonutils.shouldBePopOverTo
+import de.lemke.commonutils.tapHomeSearchPill
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutActivity
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutMeActivity
 import de.lemke.commonutils.ui.activity.CommonUtilsOOBEActivity
@@ -64,6 +70,9 @@ import dev.oneuiproject.oneui.layout.NavDrawerLayout
 import dev.oneuiproject.oneui.navigation.widget.DrawerNavigationView
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.ints.shouldBeLessThan
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockkStatic
@@ -140,7 +149,7 @@ class MainActivityTest {
     @Test
     fun `onSaveInstanceState with initialized binding restores search mode`() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { activity -> activity.onOptionsItemSelected(menuItem(R.id.menu_item_search)) }
+            scenario.onActivity { activity -> activity.tapHomeSearchPill() }
             idleMainLooper()
             scenario.recreate()
             scenario.onActivity { activity ->
@@ -154,7 +163,7 @@ class MainActivityTest {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         try {
             val activity = controller.get()
-            activity.onOptionsItemSelected(menuItem(R.id.menu_item_search))
+            activity.tapHomeSearchPill()
             idleMainLooper()
             controller.newIntent(Intent(Intent.ACTION_SEARCH).putExtra(SearchManager.QUERY, "sometext"))
             idleMainLooper()
@@ -182,7 +191,7 @@ class MainActivityTest {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         try {
             val activity = controller.get()
-            activity.onOptionsItemSelected(menuItem(R.id.menu_item_search))
+            activity.tapHomeSearchPill()
             idleMainLooper()
             controller
                 .pause()
@@ -503,16 +512,6 @@ class MainActivityTest {
     }
 
     @Test
-    fun `onOptionsItemSelected search item starts search mode`() {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { activity ->
-                activity.onOptionsItemSelected(menuItem(R.id.menu_item_search)).shouldBeTrue()
-                activity.findViewById<NavDrawerLayout>(R.id.drawerLayout).isSearchMode.shouldBeTrue()
-            }
-        }
-    }
-
-    @Test
     fun `onOptionsItemSelected unknown item delegates to super and returns false`() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
@@ -614,7 +613,7 @@ class MainActivityTest {
         settings.search = "prefill"
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
-                activity.onOptionsItemSelected(menuItem(R.id.menu_item_search))
+                activity.tapHomeSearchPill()
             }
             idleMainLooper()
             scenario.onActivity { activity ->
@@ -627,7 +626,7 @@ class MainActivityTest {
     @Test
     fun `startSearch onQuery non-submit updates settings and view model search`() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { activity -> activity.onOptionsItemSelected(menuItem(R.id.menu_item_search)) }
+            scenario.onActivity { activity -> activity.tapHomeSearchPill() }
             idleMainLooper()
             scenario.onActivity { activity -> activity.searchView().setQuery("abc", false) }
             idleMainLooper()
@@ -638,7 +637,7 @@ class MainActivityTest {
     @Test
     fun `startSearch onQuery submit updates settings and view model search`() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { activity -> activity.onOptionsItemSelected(menuItem(R.id.menu_item_search)) }
+            scenario.onActivity { activity -> activity.tapHomeSearchPill() }
             idleMainLooper()
             scenario.onActivity { activity -> activity.searchView().setQuery("xyz", true) }
             idleMainLooper()
@@ -649,7 +648,7 @@ class MainActivityTest {
     @Test
     fun `startSearch onEnd without action mode shows the fab again`() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { activity -> activity.onOptionsItemSelected(menuItem(R.id.menu_item_search)) }
+            scenario.onActivity { activity -> activity.tapHomeSearchPill() }
             idleMainLooper()
             scenario.onActivity { activity -> activity.findViewById<NavDrawerLayout>(R.id.drawerLayout).endSearchMode() }
             idleMainLooper()
@@ -657,33 +656,158 @@ class MainActivityTest {
         }
     }
 
-    // ToolbarLayout.startSearchMode ends any active action mode first (searchOnActionMode here is
-    // NoDismiss, not Concurrent) - starting search from action mode surfaces the fab immediately,
-    // via action mode's own onEnd, rather than deferring to when search itself ends.
     @Test
-    fun `startSearch from action mode ends it and shows the fab immediately`() {
+    fun `a search intent ends a selection and shows the fab after the search`() {
         urlRepository.seedUrl("https://da.gd/searchend1")
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        try {
+            val activity = controller.get()
+            val drawerLayout = activity.findViewById<NavDrawerLayout>(R.id.drawerLayout)
+            idleMainLooper()
+            activity.longClickFirstItem()
+            idleMainLooper()
+            drawerLayout.isActionMode.shouldBeTrue()
+            controller.newIntent(Intent(Intent.ACTION_SEARCH).putExtra(SearchManager.QUERY, "da.gd"))
+            idleMainLooper()
+            "search=${drawerLayout.isSearchMode} action=${drawerLayout.isActionMode}" shouldBe "search=true action=false"
+            activity.findViewById<View>(R.id.addFab).isVisible.shouldBeFalse()
+            drawerLayout.endSearchMode()
+            idleMainLooper()
+            activity.findViewById<View>(R.id.addFab).isVisible.shouldBeTrue()
+        } finally {
+            controller.destroy()
+        }
+    }
+
+    @Test
+    fun `a search intent outside the search opens it with the query`() {
+        settings.search = "old"
+        openWithSearchIntent(Intent(Intent.ACTION_SEARCH).putExtra(SearchManager.QUERY, "sometext")) shouldBe "sometext"
+        settings.search shouldBe "sometext"
+    }
+
+    @Test
+    fun `a search intent without a query opens the search with the last query`() {
+        settings.search = "old"
+        openWithSearchIntent(Intent(Intent.ACTION_SEARCH)) shouldBe "old"
+    }
+
+    private fun openWithSearchIntent(intent: Intent): String {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        return try {
+            idleMainLooper()
+            controller.newIntent(intent)
+            idleMainLooper()
+            controller
+                .get()
+                .findViewById<NavDrawerLayout>(R.id.drawerLayout)
+                .isSearchMode
+                .shouldBeTrue()
+            controller
+                .get()
+                .searchView()
+                .query
+                .toString()
+        } finally {
+            controller.destroy()
+        }
+    }
+
+    @Test
+    fun `the search pill shows its hint at the start`() = assertPillHint("Search links")
+
+    @Test
+    @Config(qualifiers = "+de")
+    fun `the search pill shows its German hint at the start`() = assertPillHint("Links suchen")
+
+    private fun assertPillHint(hint: String) {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
-            scenario.onActivity { activity -> activity.longClickFirstItem() }
+            scenario.onActivity { activity ->
+                activity.searchPill().isShown.shouldBeTrue()
+                activity.findViewById<TextView>(designR.id.oui_des_search_src_text).text.toString() shouldBe hint
+            }
+        }
+    }
+
+    @Test
+    fun `back ends the search at once and keeps the query`() {
+        settings.search = "no such link"
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { it.tapHomeSearchPill() }
+            idleMainLooper()
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             idleMainLooper()
             scenario.onActivity { activity ->
-                val drawerLayout = activity.findViewById<NavDrawerLayout>(R.id.drawerLayout)
-                drawerLayout.isActionMode.shouldBeTrue()
-                activity.findViewById<View>(R.id.addFab).isVisible.shouldBeFalse()
-
-                activity.onOptionsItemSelected(menuItem(R.id.menu_item_search))
+                activity.findViewById<NavDrawerLayout>(R.id.drawerLayout).isSearchMode.shouldBeFalse()
+                activity.searchPill().isShown.shouldBeTrue()
+                settings.search shouldBe "no such link"
             }
+        }
+    }
+
+    @Test
+    fun `the search pill has no voice button without a speech app`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { it.findViewById<View>(designR.id.oui_des_search_voice_btn).isVisible.shouldBeFalse() }
+        }
+    }
+
+    @Test
+    fun `the search pill has a voice button with a speech app`() {
+        val recognizer = ComponentName("com.speech", "com.speech.Recognizer")
+        shadowOf(ApplicationProvider.getApplicationContext<HiltTestApplication>().packageManager).run {
+            addActivityIfNotPresent(recognizer)
+            addIntentFilterForActivity(
+                recognizer,
+                IntentFilter(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply { addCategory(Intent.CATEGORY_DEFAULT) },
+            )
+        }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { it.findViewById<View>(designR.id.oui_des_search_voice_btn).isShown.shouldBeTrue() }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w359dp-h640dp")
+    fun `the add button sits above the pill on a narrow page`() =
+        withAddButtonAndPill { button, pill ->
+            button.bottom shouldBeLessThanOrEqual pill.top
+            button.left shouldBeGreaterThan pill.centerX()
+        }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun `the add button sits right of the pill and level with it on a common phone`() =
+        withAddButtonAndPill { button, pill ->
+            button.left shouldBeGreaterThan pill.right
+            button.centerY() shouldBe pill.centerY()
+        }
+
+    @Test
+    @Config(qualifiers = "w960dp-h600dp-land")
+    fun `the add button sits right of the pill in landscape`() =
+        withAddButtonAndPill { button, pill ->
+            button.left shouldBeGreaterThan pill.right
+            button.centerY() shouldBe pill.centerY()
+        }
+
+    @Test
+    @Config(qualifiers = "ar-rEG-ldrtl-w411dp-h891dp")
+    fun `the add button sits left of the pill in a right-to-left language`() =
+        withAddButtonAndPill { button, pill ->
+            button.right shouldBeLessThan pill.left
+            button.left shouldBeGreaterThan 0
+        }
+
+    private fun withAddButtonAndPill(check: (button: Rect, pill: Rect) -> Unit) {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
             scenario.onActivity { activity ->
-                val drawerLayout = activity.findViewById<NavDrawerLayout>(R.id.drawerLayout)
-                drawerLayout.isActionMode.shouldBeFalse()
-                drawerLayout.isSearchMode.shouldBeTrue()
-
-                drawerLayout.endSearchMode()
+                check(activity.findViewById<View>(R.id.addFab).boundsInWindow(), activity.searchPill().boundsInWindow())
             }
-            idleMainLooper()
-            scenario.onActivity { activity -> activity.findViewById<View>(R.id.addFab).isVisible.shouldBeTrue() }
         }
     }
 
@@ -1098,7 +1222,7 @@ class MainActivityTest {
     private fun MainActivity.menuTitles(): List<String> =
         mainToolbarMenu()
             .children
-            .filter { it.isVisible && it.itemId != R.id.menu_item_search && it.itemId != R.id.leaks_dest }
+            .filter { it.isVisible && it.itemId != R.id.leaks_dest }
             .map { it.title.toString() }
             .toList()
 

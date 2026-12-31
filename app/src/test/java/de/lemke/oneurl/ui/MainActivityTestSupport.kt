@@ -29,10 +29,13 @@ import de.lemke.oneurl.domain.model.URL
 import java.time.ZonedDateTime
 import kotlinx.coroutines.runBlocking
 import org.robolectric.fakes.RoboMenuItem
+import dev.oneuiproject.oneui.design.R as designR
 
 internal fun menuItem(itemId: Int): MenuItem = RoboMenuItem(itemId)
 
 internal fun MainActivity.searchView(): SearchView = (window.decorView as ViewGroup).descendants.filterIsInstance<SearchView>().first()
+
+internal fun MainActivity.searchPill(): View = findViewById(designR.id.oui_des_home_search_view_container)
 
 internal fun MainActivity.firstItemView(): View = findViewById<RecyclerView>(R.id.urlList).findViewHolderForAdapterPosition(0)!!.itemView
 

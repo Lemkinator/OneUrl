@@ -163,6 +163,7 @@
     <string name="help">Help</string>
     <string name="icon">Icon</string>
     <string name="info">Info</string>
+    <string name="search_links">Search links</string>
     <string name="only_show_favorites">Only show favorites</string>
     <string name="show_all">Show all</string>
     <string name="quick_share" translatable="false">Quick Share</string>

@@ -42,6 +42,7 @@ import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.data.SettingsRepository
 import de.lemke.commonutils.idleMainLooper
+import de.lemke.commonutils.tapHomeSearchPill
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.URLRepository
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
@@ -120,7 +121,10 @@ class MainActivitySelectionTest {
             idleMainLooper()
             scenario.onActivity { activity -> activity.longClickFirstItem() }
             idleMainLooper()
-            scenario.onActivity { activity -> activity.findViewById<View>(R.id.addFab).isVisible.shouldBeFalse() }
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.addFab).isVisible.shouldBeFalse()
+                activity.searchPill().isShown.shouldBeFalse()
+            }
             scenario.onActivity { activity -> activity.longClickFirstItem() }
             idleMainLooper()
             scenario.onActivity { activity -> activity.firstItemView().performClick() }
@@ -191,7 +195,10 @@ class MainActivitySelectionTest {
             idleMainLooper()
             scenario.onActivity { activity -> activity.findViewById<NavDrawerLayout>(R.id.drawerLayout).endActionMode() }
             idleMainLooper()
-            scenario.onActivity { activity -> activity.findViewById<View>(R.id.addFab).isVisible.shouldBeTrue() }
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.addFab).isVisible.shouldBeTrue()
+                activity.searchPill().isShown.shouldBeTrue()
+            }
         }
     }
 
@@ -200,7 +207,7 @@ class MainActivitySelectionTest {
         urlRepository.seedUrl("https://da.gd/actionduringsearch1")
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
-            scenario.onActivity { activity -> activity.onOptionsItemSelected(menuItem(R.id.menu_item_search)) }
+            scenario.onActivity { activity -> activity.tapHomeSearchPill() }
             idleMainLooper()
             scenario.onActivity { activity -> activity.searchView().setQuery("da.gd", false) }
             idleMainLooper()
@@ -225,7 +232,7 @@ class MainActivitySelectionTest {
         urlRepository.seedUrl("https://da.gd/searchduringaction1")
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
-            scenario.onActivity { activity -> activity.onOptionsItemSelected(menuItem(R.id.menu_item_search)) }
+            scenario.onActivity { activity -> activity.tapHomeSearchPill() }
             idleMainLooper()
             scenario.onActivity { activity -> activity.searchView().setQuery("da.gd", false) }
             idleMainLooper()
