@@ -24,6 +24,7 @@
     app:showNavButtonAsBack="true">
 
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/details"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:fillViewport="true"
@@ -286,7 +287,7 @@
         android:id="@+id/url_bnv"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:layout_location="footer"
+        app:layout_location="bottom_floating"
         app:menu="@menu/url_bnv" />
 
 </dev.oneuiproject.oneui.layout.ToolbarLayout>

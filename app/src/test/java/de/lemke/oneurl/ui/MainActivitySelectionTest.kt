@@ -458,7 +458,7 @@ class MainActivitySelectionTest {
         idleMainLooper()
     }
 
-    private fun MainActivity.selectAllView(): View = findViewById(designR.id.toolbarlayout_selectall)
+    private fun MainActivity.selectAllView(): View = findViewById(designR.id.tbl_action_mode_selectall)
 
     private fun MainActivity.clickActionModeMenuItem(
         @IdRes itemId: Int,

@@ -22,8 +22,8 @@ import android.view.MenuItem
 import android.widget.CompoundButton
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SeslSeekBar
+import androidx.core.widget.SeslScrollable
 import androidx.core.widget.addTextChangedListener
 import androidx.lifecycle.Lifecycle.State.RESUMED
 import dagger.hilt.android.AndroidEntryPoint
@@ -40,9 +40,9 @@ import de.lemke.commonutils.ui.utils.singleLaunchMenuItem
 import de.lemke.commonutils.ui.utils.toDocumentPick
 import de.lemke.oneurl.R
 import de.lemke.oneurl.databinding.ActivityGenerateQrCodeBinding
-import dev.oneuiproject.oneui.delegates.AppBarAwareYTranslator
-import dev.oneuiproject.oneui.delegates.ViewYTranslator
+import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
 import dev.oneuiproject.oneui.ktx.hideSoftInput
+import dev.oneuiproject.oneui.layout.ToolbarLayout
 import java.util.Locale
 import javax.inject.Inject
 
@@ -50,7 +50,7 @@ private const val MIN_SIZE = 512
 private const val MAX_SIZE = 1024
 
 @AndroidEntryPoint
-class GenerateQRCodeActivity : AppCompatActivity(), ViewYTranslator by AppBarAwareYTranslator() {
+class GenerateQRCodeActivity : AbsFloatingScrollActivity() {
     @Inject
     lateinit var inAppReview: InAppReview
 
@@ -70,6 +70,12 @@ class GenerateQRCodeActivity : AppCompatActivity(), ViewYTranslator by AppBarAwa
         collectState(viewModel.export) { renderExportControls(it) }
         collectState(viewModel.export, minActiveState = RESUMED) { onExport(it) }
     }
+
+    override fun getLayout(): ToolbarLayout = binding.toolbarLayout
+
+    override fun getScrollingView(): SeslScrollable = binding.preview
+
+    override fun autoApplyBottomPadding(): Boolean = true
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.menu_qr, menu)
@@ -123,7 +129,6 @@ class GenerateQRCodeActivity : AppCompatActivity(), ViewYTranslator by AppBarAwa
         initSizeControls(initialState)
         initToggles(initialState)
         initColorButtons()
-        binding.qrCode.translateYWithAppBar(binding.toolbarLayout.appBarLayout, this)
     }
 
     private fun initUrlField(initialState: QrUiState) {

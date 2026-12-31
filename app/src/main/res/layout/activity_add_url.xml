@@ -24,6 +24,7 @@
     app:title="@string/add_url">
 
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/form"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:fillViewport="true"
@@ -250,7 +251,7 @@
         android:layout_height="wrap_content"
         android:layout_margin="10dp"
         android:orientation="vertical"
-        app:layout_location="footer">
+        app:layout_location="bottom_floating">
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/addUrlFooterButton"

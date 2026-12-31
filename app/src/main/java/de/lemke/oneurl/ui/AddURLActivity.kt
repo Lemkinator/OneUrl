@@ -22,8 +22,8 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
+import androidx.core.widget.SeslScrollable
 import androidx.core.widget.addTextChangedListener
 import androidx.lifecycle.Lifecycle.State.RESUMED
 import dagger.hilt.android.AndroidEntryPoint
@@ -44,13 +44,15 @@ import de.lemke.oneurl.domain.model.RemovalReason
 import de.lemke.oneurl.domain.model.ShorteningProvider
 import de.lemke.oneurl.ui.ProviderInfoBottomSheet.Companion.showProviderInfoBottomSheet
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
+import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
+import dev.oneuiproject.oneui.layout.ToolbarLayout
 import dev.oneuiproject.oneui.widget.SwitchItemView
 import de.lemke.commonutils.R as commonutilsR
 import de.lemke.commonutils.android.R as commonutilsAndroidR
 import dev.oneuiproject.oneui.design.R as oneuiDesignR
 
 @AndroidEntryPoint
-class AddURLActivity : AppCompatActivity() {
+class AddURLActivity : AbsFloatingScrollActivity() {
     private lateinit var binding: ActivityAddUrlBinding
     private val providerRow by lazy { ProviderRow(binding.providerSelection) }
     private val viewModel: AddURLViewModel by viewModels()
@@ -65,6 +67,12 @@ class AddURLActivity : AppCompatActivity() {
         collectState()
         collectState(viewModel.outcome, minActiveState = RESUMED) { if (it is AddUrlOutcome.Result) onOutcome(it) }
     }
+
+    override fun getLayout(): ToolbarLayout = binding.root
+
+    override fun getScrollingView(): SeslScrollable = binding.form
+
+    override fun autoApplyBottomPadding(): Boolean = true
 
     private fun collectState() =
         collectState(viewModel.state) { state ->

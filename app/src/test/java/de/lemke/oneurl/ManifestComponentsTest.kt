@@ -48,6 +48,7 @@ class ManifestComponentsTest {
                 "androidx.core.content.FileProvider",
                 "androidx.room.MultiInstanceInvalidationService",
                 "androidx.startup.InitializationProvider",
+                "de.lemke.commonutils.ui.utils.ColorOnPrimaryProvider",
                 "leakcanary.internal.LeakCanaryFileProvider",
                 "leakcanary.internal.MainProcessAppWatcherInstaller",
                 "leakcanary.internal.PlumberInstaller",

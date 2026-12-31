@@ -23,8 +23,6 @@ import android.content.Intent.ACTION_SEND
 import android.content.Intent.EXTRA_PROCESS_TEXT
 import android.content.Intent.EXTRA_TEXT
 import android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
-import android.os.Build.VERSION.SDK_INT
-import android.os.Build.VERSION_CODES
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
@@ -32,9 +30,9 @@ import android.view.inputmethod.InputMethodManager
 import androidx.activity.viewModels
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.VisibleForTesting.Companion.PRIVATE
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.isVisible
+import androidx.core.widget.SeslScrollable
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ItemTouchHelper.END
 import androidx.recyclerview.widget.ItemTouchHelper.START
@@ -65,15 +63,14 @@ import de.lemke.oneurl.domain.GetQRCodeThumbnailUseCase
 import de.lemke.oneurl.openLeakCanary
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
 import de.lemke.oneurl.ui.URLActivity.Companion.KEY_HIGHLIGHT_TEXT
-import dev.oneuiproject.oneui.delegates.AppBarAwareYTranslator
-import dev.oneuiproject.oneui.delegates.ViewYTranslator
+import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
 import dev.oneuiproject.oneui.ktx.dpToPx
 import dev.oneuiproject.oneui.ktx.hideSoftInput
+import dev.oneuiproject.oneui.layout.ToolbarLayout
 import dev.oneuiproject.oneui.layout.ToolbarLayout.SearchModeOnBackBehavior.DISMISS
 import dev.oneuiproject.oneui.layout.ToolbarLayout.SearchOnActionMode
 import dev.oneuiproject.oneui.layout.startActionMode
 import dev.oneuiproject.oneui.layout.startSearchMode
-import dev.oneuiproject.oneui.recyclerview.ktx.configureImmBottomPadding
 import dev.oneuiproject.oneui.recyclerview.ktx.configureItemSwipeAnimator
 import dev.oneuiproject.oneui.recyclerview.ktx.enableCoreSeslFeatures
 import dev.oneuiproject.oneui.recyclerview.ktx.hideSoftInputOnScroll
@@ -86,9 +83,7 @@ import dev.oneuiproject.oneui.R as iconsR
 import dev.oneuiproject.oneui.design.R as designR
 
 @AndroidEntryPoint
-class MainActivity :
-    AppCompatActivity(),
-    ViewYTranslator by AppBarAwareYTranslator() {
+class MainActivity : AbsFloatingScrollActivity() {
     @Inject
     lateinit var settings: SettingsRepository
 
@@ -121,6 +116,12 @@ class MainActivity :
         setContentView(binding.root)
         openMain(savedInstanceState)
     }
+
+    override fun getLayout(): ToolbarLayout = binding.drawerLayout
+
+    override fun getScrollingView(): SeslScrollable = binding.urlList
+
+    override fun autoApplyBottomPadding(): Boolean = true
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
@@ -262,7 +263,6 @@ class MainActivity :
         binding.navigationView.onSingleLaunchItemSelected(::onNavigationItemSelected)
         binding.drawerLayout.setTitle(BuildConfig.APP_NAME)
         binding.drawerLayout.setupHeaderAndNavRail(getString(R.string.about_app))
-        binding.noEntryView.translateYWithAppBar(binding.drawerLayout.appBarLayout, this)
     }
 
     @VisibleForTesting(otherwise = PRIVATE)
@@ -288,7 +288,6 @@ class MainActivity :
             addItemDecoration(SemItemDecoration(context, ALL, NONE).apply { setDividerInsetStart(92f.dpToPx(resources)) })
             enableCoreSeslFeatures()
             hideSoftInputOnScroll()
-            if (SDK_INT >= VERSION_CODES.R) configureImmBottomPadding(binding.drawerLayout)
             urlAdapter.configureWith(this)
         }
         configureItemSwipeAnimator()

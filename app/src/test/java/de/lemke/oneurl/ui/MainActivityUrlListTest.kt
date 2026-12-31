@@ -33,6 +33,7 @@ import de.lemke.commonutils.read
 import de.lemke.commonutils.ui.widget.NoEntryView
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.URLRepository
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import javax.inject.Inject
@@ -44,7 +45,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.annotation.Config
 import de.lemke.commonutils.R as commonutilsR
-import dev.oneuiproject.oneui.design.R as designR
 
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -66,15 +66,21 @@ class MainActivityUrlListTest {
     }
 
     @Test
-    @Config(sdk = [29])
-    fun `initRecycler below API R skips imm bottom padding`() {
+    @Config(shadows = [ShadowActiveInputMethod::class])
+    fun `the last link stays above the open keyboard`() {
+        repeat(PRESCROLL_ITEM_COUNT) { urlRepository.seedUrl("https://da.gd/keyboard$it") }
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
-            scenario.state shouldBe Lifecycle.State.RESUMED
+            scenario.onActivity { activity -> activity.onOptionsItemSelected(menuItem(R.id.menu_item_search)) }
+            idleMainLooper()
+            scenario.onActivity { activity -> activity.searchView().setQuery("da.gd", false) }
+            idleMainLooper()
             scenario.onActivity { activity ->
-                activity
-                    .findViewById<RecyclerView>(R.id.urlList)
-                    .getTag(designR.id.tag_rv_imm_bottom_padding_listener) shouldBe null
+                activity.searchView().requestFocus()
+                activity.showKeyboard()
+                activity.scrollToLastLink()
+                val keyboardTop = activity.window.decorView.height - KEYBOARD_HEIGHT
+                activity.lastLinkBottom() shouldBeLessThanOrEqual keyboardTop
             }
         }
     }
@@ -266,7 +272,7 @@ class MainActivityUrlListTest {
             runBlocking { urlRepository.addURL(urlFixture("https://da.gd/newest")) }
             awaitMainLooperUntil { scenario.read { it.urlList().adapter?.itemCount } == PRESCROLL_ITEM_COUNT + 1 }
             scenario.read { it.viewModelReveal() } shouldBe null
-            scenario.onActivity { it.urlList().scrollToPosition(PRESCROLL_ITEM_COUNT) }
+            scenario.onActivity { it.urlList().scrollToPosition(PRESCROLL_ITEM_COUNT / 2) }
             idleMainLooper()
             val scrolledTo = scenario.read { it.urlList().firstVisiblePosition() }
             scrolledTo shouldNotBe 0
@@ -283,7 +289,7 @@ class MainActivityUrlListTest {
         repeat(PRESCROLL_ITEM_COUNT) { urlRepository.seedUrl("https://da.gd/bulk$it") }
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
-            scenario.onActivity { it.urlList().scrollToPosition(PRESCROLL_ITEM_COUNT - 1) }
+            scenario.onActivity { it.urlList().scrollToPosition(PRESCROLL_ITEM_COUNT / 2) }
             idleMainLooper()
             val scrolledTo = scenario.read { it.urlList().firstVisiblePosition() }
             scrolledTo shouldNotBe 0
@@ -296,6 +302,16 @@ class MainActivityUrlListTest {
     private fun MainActivity.noEntryView(): NoEntryView = findViewById(R.id.noEntryView)
 
     private fun MainActivity.urlList(): RecyclerView = findViewById(R.id.urlList)
+
+    private fun MainActivity.scrollToLastLink() {
+        urlList().scrollToPosition(PRESCROLL_ITEM_COUNT - 1)
+        idleMainLooper()
+        while (urlList().canScrollVertically(1)) urlList().scrollBy(0, urlList().height)
+        idleMainLooper()
+    }
+
+    private fun MainActivity.lastLinkBottom(): Int =
+        checkNotNull(urlList().findViewHolderForAdapterPosition(PRESCROLL_ITEM_COUNT - 1)).itemView.boundsInWindow().bottom
 
     private fun RecyclerView.firstVisiblePosition(): Int = (layoutManager as LinearLayoutManager).findFirstVisibleItemPosition()
 
