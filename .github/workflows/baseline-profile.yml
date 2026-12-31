@@ -43,7 +43,7 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew :app:assembleRelease \
-            -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect --stacktrace
+            -Pandroid.testoptions.manageddevices.emulator.gpu=swangle --stacktrace
         env:
           GH_USERNAME: ${{ secrets.GH_USERNAME }}
           GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}

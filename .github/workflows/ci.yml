@@ -189,11 +189,12 @@ jobs:
           free -m
           df -h /
       - name: Run instrumented tests (GMD)
+        timeout-minutes: 16
         run: |
           set -o pipefail
           chmod +x ./gradlew
           ./gradlew pixel9Api35DebugAndroidTest \
-            -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect \
+            -Pandroid.testoptions.manageddevices.emulator.gpu=swangle \
             -Pandroid.experimental.testOptions.managedDevices.emulator.showKernelLogging=true \
             --info \
             --stacktrace \

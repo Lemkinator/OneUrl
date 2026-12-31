@@ -55,7 +55,7 @@ generate fresh. `./gradlew :app:generateBaselineProfile` still works standalone 
 not a foreground shell with a short timeout; it takes ~9-10 minutes:
 
 ```bash
-./gradlew :app:generateBaselineProfile -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+./gradlew :app:generateBaselineProfile -Pandroid.testoptions.manageddevices.emulator.gpu=swangle
 ```
 
 Run macrobenchmarks manually on a **connected physical device**, never the GMD (the library flags an
