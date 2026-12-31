@@ -25,6 +25,8 @@ import androidx.core.graphics.createBitmap
 import androidx.core.view.drawToBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
+import androidx.recyclerview.widget.AsyncDifferConfig
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
@@ -47,6 +49,7 @@ import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import java.util.concurrent.CountDownLatch
 import javax.inject.Inject
 import kotlin.math.abs
 import kotlinx.coroutines.runBlocking
@@ -401,6 +404,35 @@ class MainActivityUrlListTest {
     }
 
     @Test
+    fun `an older list that commits first keeps the reveal`() {
+        repeat(PRESCROLL_ITEM_COUNT) { urlRepository.seedUrl("https://da.gd/bulk$it") }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { it.urlList().scrollToPosition(PRESCROLL_ITEM_COUNT - 1) }
+            idleMainLooper()
+            val listDiffs = holdListDiffs()
+            try {
+                runBlocking { urlRepository.addURL(urlFixture("https://da.gd/older")) }
+                awaitMainLooperUntil { scenario.read { it.viewModelUrlCount() } == PRESCROLL_ITEM_COUNT + 1 }
+                scenario.moveToState(Lifecycle.State.CREATED)
+                runBlocking { urlRepository.addURL(urlFixture("https://da.gd/newer")) }
+                awaitMainLooperUntil { scenario.read { it.viewModelUrlCount() } == PRESCROLL_ITEM_COUNT + 2 }
+                scenario.read { it.urlList().adapter?.itemCount } shouldBe PRESCROLL_ITEM_COUNT
+            } finally {
+                listDiffs.countDown()
+            }
+            awaitMainLooperUntil { scenario.read { it.urlList().adapter?.itemCount } == PRESCROLL_ITEM_COUNT + 1 }
+            scenario.read { it.viewModelReveal() } shouldBe "https://da.gd/newer"
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            awaitMainLooperUntil { scenario.read { it.urlList().adapter?.itemCount } == PRESCROLL_ITEM_COUNT + 2 }
+            scenario.onActivity { activity ->
+                activity.urlList().firstVisiblePosition() shouldBe 0
+                activity.urlList().shortURLAt(0) shouldBe "https://da.gd/newer"
+            }
+        }
+    }
+
+    @Test
     fun `a new url deleted before the list shows it leaves the scroll position alone`() {
         repeat(PRESCROLL_ITEM_COUNT) { urlRepository.seedUrl("https://da.gd/bulk$it") }
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -480,6 +512,26 @@ class MainActivityUrlListTest {
         }
     }
 
+    /** Holds every list diff on the executor that all `AsyncListDiffer`s share, until the returned latch opens. */
+    private fun holdListDiffs(): CountDownLatch {
+        val release = CountDownLatch(1)
+        val unusedCallback =
+            object : DiffUtil.ItemCallback<Any>() {
+                override fun areItemsTheSame(
+                    oldItem: Any,
+                    newItem: Any,
+                ) = false
+
+                override fun areContentsTheSame(
+                    oldItem: Any,
+                    newItem: Any,
+                ) = false
+            }
+        val executor = AsyncDifferConfig.Builder(unusedCallback).build().backgroundThreadExecutor
+        repeat(LIST_DIFF_THREADS) { executor.execute { release.await() } }
+        return release
+    }
+
     private fun MainActivity.noEntryView(): NoEntryView = findViewById(R.id.noEntryView)
 
     private fun MainActivity.drawerLayout(): NavDrawerLayout = findViewById(R.id.drawerLayout)
@@ -518,6 +570,7 @@ class MainActivityUrlListTest {
     }
 
     private companion object {
+        const val LIST_DIFF_THREADS = 2
         const val PRESCROLL_ITEM_COUNT = 30
         const val FAVORITE_ITEM_COUNT = 3
         const val CARD_COLOR = 0xFFFCFCFF.toInt()

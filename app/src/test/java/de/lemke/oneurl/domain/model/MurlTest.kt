@@ -17,6 +17,8 @@
 package de.lemke.oneurl.domain.model
 
 import android.app.Application
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.volley.NetworkResponse
 import com.android.volley.NoConnectionError
@@ -37,6 +39,14 @@ import org.robolectric.annotation.Config
 class MurlTest {
     private val queue = FakeVolleyQueue()
     private val longURL = "https://example.com"
+
+    @Test
+    fun `getTipsCardTitleAndInfo returns the info title and the redirect hint`() {
+        val (title, info) = Murl.getTipsCardTitleAndInfo(ApplicationProvider.getApplicationContext<Context>())
+
+        title shouldBe "Info"
+        info shouldBe "Before redirecting, this provider displays a hint that informs the user about the destination URL."
+    }
 
     @Test
     fun `create request succeeds when the response is a murl short url`() {

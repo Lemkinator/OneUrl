@@ -128,7 +128,7 @@ class URLAdapter(
             onBindViewHolder(holder, position)
         } else {
             for (payload in payloads.toSet()) {
-                when (payload) {
+                when (payload as Payload) {
                     Payload.SELECTION_MODE -> holder.bindActionModeAnimate(getItemId(position))
                     Payload.HIGHLIGHT -> holder.bindHighlight(currentList[position])
                 }

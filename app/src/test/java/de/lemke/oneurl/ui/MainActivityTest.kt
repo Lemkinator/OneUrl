@@ -33,7 +33,6 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
-import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.text.SpannableString
 import android.view.Menu
@@ -67,7 +66,6 @@ import de.lemke.commonutils.ui.activity.CommonUtilsAboutActivity
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutMeActivity
 import de.lemke.commonutils.ui.activity.CommonUtilsOOBEActivity
 import de.lemke.commonutils.ui.activity.CommonUtilsSettingsActivity
-import de.lemke.commonutils.ui.utils.COMMONUTILS_KEY_IS_SEARCH_MODE
 import de.lemke.commonutils.ui.utils.onAppUpdateAvailable
 import de.lemke.commonutils.ui.utils.tappedFile
 import de.lemke.commonutils.ui.widget.HomeBackgroundView
@@ -142,24 +140,6 @@ class MainActivityTest {
         settings.lastVersionCode = -1
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.state shouldBe Lifecycle.State.DESTROYED
-        }
-    }
-
-    @Test
-    fun `onSaveInstanceState without initialized binding returns early`() {
-        settings.lastVersionCode = -1
-        val controller =
-            Robolectric
-                .buildActivity(MainActivity::class.java)
-                .create()
-                .start()
-                .resume()
-        try {
-            val outState = Bundle()
-            controller.pause().saveInstanceState(outState)
-            outState.containsKey(COMMONUTILS_KEY_IS_SEARCH_MODE).shouldBeFalse()
-        } finally {
-            controller.destroy()
         }
     }
 
@@ -646,11 +626,9 @@ class MainActivityTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity -> activity.tapHomeSearchPill() }
             idleMainLooper()
-            scenario.onActivity { activity ->
-                activity.searchPlate().setColor(0xFFFCFCFC.toInt())
-                activity.findViewById<NavDrawerLayout>(R.id.drawerLayout).endSearchMode()
-            }
+            scenario.onActivity { activity -> activity.findViewById<NavDrawerLayout>(R.id.drawerLayout).endSearchMode() }
             idleMainLooper()
+            scenario.onActivity { activity -> activity.searchPlate().setColor(0xFFFCFCFC.toInt()) }
             scenario.onActivity { activity -> activity.tapHomeSearchPill() }
             idleMainLooper()
             scenario.onActivity { activity -> activity.searchPlate().color?.defaultColor shouldBe 0xFF3A3A3D.toInt() }

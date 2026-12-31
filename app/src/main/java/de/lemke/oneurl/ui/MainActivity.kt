@@ -189,7 +189,6 @@ class MainActivity : AbsFloatingScrollActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        if (!this::binding.isInitialized) return
         outState.saveSearchAndActionMode(
             isSearchMode = binding.drawerLayout.isSearchMode,
             isActionMode = binding.drawerLayout.isActionMode,

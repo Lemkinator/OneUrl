@@ -33,6 +33,12 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
+private const val MAX_STATS_RANGE_DAYS = 90L
+private val MAX_STATS_RANGE: Duration = Duration.ofDays(MAX_STATS_RANGE_DAYS)
+private const val MIN_ALIAS_LENGTH_DEFAULT = 3
+private const val MAX_ALIAS_LENGTH_DEFAULT = 16
+private const val MAX_ALIAS_LENGTH_EMOJI = 15
+
 /*
 https://spoo.me/docs/api-reference/url-shortening/create-shortened-url.md
 example:
@@ -220,13 +226,6 @@ sealed class Spoome : ShorteningProvider {
                 val loc = detail.optJSONObject(i)?.optJSONArray("loc") ?: JSONArray()
                 (0 until loc.length()).any { loc.optString(it) == field }
             }
-    }
-
-    private companion object {
-        val MAX_STATS_RANGE: Duration = Duration.ofDays(90)
-        const val MIN_ALIAS_LENGTH_DEFAULT = 3
-        const val MAX_ALIAS_LENGTH_DEFAULT = 16
-        const val MAX_ALIAS_LENGTH_EMOJI = 15
     }
 
     object Default : Spoome() {
