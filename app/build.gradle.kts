@@ -51,7 +51,6 @@ android {
     }
 }
 
-// DataStore 1.3.0 reads on the caller's threads, which KSafe blocks: on a device with two processors both wait forever.
 configurations.configureEach {
     resolutionStrategy.eachDependency {
         if (requested.group == "androidx.datastore") useVersion(libs.versions.datastore.get())
