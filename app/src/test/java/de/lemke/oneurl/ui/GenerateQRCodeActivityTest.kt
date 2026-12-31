@@ -34,6 +34,7 @@ import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.PopupMenu
 import androidx.appcompat.widget.SeslSeekBar
+import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.ViewModelProvider
 import androidx.picker3.app.SeslColorPickerDialog
 import androidx.test.core.app.ActivityScenario
@@ -60,8 +61,11 @@ import de.lemke.commonutils.ui.utils.singleLaunchActivity
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.UserSettings
 import de.lemke.oneurl.di.BitmapExporterModule
+import dev.oneuiproject.oneui.layout.ToolbarLayout
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.longs.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -102,6 +106,79 @@ class GenerateQRCodeActivityTest {
     fun setup() {
         hiltRule.inject()
         userSettings.qrURL = "https://example.com"
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp")
+    fun `the options card leaves room for the preview on a small phone`() {
+        withActivity { activity ->
+            activity.showNavigationBar()
+            val card = activity.findViewById<View>(R.id.optionsCard).boundsInWindow()
+            val appBarBottom =
+                activity
+                    .findViewById<ToolbarLayout>(R.id.toolbar_layout)
+                    .appBarLayout
+                    .boundsInWindow()
+                    .bottom
+            card.height() shouldBeLessThanOrEqual 384
+            card.top shouldBeGreaterThan appBarBottom
+            card.bottom shouldBeLessThanOrEqual activity.window.decorView.height - NAVIGATION_BAR_HEIGHT
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp")
+    fun `the preview scrolls clear of the options card`() {
+        withActivity { activity ->
+            activity.findViewById<NestedScrollView>(R.id.preview).run { scrollTo(0, getChildAt(0).height) }
+            idleMainLooper()
+            activity.findViewById<View>(R.id.qr_code).boundsInWindow().bottom shouldBeLessThanOrEqual
+                activity.findViewById<View>(R.id.optionsCard).boundsInWindow().top
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp", shadows = [ShadowActiveInputMethod::class])
+    fun `the text field stays between the app bar and the keyboard`() {
+        withActivity { activity ->
+            activity.showKeyboard()
+            val field = activity.findViewById<View>(R.id.editTextURL).boundsInWindow()
+            field.top shouldBeGreaterThan
+                activity
+                    .findViewById<ToolbarLayout>(R.id.toolbar_layout)
+                    .appBarLayout
+                    .boundsInWindow()
+                    .bottom
+            field.bottom shouldBeLessThanOrEqual activity.window.decorView.height - KEYBOARD_HEIGHT
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h1200dp")
+    fun `the options card shows every option on a tall page`() {
+        withActivity { activity ->
+            val options = activity.findViewById<View>(R.id.options)
+            options.height shouldBe activity.findViewById<View>(R.id.optionsContent).height
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land")
+    fun `the options stand beside the preview in landscape and scroll clear of the navigation bar`() {
+        withActivity { activity ->
+            activity.showNavigationBar()
+            val sidePanel = activity.findViewById<NestedScrollView>(R.id.sidePanel)
+            sidePanel.boundsInWindow().left shouldBe activity.findViewById<View>(R.id.preview).boundsInWindow().right
+            sidePanel.scrollTo(0, sidePanel.getChildAt(0).height)
+            activity.findViewById<View>(R.id.color_button_foreground).boundsInWindow().bottom shouldBeLessThanOrEqual
+                activity.window.decorView.height - NAVIGATION_BAR_HEIGHT
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "+de")
+    fun `the size bar has a German description`() {
+        withActivity { it.findViewById<View>(R.id.size_seekbar).contentDescription shouldBe "Größe" }
     }
 
     @Test
