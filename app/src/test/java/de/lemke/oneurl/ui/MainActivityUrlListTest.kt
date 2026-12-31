@@ -18,6 +18,8 @@ package de.lemke.oneurl.ui
 
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Outline
+import android.graphics.Rect
 import android.view.View
 import androidx.core.graphics.createBitmap
 import androidx.core.view.drawToBitmap
@@ -40,6 +42,7 @@ import de.lemke.commonutils.ui.widget.NoEntryView
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.URLRepository
 import dev.oneuiproject.oneui.layout.NavDrawerLayout
+import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
@@ -203,6 +206,33 @@ class MainActivityUrlListTest {
             }
         }
     }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun `the rows fill the card and only its outer corners are round`() {
+        repeat(3) { urlRepository.seedUrl("https://da.gd/corner$it") }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                val rows = List(3) { activity.urlList().getChildAt(it) }
+                val height = rows.first().height
+                rows.map { it.width }.distinct() shouldBe listOf(391)
+                rows.all { it.clipToOutline }.shouldBeTrue()
+                rows.map { it.outlineRect() } shouldBe
+                    listOf(Rect(0, 0, 391, height + 26), Rect(0, -26, 391, height + 26), Rect(0, -26, 391, height))
+                activity.tapHomeSearchPill()
+                activity.searchView().setQuery("corner1", false)
+            }
+            awaitMainLooperUntil { scenario.read { it.urlList().adapter?.itemCount } == 1 }
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                val row = activity.urlList().getChildAt(0)
+                row.outlineRect() shouldBe Rect(0, 0, 391, row.height)
+            }
+        }
+    }
+
+    private fun View.outlineRect(): Rect = Rect().also { rect -> Outline().also { outlineProvider.getOutline(this, it) }.getRect(rect) }
 
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)

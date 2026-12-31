@@ -18,16 +18,21 @@ package de.lemke.oneurl.ui
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.Rect
 import android.view.View
+import android.view.ViewOutlineProvider
 import androidx.annotation.Px
 import androidx.core.content.withStyledAttributes
 import androidx.core.view.isEmpty
 import androidx.recyclerview.widget.RecyclerView
 import androidx.appcompat.R as appcompatR
 
-/** Paints one rounded card behind the rows of a list without a background and keeps [spaceBelow] free under the last row. */
+/**
+ * Paints one rounded card behind the rows of a list without a background and keeps [spaceBelow] free under the last row.
+ * The highlight of the first and the last row follows the corners of the card.
+ */
 internal class LinkCardDecoration(context: Context) : RecyclerView.ItemDecoration() {
     @Px
     var spaceBelow = 0
@@ -45,7 +50,11 @@ internal class LinkCardDecoration(context: Context) : RecyclerView.ItemDecoratio
         parent: RecyclerView,
         state: RecyclerView.State,
     ) {
-        outRect.bottom = if (parent.getChildAdapterPosition(view) == state.itemCount - 1) spaceBelow else 0
+        val position = parent.getChildAdapterPosition(view)
+        val isLast = position == state.itemCount - 1
+        outRect.bottom = if (isLast) spaceBelow else 0
+        view.outlineProvider = CardRowOutline(isFirst = position == 0, isLast = isLast, radius = radius.toInt())
+        view.clipToOutline = true
     }
 
     override fun onDraw(
@@ -61,5 +70,21 @@ internal class LinkCardDecoration(context: Context) : RecyclerView.ItemDecoratio
         val top = if (startsHere) first.top.toFloat() else -radius
         val bottom = if (endsHere) last.bottom.toFloat() else parent.height + radius
         canvas.drawRoundRect(0f, top, parent.width.toFloat(), bottom, radius, radius, paint)
+    }
+}
+
+/** An outline has one radius for all corners, so a corner that must stay square lies outside the row. */
+private class CardRowOutline(
+    private val isFirst: Boolean,
+    private val isLast: Boolean,
+    private val radius: Int,
+) : ViewOutlineProvider() {
+    override fun getOutline(
+        view: View,
+        outline: Outline,
+    ) {
+        val top = if (isFirst) 0 else -radius
+        val bottom = if (isLast) view.height else view.height + radius
+        outline.setRoundRect(0, top, view.width, bottom, radius.toFloat())
     }
 }
