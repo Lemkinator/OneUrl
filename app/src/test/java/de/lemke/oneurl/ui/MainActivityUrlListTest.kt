@@ -254,6 +254,19 @@ class MainActivityUrlListTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `an empty list paints no card`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                val picture = createBitmap(100, 100)
+                LinkCardDecoration(activity).onDraw(Canvas(picture), activity.urlList(), RecyclerView.State())
+                picture.getPixel(50, 50) shouldBe Color.TRANSPARENT
+            }
+        }
+    }
+
+    @Test
     fun `updateRecyclerView shows no-urls message when the list is empty`() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()

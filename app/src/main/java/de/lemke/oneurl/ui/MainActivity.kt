@@ -250,7 +250,7 @@ class MainActivity : AbsFloatingScrollActivity() {
         initAddButton()
         savedInstanceState?.restoreSearchAndActionMode(
             onSearchMode = { startSearch() },
-            onActionMode = { binding.root.post { launchActionMode(it) } },
+            onActionMode = { launchActionModeAfterLayout(it) },
         )
         showSearchPill()
         collectState()
@@ -456,6 +456,10 @@ class MainActivity : AbsFloatingScrollActivity() {
                 true
             },
         )
+    }
+
+    private fun launchActionModeAfterLayout(selected: Set<Long>) {
+        binding.root.post { launchActionMode(selected) }
     }
 
     private fun launchActionMode(initialSelected: Set<Long>? = null) {
