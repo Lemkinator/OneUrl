@@ -25,6 +25,7 @@
     app:title="@string/help">
 
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/helpContent"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:fillViewport="true"
@@ -63,6 +64,10 @@
                 android:layout_marginBottom="15dp"
                 android:drawableStart="@drawable/ic_oui_email_outline"
                 android:text="@string/contact_me" />
+
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="0dp" />
 
         </LinearLayout>
 

@@ -16,6 +16,13 @@
 
 package de.lemke.oneurl.ui
 
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Outline
+import android.graphics.Rect
+import android.view.View
+import androidx.core.graphics.createBitmap
+import androidx.core.view.drawToBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -30,12 +37,18 @@ import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.data.SettingsRepository
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.commonutils.read
+import de.lemke.commonutils.tapHomeSearchPill
 import de.lemke.commonutils.ui.widget.NoEntryView
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.URLRepository
+import dev.oneuiproject.oneui.layout.NavDrawerLayout
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import javax.inject.Inject
+import kotlin.math.abs
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
@@ -43,8 +56,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import de.lemke.commonutils.R as commonutilsR
-import dev.oneuiproject.oneui.design.R as designR
 
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -66,15 +79,189 @@ class MainActivityUrlListTest {
     }
 
     @Test
-    @Config(sdk = [29])
-    fun `initRecycler below API R skips imm bottom padding`() {
+    @Config(shadows = [ShadowActiveInputMethod::class])
+    fun `the last link stays above the open keyboard`() {
+        repeat(PRESCROLL_ITEM_COUNT) { urlRepository.seedUrl("https://da.gd/keyboard$it") }
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
-            scenario.state shouldBe Lifecycle.State.RESUMED
+            scenario.onActivity { activity -> activity.tapHomeSearchPill() }
+            idleMainLooper()
+            scenario.onActivity { activity -> activity.searchView().setQuery("da.gd", false) }
+            idleMainLooper()
             scenario.onActivity { activity ->
-                activity
-                    .findViewById<RecyclerView>(R.id.urlList)
-                    .getTag(designR.id.tag_rv_imm_bottom_padding_listener) shouldBe null
+                activity.searchView().requestFocus()
+                activity.showKeyboard()
+                activity.scrollToLastLink()
+                val keyboardTop = activity.window.decorView.height - KEYBOARD_HEIGHT
+                activity.lastLinkBottom() shouldBeLessThanOrEqual keyboardTop
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun `the last link stays above the search pill`() =
+        withLastLinkShown { activity ->
+            activity.lastLinkBottom() shouldBeLessThanOrEqual activity.searchPill().boundsInWindow().top
+        }
+
+    @Test
+    @Config(qualifiers = "w359dp-h640dp")
+    fun `the last link stays above the add button on a narrow page`() =
+        withLastLinkShown { activity ->
+            activity.lastLinkBottom() shouldBeLessThanOrEqual activity.findViewById<View>(R.id.addFab).boundsInWindow().top
+        }
+
+    @Test
+    @Config(qualifiers = "w359dp-h640dp")
+    fun `the new last link stays above the add button after the last one is deleted`() {
+        repeat(PRESCROLL_ITEM_COUNT) { urlRepository.seedUrl("https://da.gd/clear$it") }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                val viewModel = ViewModelProvider(activity)[MainViewModel::class.java]
+                viewModel.delete(
+                    listOf(
+                        viewModel.state.value.urls
+                            .last(),
+                    ),
+                )
+            }
+            awaitMainLooperUntil { scenario.read { it.urlList().adapter?.itemCount } == PRESCROLL_ITEM_COUNT - 1 }
+            scenario.onActivity { activity ->
+                activity.scrollToLastLink()
+                activity.lastLinkBottom() shouldBeLessThanOrEqual activity.findViewById<View>(R.id.addFab).boundsInWindow().top
+            }
+        }
+    }
+
+    private fun withLastLinkShown(check: (MainActivity) -> Unit) {
+        repeat(PRESCROLL_ITEM_COUNT) { urlRepository.seedUrl("https://da.gd/clear$it") }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.scrollToLastLink()
+                check(activity)
+            }
+        }
+    }
+
+    @Test
+    fun `the empty state is centered between the app bar and the pill`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                val emptyState = activity.noEntryView()
+                val top =
+                    activity
+                        .drawerLayout()
+                        .appBarLayout
+                        .boundsInWindow()
+                        .bottom
+                val pillTop = activity.searchPill().boundsInWindow().top
+                val spaceAbove = emptyState.lottieAnimationView.boundsInWindow().top - top
+                val spaceBelow = pillTop - emptyState.textView.boundsInWindow().bottom
+                spaceBelow shouldBeGreaterThan 0
+                abs(spaceAbove - spaceBelow) shouldBeLessThanOrEqual (pillTop - top) / 10
+            }
+        }
+    }
+
+    @Test
+    fun `the bound view follows the empty state`() {
+        urlRepository.seedUrl("https://da.gd/bound1")
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.drawerLayout().activeScrollable shouldBe activity.urlList()
+                activity.tapHomeSearchPill()
+                activity.searchView().setQuery("no such link", false)
+            }
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.drawerLayout().activeScrollable shouldBe activity.noEntryView().scrollingView
+                activity.searchView().setQuery("da.gd", false)
+            }
+            idleMainLooper()
+            scenario.onActivity { activity -> activity.drawerLayout().activeScrollable shouldBe activity.urlList() }
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `a short list paints one rounded card behind its rows only`() {
+        urlRepository.seedUrl("https://da.gd/card1")
+        urlRepository.seedUrl("https://da.gd/card2")
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                val list = activity.urlList()
+                val lastRow = list.getChildAt(1)
+                val picture = list.drawToBitmap()
+                picture.getPixel(0, 0) shouldBe Color.TRANSPARENT
+                picture.getPixel(0, lastRow.bottom - 1) shouldBe Color.TRANSPARENT
+                picture.getPixel(1, lastRow.top) shouldBe CARD_COLOR
+                picture.getPixel(list.width - 2, lastRow.top) shouldBe CARD_COLOR
+                picture.getPixel(list.width / 2, lastRow.bottom + 1) shouldBe Color.TRANSPARENT
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun `the rows fill the card and only its outer corners are round`() {
+        repeat(3) { urlRepository.seedUrl("https://da.gd/corner$it") }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                val rows = List(3) { activity.urlList().getChildAt(it) }
+                val height = rows.first().height
+                rows.map { it.width }.distinct() shouldBe listOf(391)
+                rows.all { it.clipToOutline }.shouldBeTrue()
+                rows.map { it.outlineRect() } shouldBe
+                    listOf(Rect(0, 0, 391, height + 26), Rect(0, -26, 391, height + 26), Rect(0, -26, 391, height))
+                activity.tapHomeSearchPill()
+                activity.searchView().setQuery("corner1", false)
+            }
+            awaitMainLooperUntil { scenario.read { it.urlList().adapter?.itemCount } == 1 }
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                val row = activity.urlList().getChildAt(0)
+                row.outlineRect() shouldBe Rect(0, 0, 391, row.height)
+            }
+        }
+    }
+
+    private fun View.outlineRect(): Rect = Rect().also { rect -> Outline().also { outlineProvider.getOutline(this, it) }.getRect(rect) }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `a scrolled list paints the card up to its edges`() {
+        repeat(PRESCROLL_ITEM_COUNT) { urlRepository.seedUrl("https://da.gd/edge$it") }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { it.urlList().scrollToPosition(PRESCROLL_ITEM_COUNT / 2) }
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                val list = activity.urlList()
+                val card = LinkCardDecoration(activity)
+                val picture = createBitmap(list.width, list.height)
+                card.onDraw(Canvas(picture), list, RecyclerView.State())
+                picture.getPixel(1, 0) shouldBe CARD_COLOR
+                picture.getPixel(1, list.height - 1) shouldBe CARD_COLOR
+            }
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `an empty list paints no card`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                val picture = createBitmap(100, 100)
+                LinkCardDecoration(activity).onDraw(Canvas(picture), activity.urlList(), RecyclerView.State())
+                picture.getPixel(50, 50) shouldBe Color.TRANSPARENT
             }
         }
     }
@@ -94,7 +281,7 @@ class MainActivityUrlListTest {
         urlRepository.seedUrl("https://da.gd/searchnomatch1")
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
-            scenario.onActivity { activity -> activity.onOptionsItemSelected(menuItem(R.id.menu_item_search)) }
+            scenario.onActivity { activity -> activity.tapHomeSearchPill() }
             idleMainLooper()
             scenario.onActivity { activity -> activity.searchView().setQuery("no-such-query-matches-anything", false) }
             idleMainLooper()
@@ -266,7 +453,7 @@ class MainActivityUrlListTest {
             runBlocking { urlRepository.addURL(urlFixture("https://da.gd/newest")) }
             awaitMainLooperUntil { scenario.read { it.urlList().adapter?.itemCount } == PRESCROLL_ITEM_COUNT + 1 }
             scenario.read { it.viewModelReveal() } shouldBe null
-            scenario.onActivity { it.urlList().scrollToPosition(PRESCROLL_ITEM_COUNT) }
+            scenario.onActivity { it.urlList().scrollToPosition(PRESCROLL_ITEM_COUNT / 2) }
             idleMainLooper()
             val scrolledTo = scenario.read { it.urlList().firstVisiblePosition() }
             scrolledTo shouldNotBe 0
@@ -283,7 +470,7 @@ class MainActivityUrlListTest {
         repeat(PRESCROLL_ITEM_COUNT) { urlRepository.seedUrl("https://da.gd/bulk$it") }
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
-            scenario.onActivity { it.urlList().scrollToPosition(PRESCROLL_ITEM_COUNT - 1) }
+            scenario.onActivity { it.urlList().scrollToPosition(PRESCROLL_ITEM_COUNT / 2) }
             idleMainLooper()
             val scrolledTo = scenario.read { it.urlList().firstVisiblePosition() }
             scrolledTo shouldNotBe 0
@@ -295,7 +482,21 @@ class MainActivityUrlListTest {
 
     private fun MainActivity.noEntryView(): NoEntryView = findViewById(R.id.noEntryView)
 
+    private fun MainActivity.drawerLayout(): NavDrawerLayout = findViewById(R.id.drawerLayout)
+
+    private fun MainActivity.lastPosition(): Int = checkNotNull(urlList().adapter).itemCount - 1
+
     private fun MainActivity.urlList(): RecyclerView = findViewById(R.id.urlList)
+
+    private fun MainActivity.scrollToLastLink() {
+        urlList().scrollToPosition(lastPosition())
+        idleMainLooper()
+        while (urlList().canScrollVertically(1)) urlList().scrollBy(0, urlList().height)
+        idleMainLooper()
+    }
+
+    private fun MainActivity.lastLinkBottom(): Int =
+        checkNotNull(urlList().findViewHolderForAdapterPosition(lastPosition())).itemView.boundsInWindow().bottom
 
     private fun RecyclerView.firstVisiblePosition(): Int = (layoutManager as LinearLayoutManager).findFirstVisibleItemPosition()
 
@@ -319,5 +520,6 @@ class MainActivityUrlListTest {
     private companion object {
         const val PRESCROLL_ITEM_COUNT = 30
         const val FAVORITE_ITEM_COUNT = 3
+        const val CARD_COLOR = 0xFFFCFCFF.toInt()
     }
 }

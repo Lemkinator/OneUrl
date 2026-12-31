@@ -116,6 +116,7 @@ with `enabled = false` are instantiated but filtered out of `enabled`. A retired
 (`UserSettings`, bound as `SettingsRepository`), `DispatchersModule` (includes the common-utils `CommonUtilsCoroutinesModule`: `@DefaultDispatcher`, `@IoDispatcher`, `@MainDispatcher`, `@ApplicationScope`),
 `ProviderModule` (`@EnabledProviders`), `URLRepositoryModule` (binds `DefaultURLRepository`), `NetworkModule` (provides the singleton guarded `RequestQueue`, binds `VolleyQueue`,
 `NetworkMonitor`, `UrlhausClient`, `PageTitleFetcher` and `ShortURLClient`), `QRCodeRendererModule` (binds `DefaultQRCodeRenderer`), `SecretsModule` (provides `KSafe`, binds `TlyKeyStore`),
+`ClockModule` (provides the device `Clock` for the moving light on the start page; tests that need a fixed hour uninstall it),
 `BitmapExporterModule` (provides the common-utils `DefaultBitmapExporter`; screen tests uninstall it to bind an exporter on a pausable
 IO dispatcher), `InAppReviewModule` (includes the common-utils `CommonUtilsInAppReviewModule`, which binds `PlayInAppReview` as `InAppReview`)
 and `BackupModule` (includes the common-utils `CommonUtilsBackupModule`; binds `UrlBackupSection`, `RoomBackupTransaction`, the `urls` label and the `BackupApp` with the `.oneurl` extension).
@@ -165,7 +166,7 @@ Three tools run as part of `./gradlew build`:
   common-utils testFixtures: it bans raw activity launches and result registration by name, and a `show`/`showNow` call whose
   receiver is not `Snackbar`, `Toast`, `PopupMenu`, `TipPopup` or `AddFab`. Launch through `singleLaunchActivity`,
   `popOverOrStartActivity` or `registerForSingleLaunchResult`; wrap taps in the input helpers (`onSingleLaunchClick`,
-  `singleLaunchMenuItem`, `onSingleLaunchItemSelected`, `singleLaunch`); show dialogs with `showOnce(tag)`. The help, about-app, about-me and settings drawer destinations open through `popOverOrStartActivity` (a pop-over when the device runs One UI and the launching activity's smallest width is at least 600dp, a plain start otherwise); `qr_code_dest` and `provider_dest` always start plainly with `singleLaunchActivity`.
+  `singleLaunchMenuItem`, `onSingleLaunchItemSelected`, `singleLaunch`); show dialogs with `showOnce(tag)`. On phones the six destinations sit in the three-dot menu, from 600dp in the drawer. The help, about-app, about-me and settings destinations open through `popOverOrStartActivity` (a pop-over when the device runs One UI and the launching activity's smallest width is at least 600dp, a plain start otherwise); `qr_code_dest` and `provider_dest` always start plainly with `singleLaunchActivity`.
   The Konsist rules come from the common-utils testFixtures: `ArchitectureTest.kt` calls `assertArchitecture`, and
   `CodingConventionsTest.kt` also calls `assertClassBodyOrder`, `assertNoCommonUtilsTypeExtensions`,
   `assertStorageCalls` (a new storage call fails until it is listed, after a decision about the backup) and

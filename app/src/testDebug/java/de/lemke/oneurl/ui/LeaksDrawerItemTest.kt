@@ -26,6 +26,7 @@ import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.data.SettingsRepository
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.oneurl.R
+import dev.oneuiproject.oneui.layout.NavDrawerLayout
 import dev.oneuiproject.oneui.navigation.widget.DrawerNavigationView
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -57,7 +58,24 @@ class LeaksDrawerItemTest {
     }
 
     @Test
-    fun leaksMenuItemIsVisibleInTheDebugBuild() {
+    fun menuShowsLeaksItemInDebugBuildOnPhone() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                val item =
+                    activity
+                        .findViewById<NavDrawerLayout>(R.id.drawerLayout)
+                        .toolbar.menu
+                        .findItem(R.id.leaks_dest)
+                item.title shouldBe "Memory leaks"
+                item.isVisible shouldBe true
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "sw600dp")
+    fun drawerShowsLeaksItemInDebugBuildOnTablet() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
             scenario.onActivity { activity ->

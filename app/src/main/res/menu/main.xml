@@ -18,13 +18,6 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools">
     <item
-        android:id="@+id/menu_item_search"
-        android:icon="@drawable/ic_oui_search"
-        android:title="@string/commonutils_search"
-        app:iconTint="?actionMenuTextColor"
-        app:showAsAction="always"
-        tools:ignore="AlwaysShowAction,AppCompatResource" />
-    <item
         android:id="@+id/menu_item_show_all"
         android:icon="@drawable/ic_oui_favorite_on"
         android:title="@string/show_all"
@@ -40,4 +33,37 @@
         app:iconTint="?actionMenuTextColor"
         app:showAsAction="always"
         tools:ignore="AppCompatResource" />
+
+    <group android:id="@+id/navigation_group">
+
+        <item
+            android:id="@+id/qr_code_dest"
+            android:title="@string/generate_qr_code" />
+
+        <item
+            android:id="@+id/provider_dest"
+            android:title="@string/provider_info" />
+
+        <item
+            android:id="@+id/help_dest"
+            android:title="@string/help" />
+
+        <item
+            android:id="@+id/about_app_dest"
+            android:title="@string/about_app" />
+
+        <item
+            android:id="@+id/about_me_dest"
+            android:title="@string/commonutils_about_me" />
+
+        <item
+            android:id="@+id/settings_dest"
+            android:title="@string/commonutils_settings" />
+
+        <item
+            android:id="@+id/leaks_dest"
+            android:title="@string/memory_leaks"
+            android:visible="@bool/leaks_menu_visible" />
+
+    </group>
 </menu>

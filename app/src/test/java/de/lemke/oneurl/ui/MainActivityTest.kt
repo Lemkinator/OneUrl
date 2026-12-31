@@ -18,6 +18,8 @@ package de.lemke.oneurl.ui
 
 import android.app.SearchManager
 import android.content.ClipData
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.Intent.ACTION_PROCESS_TEXT
 import android.content.Intent.ACTION_SEND
@@ -26,22 +28,32 @@ import android.content.Intent.EXTRA_PROCESS_TEXT
 import android.content.Intent.EXTRA_STREAM
 import android.content.Intent.EXTRA_TEXT
 import android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
+import android.content.IntentFilter
+import android.graphics.Color
+import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
+import android.speech.RecognizerIntent
 import android.text.SpannableString
 import android.view.Menu
 import android.view.View
+import android.widget.TextView
 import androidx.annotation.IdRes
 import androidx.appcompat.view.menu.MenuItemImpl
 import androidx.appcompat.widget.Toolbar
+import androidx.core.graphics.drawable.toDrawable
+import androidx.core.view.children
+import androidx.core.view.drawToBitmap
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.reflect.DeviceInfo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
+import dagger.hilt.android.testing.UninstallModules
 import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.data.SettingsRepository
@@ -49,22 +61,32 @@ import de.lemke.commonutils.idleMainLooper
 import de.lemke.commonutils.returnFromLaunchedScreen
 import de.lemke.commonutils.shouldBePlainStartTo
 import de.lemke.commonutils.shouldBePopOverTo
+import de.lemke.commonutils.tapHomeSearchPill
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutActivity
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutMeActivity
 import de.lemke.commonutils.ui.activity.CommonUtilsOOBEActivity
 import de.lemke.commonutils.ui.activity.CommonUtilsSettingsActivity
 import de.lemke.commonutils.ui.utils.COMMONUTILS_KEY_IS_SEARCH_MODE
+import de.lemke.commonutils.ui.utils.onAppUpdateAvailable
 import de.lemke.commonutils.ui.utils.tappedFile
+import de.lemke.commonutils.ui.widget.HomeBackgroundView
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.URLRepository
+import de.lemke.oneurl.di.ClockModule
 import dev.oneuiproject.oneui.layout.NavDrawerLayout
 import dev.oneuiproject.oneui.navigation.widget.DrawerNavigationView
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.ints.shouldBeLessThan
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 import javax.inject.Inject
 import leakcanary.AppWatcher
 import org.junit.After
@@ -75,6 +97,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.fakes.RoboMenu
 import org.robolectric.shadows.ShadowActivity.IntentForResult
 import androidx.appcompat.R as appcompatR
@@ -83,9 +106,14 @@ import dev.oneuiproject.oneui.design.R as designR
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 @Config(application = HiltTestApplication::class, sdk = [36])
+@UninstallModules(ClockModule::class)
 class MainActivityTest {
     @get:Rule(order = 0)
     val hiltRule = HiltTestRule(this)
+
+    @BindValue
+    @JvmField
+    val clock: Clock = Clock.fixed(Instant.parse("2026-12-30T12:00:00Z"), ZoneOffset.UTC)
 
     @Inject
     lateinit var settings: SettingsRepository
@@ -103,8 +131,9 @@ class MainActivityTest {
     }
 
     @After
-    fun unmockDeviceInfo() {
+    fun unmockStatics() {
         unmockkStatic(DeviceInfo::class)
+        unmockkStatic(Context::onAppUpdateAvailable)
     }
 
     @Test
@@ -136,7 +165,7 @@ class MainActivityTest {
     @Test
     fun `onSaveInstanceState with initialized binding restores search mode`() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { activity -> activity.onOptionsItemSelected(menuItem(R.id.menu_item_search)) }
+            scenario.onActivity { activity -> activity.tapHomeSearchPill() }
             idleMainLooper()
             scenario.recreate()
             scenario.onActivity { activity ->
@@ -150,7 +179,7 @@ class MainActivityTest {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         try {
             val activity = controller.get()
-            activity.onOptionsItemSelected(menuItem(R.id.menu_item_search))
+            activity.tapHomeSearchPill()
             idleMainLooper()
             controller.newIntent(Intent(Intent.ACTION_SEARCH).putExtra(SearchManager.QUERY, "sometext"))
             idleMainLooper()
@@ -178,7 +207,7 @@ class MainActivityTest {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         try {
             val activity = controller.get()
-            activity.onOptionsItemSelected(menuItem(R.id.menu_item_search))
+            activity.tapHomeSearchPill()
             idleMainLooper()
             controller
                 .pause()
@@ -499,16 +528,6 @@ class MainActivityTest {
     }
 
     @Test
-    fun `onOptionsItemSelected search item starts search mode`() {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { activity ->
-                activity.onOptionsItemSelected(menuItem(R.id.menu_item_search)).shouldBeTrue()
-                activity.findViewById<NavDrawerLayout>(R.id.drawerLayout).isSearchMode.shouldBeTrue()
-            }
-        }
-    }
-
-    @Test
     fun `onOptionsItemSelected unknown item delegates to super and returns false`() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
@@ -610,7 +629,7 @@ class MainActivityTest {
         settings.search = "prefill"
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
-                activity.onOptionsItemSelected(menuItem(R.id.menu_item_search))
+                activity.tapHomeSearchPill()
             }
             idleMainLooper()
             scenario.onActivity { activity ->
@@ -623,7 +642,7 @@ class MainActivityTest {
     @Test
     fun `startSearch onQuery non-submit updates settings and view model search`() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { activity -> activity.onOptionsItemSelected(menuItem(R.id.menu_item_search)) }
+            scenario.onActivity { activity -> activity.tapHomeSearchPill() }
             idleMainLooper()
             scenario.onActivity { activity -> activity.searchView().setQuery("abc", false) }
             idleMainLooper()
@@ -634,7 +653,7 @@ class MainActivityTest {
     @Test
     fun `startSearch onQuery submit updates settings and view model search`() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { activity -> activity.onOptionsItemSelected(menuItem(R.id.menu_item_search)) }
+            scenario.onActivity { activity -> activity.tapHomeSearchPill() }
             idleMainLooper()
             scenario.onActivity { activity -> activity.searchView().setQuery("xyz", true) }
             idleMainLooper()
@@ -645,7 +664,7 @@ class MainActivityTest {
     @Test
     fun `startSearch onEnd without action mode shows the fab again`() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { activity -> activity.onOptionsItemSelected(menuItem(R.id.menu_item_search)) }
+            scenario.onActivity { activity -> activity.tapHomeSearchPill() }
             idleMainLooper()
             scenario.onActivity { activity -> activity.findViewById<NavDrawerLayout>(R.id.drawerLayout).endSearchMode() }
             idleMainLooper()
@@ -653,33 +672,288 @@ class MainActivityTest {
         }
     }
 
-    // ToolbarLayout.startSearchMode ends any active action mode first (searchOnActionMode here is
-    // NoDismiss, not Concurrent) - starting search from action mode surfaces the fab immediately,
-    // via action mode's own onEnd, rather than deferring to when search itself ends.
     @Test
-    fun `startSearch from action mode ends it and shows the fab immediately`() {
+    fun `a search intent ends a selection and shows the fab after the search`() {
         urlRepository.seedUrl("https://da.gd/searchend1")
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        try {
+            val activity = controller.get()
+            val drawerLayout = activity.findViewById<NavDrawerLayout>(R.id.drawerLayout)
+            idleMainLooper()
+            activity.longClickFirstItem()
+            idleMainLooper()
+            drawerLayout.isActionMode.shouldBeTrue()
+            controller.newIntent(Intent(Intent.ACTION_SEARCH).putExtra(SearchManager.QUERY, "da.gd"))
+            idleMainLooper()
+            "search=${drawerLayout.isSearchMode} action=${drawerLayout.isActionMode}" shouldBe "search=true action=false"
+            activity.findViewById<View>(R.id.addFab).isVisible.shouldBeFalse()
+            drawerLayout.endSearchMode()
+            idleMainLooper()
+            activity.findViewById<View>(R.id.addFab).isVisible.shouldBeTrue()
+        } finally {
+            controller.destroy()
+        }
+    }
+
+    @Test
+    fun `a search intent outside the search opens it with the query`() {
+        settings.search = "old"
+        openWithSearchIntent(Intent(Intent.ACTION_SEARCH).putExtra(SearchManager.QUERY, "sometext")) shouldBe "sometext"
+        settings.search shouldBe "sometext"
+    }
+
+    @Test
+    fun `a search intent without a query opens the search with the last query`() {
+        settings.search = "old"
+        openWithSearchIntent(Intent(Intent.ACTION_SEARCH)) shouldBe "old"
+    }
+
+    private fun openWithSearchIntent(intent: Intent): String {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        return try {
+            idleMainLooper()
+            controller.newIntent(intent)
+            idleMainLooper()
+            controller
+                .get()
+                .findViewById<NavDrawerLayout>(R.id.drawerLayout)
+                .isSearchMode
+                .shouldBeTrue()
+            controller
+                .get()
+                .searchView()
+                .query
+                .toString()
+        } finally {
+            controller.destroy()
+        }
+    }
+
+    @Test
+    fun `the moving light fills the page behind the list and follows the injected clock`() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
-            scenario.onActivity { activity -> activity.longClickFirstItem() }
+            scenario.onActivity { activity ->
+                val light = activity.findViewById<HomeBackgroundView>(R.id.homeBackground)
+                light.clock shouldBe clock
+                light.isImportantForAccessibility.shouldBeFalse()
+                light.height shouldBe activity.findViewById<View>(R.id.drawerLayout).height
+            }
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the page draws the light beside the rows and the card over it`() {
+        urlRepository.seedUrl("https://da.gd/light1")
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.homeBackground).foreground = Color.RED.toDrawable()
+                val row = activity.firstItemView().boundsInWindow()
+                val page = activity.findViewById<View>(R.id.drawerLayout).drawToBitmap()
+                page.getPixel(1, row.centerY()) shouldBe Color.RED
+                page.getPixel(row.left, row.centerY()) shouldBe 0xFFFCFCFF.toInt()
+                page.getPixel(row.centerX(), row.bottom + 2) shouldBe Color.RED
+            }
+        }
+    }
+
+    @Test
+    fun `the search pill shows its hint at the start`() = assertPillHint("Search links")
+
+    @Test
+    @Config(qualifiers = "+de")
+    fun `the search pill shows its German hint at the start`() = assertPillHint("Links suchen")
+
+    private fun assertPillHint(hint: String) {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.searchPill().isShown.shouldBeTrue()
+                activity.findViewById<TextView>(designR.id.oui_des_search_src_text).text.toString() shouldBe hint
+            }
+        }
+    }
+
+    @Test
+    fun `back ends the search at once and keeps the query`() {
+        settings.search = "no such link"
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { it.tapHomeSearchPill() }
+            idleMainLooper()
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.findViewById<NavDrawerLayout>(R.id.drawerLayout).isSearchMode.shouldBeFalse()
+                activity.searchPill().isShown.shouldBeTrue()
+                settings.search shouldBe "no such link"
+            }
+        }
+    }
+
+    @Test
+    fun `the search pill has no voice button without a speech app`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { it.findViewById<View>(designR.id.oui_des_search_voice_btn).isVisible.shouldBeFalse() }
+        }
+    }
+
+    @Test
+    fun `the search pill has a voice button with a speech app`() {
+        val recognizer = ComponentName("com.speech", "com.speech.Recognizer")
+        shadowOf(ApplicationProvider.getApplicationContext<HiltTestApplication>().packageManager).run {
+            addActivityIfNotPresent(recognizer)
+            addIntentFilterForActivity(
+                recognizer,
+                IntentFilter(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply { addCategory(Intent.CATEGORY_DEFAULT) },
+            )
+        }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { it.findViewById<View>(designR.id.oui_des_search_voice_btn).isShown.shouldBeTrue() }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w359dp-h640dp")
+    fun `the add button sits above the pill on a narrow page`() =
+        withAddButtonAndPill { button, pill ->
+            button.bottom shouldBeLessThanOrEqual pill.top
+            button.left shouldBeGreaterThan pill.centerX()
+        }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun `the add button sits right of the pill and level with it on a common phone`() =
+        withAddButtonAndPill { button, pill ->
+            button.left shouldBeGreaterThan pill.right
+            button.centerY() shouldBe pill.centerY()
+        }
+
+    @Test
+    @Config(qualifiers = "w960dp-h600dp-land")
+    fun `the add button sits right of the pill in landscape`() =
+        withAddButtonAndPill { button, pill ->
+            button.left shouldBeGreaterThan pill.right
+            button.centerY() shouldBe pill.centerY()
+        }
+
+    @Test
+    @Config(qualifiers = "ar-rEG-ldrtl-w411dp-h891dp")
+    fun `the add button sits left of the pill in a right-to-left language`() =
+        withAddButtonAndPill { button, pill ->
+            button.right shouldBeLessThan pill.left
+            button.left shouldBeGreaterThan 0
+        }
+
+    private fun withAddButtonAndPill(check: (button: Rect, pill: Rect) -> Unit) {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                check(activity.findViewById<View>(R.id.addFab).boundsInWindow(), activity.searchPill().boundsInWindow())
+            }
+        }
+    }
+
+    @Test
+    fun `phone menu has the favorites item and six entries in order`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.menuTitles() shouldBe
+                    listOf(
+                        "Only show favorites",
+                        "Generate QR code",
+                        "Provider info",
+                        "Help",
+                        "About OneURL",
+                        "About me",
+                        "Settings",
+                    )
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "+de")
+    fun `phone menu has German titles`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.menuTitles() shouldBe
+                    listOf(
+                        "Nur Favoriten anzeigen",
+                        "QR-Code generieren",
+                        "Anbieter-Info",
+                        "Hilfe",
+                        "Über OneURL",
+                        "Über mich",
+                        "Einstellungen",
+                    )
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "sw599dp")
+    fun `the drawer is locked below 600dp`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
             scenario.onActivity { activity ->
                 val drawerLayout = activity.findViewById<NavDrawerLayout>(R.id.drawerLayout)
-                drawerLayout.isActionMode.shouldBeTrue()
-                activity.findViewById<View>(R.id.addFab).isVisible.shouldBeFalse()
-
-                activity.onOptionsItemSelected(menuItem(R.id.menu_item_search))
+                drawerLayout.isDrawerLocked().shouldBeTrue()
+                drawerLayout.showNavigationButton.shouldBeFalse()
             }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "sw600dp")
+    fun `a tablet has the drawer and keeps only the favorites item in the menu`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
             scenario.onActivity { activity ->
-                val drawerLayout = activity.findViewById<NavDrawerLayout>(R.id.drawerLayout)
-                drawerLayout.isActionMode.shouldBeFalse()
-                drawerLayout.isSearchMode.shouldBeTrue()
-
-                drawerLayout.endSearchMode()
+                activity.findViewById<NavDrawerLayout>(R.id.drawerLayout).isDrawerLocked().shouldBeFalse()
+                activity.menuTitles() shouldBe listOf("Only show favorites")
+                activity.mainToolbarMenu().findItem(R.id.leaks_dest) shouldBe null
+                activity.onOptionsItemSelected(menuItem(R.id.menu_item_only_show_favorites))
             }
             idleMainLooper()
-            scenario.onActivity { activity -> activity.findViewById<View>(R.id.addFab).isVisible.shouldBeTrue() }
+            scenario.onActivity { activity -> activity.menuTitles() shouldBe listOf("Show all") }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "sw600dp")
+    fun `the tablet drawer starts closed with the settings on top`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.findViewById<NavDrawerLayout>(R.id.drawerLayout).isOpen.shouldBeFalse()
+                val rowTops =
+                    listOf(
+                        R.id.settings_dest,
+                        R.id.qr_code_dest,
+                        R.id.provider_dest,
+                        R.id.help_dest,
+                        R.id.about_app_dest,
+                        R.id.about_me_dest,
+                    ).map { activity.findViewById<View>(it).boundsInWindow().top }
+                rowTops shouldBe rowTops.sorted()
+                rowTops.distinct().size shouldBe 6
+            }
+        }
+    }
+
+    @Test
+    fun `the about entry of the phone menu has a badge when an update is available`() {
+        mockkStatic(Context::onAppUpdateAvailable)
+        every { any<Context>().onAppUpdateAvailable(any()) } answers { secondArg<() -> Unit>()() }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                navigationEntry(activity, R.id.about_app_dest).badgeText shouldBe ""
+                navigationEntry(activity, R.id.settings_dest).badgeText shouldBe null
+            }
         }
     }
 
@@ -692,7 +966,7 @@ class MainActivityTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
             scenario.onActivity { activity ->
-                drawerItem(activity, R.id.provider_dest).invoke()
+                navigationEntry(activity, R.id.provider_dest).invoke()
             }
             idleMainLooper()
             scenario.onActivity { activity ->
@@ -719,7 +993,7 @@ class MainActivityTest {
     fun `navigation item settings_dest opens CommonUtilsSettingsActivity`() =
         assertNavItemStarts(R.id.settings_dest, CommonUtilsSettingsActivity::class.java.name)
 
-    private fun navigateFromDrawer(
+    private fun navigateTo(
         @IdRes navItemId: Int,
         isOneUi: Boolean,
         taps: Int = 1,
@@ -730,7 +1004,7 @@ class MainActivityTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
             scenario.onActivity { activity ->
-                val item = drawerItem(activity, navItemId)
+                val item = navigationEntry(activity, navItemId)
                 repeat(taps) { item.invoke() }
             }
             idleMainLooper()
@@ -748,37 +1022,37 @@ class MainActivityTest {
     @Test
     @Config(qualifiers = "sw600dp")
     fun `help_dest on a One UI tablet opens as a pop-over`() {
-        navigateFromDrawer(R.id.help_dest, isOneUi = true).single().shouldBePopOver(HelpActivity::class.java)
+        navigateTo(R.id.help_dest, isOneUi = true).single().shouldBePopOver(HelpActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw600dp")
     fun `about_app_dest on a One UI tablet opens as a pop-over`() {
-        navigateFromDrawer(R.id.about_app_dest, isOneUi = true).single().shouldBePopOver(CommonUtilsAboutActivity::class.java)
+        navigateTo(R.id.about_app_dest, isOneUi = true).single().shouldBePopOver(CommonUtilsAboutActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw600dp")
     fun `about_me_dest on a One UI tablet opens as a pop-over`() {
-        navigateFromDrawer(R.id.about_me_dest, isOneUi = true).single().shouldBePopOver(CommonUtilsAboutMeActivity::class.java)
+        navigateTo(R.id.about_me_dest, isOneUi = true).single().shouldBePopOver(CommonUtilsAboutMeActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw600dp")
     fun `settings_dest on a One UI tablet opens as a pop-over`() {
-        navigateFromDrawer(R.id.settings_dest, isOneUi = true).single().shouldBePopOver(CommonUtilsSettingsActivity::class.java)
+        navigateTo(R.id.settings_dest, isOneUi = true).single().shouldBePopOver(CommonUtilsSettingsActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw599dp")
     fun `help_dest on a One UI phone opens plainly`() {
-        navigateFromDrawer(R.id.help_dest, isOneUi = true).single().shouldBePlainStart(HelpActivity::class.java)
+        navigateTo(R.id.help_dest, isOneUi = true).single().shouldBePlainStart(HelpActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw599dp")
     fun `about_app_dest on a One UI phone opens plainly`() {
-        navigateFromDrawer(R.id.about_app_dest, isOneUi = true)
+        navigateTo(R.id.about_app_dest, isOneUi = true)
             .single()
             .shouldBePlainStart(CommonUtilsAboutActivity::class.java)
     }
@@ -786,7 +1060,7 @@ class MainActivityTest {
     @Test
     @Config(qualifiers = "sw599dp")
     fun `about_me_dest on a One UI phone opens plainly`() {
-        navigateFromDrawer(R.id.about_me_dest, isOneUi = true)
+        navigateTo(R.id.about_me_dest, isOneUi = true)
             .single()
             .shouldBePlainStart(CommonUtilsAboutMeActivity::class.java)
     }
@@ -794,7 +1068,7 @@ class MainActivityTest {
     @Test
     @Config(qualifiers = "sw599dp")
     fun `settings_dest on a One UI phone opens plainly`() {
-        navigateFromDrawer(R.id.settings_dest, isOneUi = true)
+        navigateTo(R.id.settings_dest, isOneUi = true)
             .single()
             .shouldBePlainStart(CommonUtilsSettingsActivity::class.java)
     }
@@ -802,13 +1076,13 @@ class MainActivityTest {
     @Test
     @Config(qualifiers = "sw600dp")
     fun `help_dest on a non-One UI tablet opens plainly`() {
-        navigateFromDrawer(R.id.help_dest, isOneUi = false).single().shouldBePlainStart(HelpActivity::class.java)
+        navigateTo(R.id.help_dest, isOneUi = false).single().shouldBePlainStart(HelpActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw600dp")
     fun `about_app_dest on a non-One UI tablet opens plainly`() {
-        navigateFromDrawer(R.id.about_app_dest, isOneUi = false)
+        navigateTo(R.id.about_app_dest, isOneUi = false)
             .single()
             .shouldBePlainStart(CommonUtilsAboutActivity::class.java)
     }
@@ -816,7 +1090,7 @@ class MainActivityTest {
     @Test
     @Config(qualifiers = "sw600dp")
     fun `about_me_dest on a non-One UI tablet opens plainly`() {
-        navigateFromDrawer(R.id.about_me_dest, isOneUi = false)
+        navigateTo(R.id.about_me_dest, isOneUi = false)
             .single()
             .shouldBePlainStart(CommonUtilsAboutMeActivity::class.java)
     }
@@ -824,7 +1098,7 @@ class MainActivityTest {
     @Test
     @Config(qualifiers = "sw600dp")
     fun `settings_dest on a non-One UI tablet opens plainly`() {
-        navigateFromDrawer(R.id.settings_dest, isOneUi = false)
+        navigateTo(R.id.settings_dest, isOneUi = false)
             .single()
             .shouldBePlainStart(CommonUtilsSettingsActivity::class.java)
     }
@@ -832,19 +1106,19 @@ class MainActivityTest {
     @Test
     @Config(qualifiers = "sw600dp")
     fun `qr_code_dest on a One UI tablet is not a pop-over`() {
-        navigateFromDrawer(R.id.qr_code_dest, isOneUi = true).single().shouldBePlainStart(GenerateQRCodeActivity::class.java)
+        navigateTo(R.id.qr_code_dest, isOneUi = true).single().shouldBePlainStart(GenerateQRCodeActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw600dp")
     fun `provider_dest on a One UI tablet is not a pop-over`() {
-        navigateFromDrawer(R.id.provider_dest, isOneUi = true).single().shouldBePlainStart(ProviderActivity::class.java)
+        navigateTo(R.id.provider_dest, isOneUi = true).single().shouldBePlainStart(ProviderActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw600dp")
     fun `double tap on settings_dest on a One UI tablet pops over once`() {
-        navigateFromDrawer(R.id.settings_dest, isOneUi = true, taps = 2)
+        navigateTo(R.id.settings_dest, isOneUi = true, taps = 2)
             .single()
             .shouldBePopOver(CommonUtilsSettingsActivity::class.java)
     }
@@ -854,7 +1128,7 @@ class MainActivityTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
             scenario.onActivity { activity ->
-                drawerItem(activity, R.id.leaks_dest).invoke()
+                navigationEntry(activity, R.id.leaks_dest).invoke()
             }
             idleMainLooper()
             scenario.onActivity { activity ->
@@ -885,7 +1159,7 @@ class MainActivityTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
             scenario.onActivity { activity ->
-                val item = drawerItem(activity, R.id.help_dest)
+                val item = navigationEntry(activity, R.id.help_dest)
                 item.invoke()
                 item.invoke()
             }
@@ -906,11 +1180,11 @@ class MainActivityTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
             scenario.onActivity { activity ->
-                drawerItem(activity, R.id.settings_dest).invoke()
+                navigationEntry(activity, R.id.settings_dest).invoke()
             }
             scenario.returnFromLaunchedScreen()
             scenario.onActivity { activity ->
-                drawerItem(activity, R.id.settings_dest).invoke()
+                navigationEntry(activity, R.id.settings_dest).invoke()
             }
             idleMainLooper()
             scenario.onActivity { activity ->
@@ -926,11 +1200,11 @@ class MainActivityTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
             scenario.onActivity { activity ->
-                drawerItem(activity, R.id.help_dest).invoke()
+                navigationEntry(activity, R.id.help_dest).invoke()
             }
             scenario.returnFromLaunchedScreen()
             scenario.onActivity { activity ->
-                drawerItem(activity, R.id.help_dest).invoke()
+                navigationEntry(activity, R.id.help_dest).invoke()
             }
             idleMainLooper()
             scenario.onActivity { activity ->
@@ -966,7 +1240,7 @@ class MainActivityTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
             scenario.onActivity { activity ->
-                drawerItem(activity, navItemId).invoke()
+                navigationEntry(activity, navItemId).invoke()
             }
             idleMainLooper()
             scenario.onActivity { activity ->
@@ -980,10 +1254,23 @@ class MainActivityTest {
     // panel-menu path) never populates - read the real Toolbar's own Menu instead.
     private fun MainActivity.mainToolbarMenu(): Menu = findViewById<Toolbar>(designR.id.toolbarlayout_main_toolbar).menu
 
-    private fun drawerItem(
+    /** The entry of the three-dot menu on phones, the drawer row on tablets. */
+    private fun navigationEntry(
         activity: MainActivity,
         @IdRes itemId: Int,
-    ) = activity.findViewById<DrawerNavigationView>(R.id.navigationView).findMenuItem(itemId) as MenuItemImpl
+    ): MenuItemImpl =
+        (
+            activity.mainToolbarMenu().findItem(itemId)
+                ?: activity.findViewById<DrawerNavigationView>(R.id.navigationView).findMenuItem(itemId)
+        )
+            as MenuItemImpl
+
+    private fun MainActivity.menuTitles(): List<String> =
+        mainToolbarMenu()
+            .children
+            .filter { it.isVisible && it.itemId != R.id.leaks_dest }
+            .map { it.title.toString() }
+            .toList()
 
     private companion object {
         const val UNMAPPED_NAV_ITEM_ID = 987654321

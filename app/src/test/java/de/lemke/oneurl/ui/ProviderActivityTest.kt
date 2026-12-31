@@ -43,6 +43,7 @@ import de.lemke.oneurl.domain.model.Zwsim
 import dev.oneuiproject.oneui.layout.ToolbarLayout
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import javax.inject.Inject
@@ -65,6 +66,25 @@ class ProviderActivityTest {
     @Before
     fun setup() {
         hiltRule.inject()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h400dp")
+    fun `the last provider stays above the navigation bar`() {
+        launchProviderActivity(ProviderScreenMode.Info).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.showNavigationBar()
+                val list = activity.findViewById<RecyclerView>(R.id.provider_list)
+                val last = checkNotNull(list.adapter).itemCount - 1
+                repeat(2) {
+                    list.scrollToPosition(last)
+                    idleMainLooper()
+                }
+                checkNotNull(list.findViewHolderForAdapterPosition(last)).itemView.boundsInWindow().bottom shouldBeLessThanOrEqual
+                    activity.window.decorView.height - NAVIGATION_BAR_HEIGHT
+            }
+        }
     }
 
     @Test

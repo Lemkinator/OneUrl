@@ -18,6 +18,7 @@ package de.lemke.oneurl.ui
 
 import android.content.Intent
 import android.view.View
+import androidx.core.widget.NestedScrollView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -25,6 +26,7 @@ import dagger.hilt.android.testing.HiltTestApplication
 import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.oneurl.R
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import org.junit.Before
 import org.junit.Rule
@@ -43,6 +45,18 @@ class HelpActivityTest {
     @Before
     fun setup() {
         hiltRule.inject()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h400dp")
+    fun `the last button stays above the navigation bar`() {
+        withHelpActivity { activity ->
+            activity.showNavigationBar()
+            activity.findViewById<NestedScrollView>(R.id.helpContent).run { scrollTo(0, getChildAt(0).height) }
+            idleMainLooper()
+            activity.findViewById<View>(R.id.contactMeButton).boundsInWindow().bottom shouldBeLessThanOrEqual
+                activity.window.decorView.height - NAVIGATION_BAR_HEIGHT
+        }
     }
 
     @Test

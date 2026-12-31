@@ -26,8 +26,8 @@ import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
+import androidx.core.widget.SeslScrollable
 import androidx.lifecycle.Lifecycle.State.RESUMED
 import com.skydoves.bundler.bundleValue
 import dagger.hilt.android.AndroidEntryPoint
@@ -54,6 +54,8 @@ import de.lemke.oneurl.domain.urlEncode
 import de.lemke.oneurl.domain.withHttps
 import de.lemke.oneurl.ui.ProviderInfoBottomSheet.Companion.showProviderInfoBottomSheet
 import de.lemke.oneurl.ui.QRBottomSheet.Companion.createQRBottomSheet
+import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
+import dev.oneuiproject.oneui.layout.ToolbarLayout
 import dev.oneuiproject.oneui.utils.SearchHighlighter
 import java.text.NumberFormat
 import javax.inject.Inject
@@ -61,7 +63,7 @@ import de.lemke.commonutils.R as commonutilsR
 import dev.oneuiproject.oneui.design.R as designR
 
 @AndroidEntryPoint
-class URLActivity : AppCompatActivity() {
+class URLActivity : AbsFloatingScrollActivity() {
     @Inject
     lateinit var inAppReview: InAppReview
 
@@ -89,6 +91,12 @@ class URLActivity : AppCompatActivity() {
         collectState(qrViewModel.export, minActiveState = RESUMED) { onExport(it) }
         collectState(viewModel.exit, minActiveState = RESUMED) { if (it is UrlDetailExit.Reason) onExit(it) }
     }
+
+    override fun getLayout(): ToolbarLayout = binding.root
+
+    override fun getScrollingView(): SeslScrollable = binding.details
+
+    override fun autoApplyBottomPadding(): Boolean = true
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.url_toolbar, menu)

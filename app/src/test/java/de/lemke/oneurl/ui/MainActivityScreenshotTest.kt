@@ -17,22 +17,33 @@
 package de.lemke.oneurl.ui
 
 import android.view.ViewGroup
-import androidx.core.view.descendants
+import android.widget.EditText
 import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.airbnb.lottie.LottieAnimationView
 import com.github.takahirom.roborazzi.captureRoboImage
+import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
+import dagger.hilt.android.testing.UninstallModules
 import de.lemke.commonutils.HiltTestRule
+import de.lemke.commonutils.SynchronousLottieRule
 import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.data.SettingsRepository
 import de.lemke.commonutils.idleMainLooper
+import de.lemke.commonutils.pinLottieAnimations
+import de.lemke.commonutils.startColorOnPrimaryCheck
+import de.lemke.commonutils.tapHomeSearchPill
+import de.lemke.oneurl.R
 import de.lemke.oneurl.data.URLRepository
+import de.lemke.oneurl.di.ClockModule
 import de.lemke.oneurl.domain.model.Dagd
 import de.lemke.oneurl.domain.model.URL
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import javax.inject.Inject
 import kotlinx.coroutines.runBlocking
@@ -40,16 +51,30 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import androidx.appcompat.R as appcompatR
 
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 @Config(application = HiltTestApplication::class, sdk = [36])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@UninstallModules(ClockModule::class)
 class MainActivityScreenshotTest {
     @get:Rule(order = 0)
     val hiltRule = HiltTestRule(this)
+
+    @get:Rule(order = 1)
+    val synchronousLottie = SynchronousLottieRule()
+
+    @BindValue
+    @JvmField
+    val clock: Clock =
+        Clock.fixed(
+            Instant.parse(if ("night" in RuntimeEnvironment.getQualifiers().split("-")) "2026-12-30T22:00:00Z" else "2026-12-30T12:00:00Z"),
+            ZoneOffset.UTC,
+        )
 
     @Inject
     lateinit var settings: SettingsRepository
@@ -60,6 +85,7 @@ class MainActivityScreenshotTest {
     @Before
     fun setup() {
         hiltRule.inject()
+        ApplicationProvider.getApplicationContext<HiltTestApplication>().startColorOnPrimaryCheck()
         settings.bypassOobe()
     }
 
@@ -87,23 +113,84 @@ class MainActivityScreenshotTest {
         launchAndCapture("src/test/screenshots/main_empty_dark.png")
     }
 
-    private fun launchAndCapture(fileName: String) {
+    @Test
+    fun main_search() {
+        seedUrls()
+        launchAndCapture("src/test/screenshots/main_search.png") { search("blog") }
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun main_search_dark() {
+        seedUrls()
+        launchAndCapture("src/test/screenshots/main_search_dark.png") { search("blog") }
+    }
+
+    @Test
+    fun main_search_empty() {
+        seedUrls()
+        launchAndCapture("src/test/screenshots/main_search_empty.png") { search("no such link") }
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun main_search_empty_dark() {
+        seedUrls()
+        launchAndCapture("src/test/screenshots/main_search_empty_dark.png") { search("no such link") }
+    }
+
+    @Test
+    fun main_selection() {
+        seedUrls()
+        launchAndCapture("src/test/screenshots/main_selection.png") { selectFirstLink() }
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun main_selection_dark() {
+        seedUrls()
+        launchAndCapture("src/test/screenshots/main_selection_dark.png") { selectFirstLink() }
+    }
+
+    @Test
+    @Config(qualifiers = "sw600dp-w960dp-h600dp-land")
+    fun main_tablet() {
+        seedUrls()
+        launchAndCapture("src/test/screenshots/main_tablet.png")
+    }
+
+    @Test
+    @Config(qualifiers = "sw600dp-w960dp-h600dp-land-night")
+    fun main_tablet_dark() {
+        seedUrls()
+        launchAndCapture("src/test/screenshots/main_tablet_dark.png")
+    }
+
+    private fun launchAndCapture(
+        fileName: String,
+        prepare: ActivityScenario<MainActivity>.() -> Unit = {},
+    ) {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
-            // Lottie drives its own Choreographer-based animator, independent of the Looper
-            // queue idle() drains above — an autoplaying/looping view is otherwise captured at
-            // a timing-dependent frame. Pin every one to frame 0 for a deterministic screenshot.
-            scenario.onActivity { activity ->
-                (activity.window.decorView as ViewGroup)
-                    .descendants
-                    .filterIsInstance<LottieAnimationView>()
-                    .forEach {
-                        it.pauseAnimation()
-                        it.progress = 0f
-                    }
-            }
+            scenario.prepare()
+            scenario.onActivity { activity -> activity.findViewById<ViewGroup>(R.id.noEntryView).pinLottieAnimations() }
             onView(isRoot()).captureRoboImage(fileName)
         }
+    }
+
+    private fun ActivityScenario<MainActivity>.search(query: String) {
+        onActivity { it.tapHomeSearchPill() }
+        idleMainLooper()
+        onActivity { activity ->
+            activity.searchView().setQuery(query, false)
+            activity.findViewById<EditText>(appcompatR.id.search_src_text).isCursorVisible = false
+        }
+        idleMainLooper()
+    }
+
+    private fun ActivityScenario<MainActivity>.selectFirstLink() {
+        onActivity { it.longClickFirstItem() }
+        idleMainLooper()
     }
 
     private fun seedUrls() =

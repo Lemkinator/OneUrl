@@ -17,6 +17,7 @@
 package de.lemke.oneurl.ui
 
 import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -24,6 +25,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import de.lemke.commonutils.HiltTestRule
+import de.lemke.commonutils.startColorOnPrimaryCheck
 import de.lemke.oneurl.data.UserSettings
 import javax.inject.Inject
 import org.junit.Before
@@ -47,6 +49,7 @@ class GenerateQRCodeActivityScreenshotTest {
     @Before
     fun setup() {
         hiltRule.inject()
+        ApplicationProvider.getApplicationContext<HiltTestApplication>().startColorOnPrimaryCheck()
         userSettings.qrURL = "https://example.com"
     }
 
@@ -62,6 +65,22 @@ class GenerateQRCodeActivityScreenshotTest {
     fun generateQRCode_default_dark() {
         ActivityScenario.launch(GenerateQRCodeActivity::class.java).use {
             onView(isRoot()).captureRoboImage("src/test/screenshots/generate_qr_code_default_dark.png")
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land-xxhdpi")
+    fun generateQRCode_landscape() {
+        ActivityScenario.launch(GenerateQRCodeActivity::class.java).use {
+            onView(isRoot()).captureRoboImage("src/test/screenshots/generate_qr_code_landscape.png")
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land-night-xxhdpi")
+    fun generateQRCode_landscape_dark() {
+        ActivityScenario.launch(GenerateQRCodeActivity::class.java).use {
+            onView(isRoot()).captureRoboImage("src/test/screenshots/generate_qr_code_landscape_dark.png")
         }
     }
 }

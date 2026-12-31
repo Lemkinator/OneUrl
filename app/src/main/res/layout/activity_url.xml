@@ -24,6 +24,7 @@
     app:showNavButtonAsBack="true">
 
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/details"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:fillViewport="true"
@@ -278,15 +279,21 @@
                 app:linkText="@string/copy_shortened_url"
                 app:summary="@string/copy_to_clipboard_hint" />
 
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="0dp" />
+
         </LinearLayout>
 
     </androidx.core.widget.NestedScrollView>
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/url_bnv"
-        android:layout_width="match_parent"
+        style="?bottomNavigationFloatingTextIconStyle"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        app:layout_location="footer"
+        android:minHeight="?actionBarSize"
+        app:layout_location="bottom_floating_blur"
         app:menu="@menu/url_bnv" />
 
 </dev.oneuiproject.oneui.layout.ToolbarLayout>

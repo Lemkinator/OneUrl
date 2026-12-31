@@ -42,12 +42,14 @@ import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.data.SettingsRepository
 import de.lemke.commonutils.idleMainLooper
+import de.lemke.commonutils.tapHomeSearchPill
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.URLRepository
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
 import dev.oneuiproject.oneui.layout.NavDrawerLayout
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import java.time.Duration
 import java.util.concurrent.TimeUnit
@@ -120,7 +122,10 @@ class MainActivitySelectionTest {
             idleMainLooper()
             scenario.onActivity { activity -> activity.longClickFirstItem() }
             idleMainLooper()
-            scenario.onActivity { activity -> activity.findViewById<View>(R.id.addFab).isVisible.shouldBeFalse() }
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.addFab).isVisible.shouldBeFalse()
+                activity.searchPill().isShown.shouldBeFalse()
+            }
             scenario.onActivity { activity -> activity.longClickFirstItem() }
             idleMainLooper()
             scenario.onActivity { activity -> activity.firstItemView().performClick() }
@@ -191,7 +196,29 @@ class MainActivitySelectionTest {
             idleMainLooper()
             scenario.onActivity { activity -> activity.findViewById<NavDrawerLayout>(R.id.drawerLayout).endActionMode() }
             idleMainLooper()
-            scenario.onActivity { activity -> activity.findViewById<View>(R.id.addFab).isVisible.shouldBeTrue() }
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.addFab).isVisible.shouldBeTrue()
+                activity.searchPill().isShown.shouldBeTrue()
+            }
+        }
+    }
+
+    @Test
+    fun `a recreated list keeps the selection and shows its bar`() {
+        urlRepository.seedUrl("https://da.gd/recreated1")
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity -> activity.longClickFirstItem() }
+            idleMainLooper()
+            scenario.recreate()
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.findViewById<NavDrawerLayout>(R.id.drawerLayout).isActionMode.shouldBeTrue()
+                activity.itemsSelected() shouldBe listOf(true)
+                activity.bottomActionModeBar().isShown.shouldBeTrue()
+                activity.bottomActionModeBar().height shouldBeGreaterThan 0
+                activity.findViewById<View>(R.id.addFab).isVisible.shouldBeFalse()
+            }
         }
     }
 
@@ -200,7 +227,7 @@ class MainActivitySelectionTest {
         urlRepository.seedUrl("https://da.gd/actionduringsearch1")
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
-            scenario.onActivity { activity -> activity.onOptionsItemSelected(menuItem(R.id.menu_item_search)) }
+            scenario.onActivity { activity -> activity.tapHomeSearchPill() }
             idleMainLooper()
             scenario.onActivity { activity -> activity.searchView().setQuery("da.gd", false) }
             idleMainLooper()
@@ -225,7 +252,7 @@ class MainActivitySelectionTest {
         urlRepository.seedUrl("https://da.gd/searchduringaction1")
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
-            scenario.onActivity { activity -> activity.onOptionsItemSelected(menuItem(R.id.menu_item_search)) }
+            scenario.onActivity { activity -> activity.tapHomeSearchPill() }
             idleMainLooper()
             scenario.onActivity { activity -> activity.searchView().setQuery("da.gd", false) }
             idleMainLooper()
@@ -458,7 +485,7 @@ class MainActivitySelectionTest {
         idleMainLooper()
     }
 
-    private fun MainActivity.selectAllView(): View = findViewById(designR.id.toolbarlayout_selectall)
+    private fun MainActivity.selectAllView(): View = findViewById(designR.id.tbl_action_mode_selectall)
 
     private fun MainActivity.clickActionModeMenuItem(
         @IdRes itemId: Int,

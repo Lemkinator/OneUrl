@@ -26,9 +26,11 @@ import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.view.Menu
+import android.view.View
 import androidx.appcompat.app.AlertDialog
 import androidx.core.net.toUri
 import androidx.core.view.isVisible
+import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
@@ -68,6 +70,8 @@ import de.lemke.oneurl.domain.urlEncode
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.longs.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -129,6 +133,21 @@ class URLActivityTest {
                 added = ZonedDateTime.parse("2024-01-15T10:30:00Z"),
             )
         runBlocking { urlRepository.addURL(seededUrl) }
+    }
+
+    @Test
+    @Config(qualifiers = "de-w360dp-h640dp")
+    fun `the last text stays above the floating bar and the German bar fits the page`() {
+        withUrlActivity { activity ->
+            activity.showNavigationBar()
+            activity.findViewById<NestedScrollView>(R.id.details).run { scrollTo(0, getChildAt(0).height) }
+            idleMainLooper()
+            val bar = activity.findViewById<View>(R.id.url_bnv).boundsInWindow()
+            activity.findViewById<View>(R.id.bottomTipView).boundsInWindow().bottom shouldBeLessThanOrEqual bar.top
+            bar.bottom shouldBeLessThanOrEqual activity.window.decorView.height - NAVIGATION_BAR_HEIGHT
+            bar.left shouldBeGreaterThanOrEqual 0
+            bar.right shouldBeLessThanOrEqual activity.window.decorView.width
+        }
     }
 
     @Test

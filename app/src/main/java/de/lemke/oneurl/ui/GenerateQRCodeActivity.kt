@@ -19,11 +19,13 @@ package de.lemke.oneurl.ui
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
+import android.view.ViewGroup.MarginLayoutParams
 import android.widget.CompoundButton
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SeslSeekBar
+import androidx.core.view.updateLayoutParams
+import androidx.core.widget.SeslScrollable
 import androidx.core.widget.addTextChangedListener
 import androidx.lifecycle.Lifecycle.State.RESUMED
 import dagger.hilt.android.AndroidEntryPoint
@@ -40,17 +42,18 @@ import de.lemke.commonutils.ui.utils.singleLaunchMenuItem
 import de.lemke.commonutils.ui.utils.toDocumentPick
 import de.lemke.oneurl.R
 import de.lemke.oneurl.databinding.ActivityGenerateQrCodeBinding
-import dev.oneuiproject.oneui.delegates.AppBarAwareYTranslator
-import dev.oneuiproject.oneui.delegates.ViewYTranslator
+import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
 import dev.oneuiproject.oneui.ktx.hideSoftInput
+import dev.oneuiproject.oneui.layout.ToolbarLayout
 import java.util.Locale
 import javax.inject.Inject
 
 private const val MIN_SIZE = 512
 private const val MAX_SIZE = 1024
+private const val MAX_OPTIONS_SHARE = 0.6f
 
 @AndroidEntryPoint
-class GenerateQRCodeActivity : AppCompatActivity(), ViewYTranslator by AppBarAwareYTranslator() {
+class GenerateQRCodeActivity : AbsFloatingScrollActivity() {
     @Inject
     lateinit var inAppReview: InAppReview
 
@@ -65,10 +68,28 @@ class GenerateQRCodeActivity : AppCompatActivity(), ViewYTranslator by AppBarAwa
         binding = ActivityGenerateQrCodeBinding.inflate(layoutInflater)
         setContentView(binding.root)
         showInAppReviewOnBack(inAppReview)
+        binding.sidePanel?.isNestedScrollingEnabled = false
+        binding.options?.isNestedScrollingEnabled = false
+        binding.optionsContent?.addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ -> view.post(::limitOptionsHeight) }
         binding.qrCode.onSingleLaunchClick { viewModel.onCopy() }
         collectState()
         collectState(viewModel.export) { renderExportControls(it) }
         collectState(viewModel.export, minActiveState = RESUMED) { onExport(it) }
+    }
+
+    override fun getLayout(): ToolbarLayout = binding.toolbarLayout
+
+    override fun getScrollingView(): SeslScrollable = binding.preview
+
+    override fun autoApplyBottomPadding(): Boolean = true
+
+    override fun onBottomOcclusionChanged(
+        bottomOcclusion: Int,
+        navBarInset: Int,
+        ablCurrentHeight: Int,
+    ) {
+        binding.sidePanel?.updateLayoutParams<MarginLayoutParams> { bottomMargin = bottomOcclusion + ablCurrentHeight }
+        limitOptionsHeight()
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -98,6 +119,16 @@ class GenerateQRCodeActivity : AppCompatActivity(), ViewYTranslator by AppBarAwa
             }
         }
 
+    /** Keeps the preview visible above the options, and the options between the app bar and an open keyboard. */
+    private fun limitOptionsHeight() {
+        val options = binding.options ?: return
+        val toolbarLayout = binding.toolbarLayout
+        val spaceBelowOptions = toolbarLayout.getBottomOcclusion() - options.height
+        val spaceForOptions = toolbarLayout.height - toolbarLayout.appBarLayout.height - spaceBelowOptions
+        val height = minOf(options.getChildAt(0).height, (toolbarLayout.height * MAX_OPTIONS_SHARE).toInt(), spaceForOptions)
+        if (height > 0 && options.layoutParams.height != height) options.updateLayoutParams { this.height = height }
+    }
+
     private fun collectState() =
         collectState(viewModel.state) { state ->
             binding.qrCode.setImageBitmap(state.qrCode)
@@ -123,7 +154,6 @@ class GenerateQRCodeActivity : AppCompatActivity(), ViewYTranslator by AppBarAwa
         initSizeControls(initialState)
         initToggles(initialState)
         initColorButtons()
-        binding.qrCode.translateYWithAppBar(binding.toolbarLayout.appBarLayout, this)
     }
 
     private fun initUrlField(initialState: QrUiState) {
