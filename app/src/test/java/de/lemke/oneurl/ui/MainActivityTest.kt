@@ -29,9 +29,9 @@ import android.content.Intent.EXTRA_STREAM
 import android.content.Intent.EXTRA_TEXT
 import android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
 import android.content.IntentFilter
-import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Rect
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.speech.RecognizerIntent
@@ -39,12 +39,9 @@ import android.text.SpannableString
 import android.view.Menu
 import android.view.View
 import android.widget.TextView
-import androidx.annotation.ColorInt
 import androidx.annotation.IdRes
 import androidx.appcompat.view.menu.MenuItemImpl
-import androidx.appcompat.widget.SearchView
 import androidx.appcompat.widget.Toolbar
-import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.children
 import androidx.core.view.drawToBitmap
@@ -644,24 +641,23 @@ class MainActivityTest {
     }
 
     @Test
-    @Config(qualifiers = "desk-night")
-    @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun `the search field is dark gray in dark mode with a color palette`() {
+    @Config(qualifiers = "+night")
+    fun `the search field gets its solid color again when the search reopens`() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity -> activity.tapHomeSearchPill() }
             idleMainLooper()
-            scenario.onActivity { activity -> activity.searchView().plateColor() shouldBe 0xFF3A3A3D.toInt() }
+            scenario.onActivity { activity ->
+                activity.searchPlate().setColor(0xFFFCFCFC.toInt())
+                activity.findViewById<NavDrawerLayout>(R.id.drawerLayout).endSearchMode()
+            }
+            idleMainLooper()
+            scenario.onActivity { activity -> activity.tapHomeSearchPill() }
+            idleMainLooper()
+            scenario.onActivity { activity -> activity.searchPlate().color?.defaultColor shouldBe 0xFF3A3A3D.toInt() }
         }
     }
 
-    @ColorInt
-    private fun SearchView.plateColor(): Int {
-        val plate = findViewById<View>(appcompatR.id.search_plate).background
-        val picture = createBitmap(100, 100)
-        plate.setBounds(0, 0, picture.width, picture.height)
-        plate.draw(Canvas(picture))
-        return picture.getPixel(picture.width / 2, picture.height / 2)
-    }
+    private fun MainActivity.searchPlate() = findViewById<View>(appcompatR.id.search_plate).background as GradientDrawable
 
     @Test
     fun `startSearch onQuery non-submit updates settings and view model search`() {
