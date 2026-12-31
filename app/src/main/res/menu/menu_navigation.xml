@@ -33,7 +33,7 @@
 
     <item
         android:id="@+id/provider_dest"
-        android:icon="@drawable/ic_oui_open_split_view"
+        android:icon="@drawable/ic_oui_internet_website"
         android:title="@string/provider_info"
         app:showAsAction="always" />
 

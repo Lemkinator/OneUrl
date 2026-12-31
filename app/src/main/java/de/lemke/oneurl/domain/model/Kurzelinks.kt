@@ -63,7 +63,7 @@ sealed class Kurzelinks : ShorteningProvider {
                 context.getString(R.string.privacy_text),
             ),
             ProviderInfo(
-                dev.oneuiproject.oneui.R.drawable.ic_oui_tool_outline,
+                dev.oneuiproject.oneui.R.drawable.ic_oui_pen_drawing,
                 context.getString(R.string.alias),
                 context.getString(
                     R.string.alias_text,

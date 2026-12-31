@@ -53,7 +53,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:layout_marginBottom="5dp"
-                android:drawableStart="@drawable/ic_oui_open_split_view"
+                android:drawableStart="@drawable/ic_oui_internet_website"
                 android:text="@string/provider_info" />
 
             <androidx.appcompat.widget.AppCompatButton

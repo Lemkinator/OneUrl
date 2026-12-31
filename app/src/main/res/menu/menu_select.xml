@@ -29,7 +29,7 @@
 
     <item
         android:id="@+id/menu_item_add_to_favorites"
-        android:icon="@drawable/ic_oui_favorite_on"
+        android:icon="@drawable/ic_oui_favorite_off"
         android:title="@string/add_to_fav"
         app:iconTint="?actionMenuTextColor"
         app:showAsAction="always"
@@ -37,7 +37,7 @@
 
     <item
         android:id="@+id/menu_item_remove_from_favorites"
-        android:icon="@drawable/ic_oui_favorite_off"
+        android:icon="@drawable/ic_favorite_remove"
         android:title="@string/remove_from_fav"
         app:iconTint="?actionMenuTextColor"
         app:showAsAction="always"

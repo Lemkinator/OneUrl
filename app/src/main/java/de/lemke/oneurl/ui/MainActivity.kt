@@ -439,8 +439,8 @@ class MainActivity : AbsFloatingScrollActivity() {
             leftToRightLabel = getString(R.string.remove_from_fav),
             rightToLeftColor = getColor(R.color.primary_color),
             leftToRightColor = getColor(designR.color.oui_des_functional_red_color),
-            rightToLeftDrawableRes = iconsR.drawable.ic_oui_favorite_on,
-            leftToRightDrawableRes = iconsR.drawable.ic_oui_delete_outline,
+            rightToLeftDrawableRes = iconsR.drawable.ic_oui_favorite_off,
+            leftToRightDrawableRes = R.drawable.ic_favorite_remove,
             isRightSwipeEnabled = { !urlAdapter.isActionMode },
             isLeftSwipeEnabled = { !urlAdapter.isActionMode },
             onSwiped = { position, swipeDirection, _ ->

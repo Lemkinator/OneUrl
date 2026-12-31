@@ -243,7 +243,7 @@ sealed class Spoome : ShorteningProvider {
         override fun getInfoContents(context: Context): List<ProviderInfo> =
             listOf(
                 ProviderInfo(
-                    dev.oneuiproject.oneui.R.drawable.ic_oui_tool_outline,
+                    dev.oneuiproject.oneui.R.drawable.ic_oui_pen_drawing,
                     context.getString(R.string.alias),
                     context.getString(
                         R.string.alias_text,
@@ -288,7 +288,7 @@ sealed class Spoome : ShorteningProvider {
                     context.getString(R.string.emoji_text),
                 ),
                 ProviderInfo(
-                    dev.oneuiproject.oneui.R.drawable.ic_oui_tool_outline,
+                    dev.oneuiproject.oneui.R.drawable.ic_oui_pen_drawing,
                     context.getString(R.string.alias),
                     context.getString(
                         R.string.alias_text,

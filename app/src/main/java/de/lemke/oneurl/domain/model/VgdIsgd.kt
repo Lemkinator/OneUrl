@@ -190,7 +190,7 @@ sealed class VgdIsgd : ShorteningProvider {
                     context.getString(R.string.redirect_hint_text),
                 ),
                 ProviderInfo(
-                    dev.oneuiproject.oneui.R.drawable.ic_oui_tool_outline,
+                    dev.oneuiproject.oneui.R.drawable.ic_oui_pen_drawing,
                     context.getString(R.string.alias),
                     context.getString(
                         R.string.alias_text,
@@ -225,7 +225,7 @@ sealed class VgdIsgd : ShorteningProvider {
         override fun getInfoContents(context: Context): List<ProviderInfo> =
             listOf(
                 ProviderInfo(
-                    dev.oneuiproject.oneui.R.drawable.ic_oui_tool_outline,
+                    dev.oneuiproject.oneui.R.drawable.ic_oui_pen_drawing,
                     context.getString(R.string.alias),
                     context.getString(
                         R.string.alias_text,

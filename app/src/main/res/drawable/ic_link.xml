@@ -17,11 +17,24 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960">
-    <group android:translateY="960">
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:scaleX="1.72"
+        android:scaleY="1.72"
+        android:translateX="-9.5"
+        android:translateY="-9.5">
         <path
-            android:fillColor="@color/oui_primary_icon_color"
-            android:pathData="M440,-280H280q-83,0 -141.5,-58.5T80,-480q0,-83 58.5,-141.5T280,-680h160v80H280q-50,0 -85,35t-35,85q0,50 35,85t85,35h160v80ZM320,-440v-80h320v80H320ZM520,-280v-80h160q50,0 85,-35t35,-85q0,-50 -35,-85t-85,-35H520v-80h160q83,0 141.5,58.5T880,-480q0,83 -58.5,141.5T680,-280H520Z" />
+            android:pathData="M12.434,9.228L13.163,8.498C14.079,7.58 15.58,7.579 16.498,8.495C17.416,9.412 17.417,10.912 16.501,11.83L15.043,13.291C14.127,14.208 12.627,14.209 11.708,13.294"
+            android:strokeWidth="0.872"
+            android:strokeColor="@color/oui_primary_icon_color"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M12.567,15.772L11.838,16.502C10.922,17.42 9.421,17.421 8.504,16.505C7.585,15.588 7.584,14.088 8.5,13.17L9.958,11.709C10.874,10.792 12.374,10.79 13.293,11.706"
+            android:strokeWidth="0.872"
+            android:strokeColor="@color/oui_primary_icon_color"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
     </group>
 </vector>

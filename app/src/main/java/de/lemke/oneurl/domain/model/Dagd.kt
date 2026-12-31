@@ -59,7 +59,7 @@ object Dagd : ShorteningProvider {
                 context.getString(R.string.redirect_hint_text_dagd),
             ),
             ProviderInfo(
-                dev.oneuiproject.oneui.R.drawable.ic_oui_tool_outline,
+                dev.oneuiproject.oneui.R.drawable.ic_oui_pen_drawing,
                 context.getString(R.string.alias),
                 context.getString(
                     R.string.alias_text,
