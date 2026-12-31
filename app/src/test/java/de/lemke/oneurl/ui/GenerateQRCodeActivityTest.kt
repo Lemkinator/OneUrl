@@ -67,6 +67,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.longs.shouldBeGreaterThan
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldMatch
@@ -77,6 +78,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
@@ -172,6 +174,32 @@ class GenerateQRCodeActivityTest {
             sidePanel.scrollTo(0, sidePanel.getChildAt(0).height)
             activity.findViewById<View>(R.id.color_button_foreground).boundsInWindow().bottom shouldBeLessThanOrEqual
                 activity.window.decorView.height - NAVIGATION_BAR_HEIGHT
+        }
+    }
+
+    @Test
+    fun `the url field takes the focus with its text selected after the first layout`() {
+        val controller = Robolectric.buildActivity(GenerateQRCodeActivity::class.java).create()
+        try {
+            val activity = controller.get()
+            val focusInLayouts = mutableListOf<View?>()
+            activity.findViewById<View>(R.id.toolbar_layout).addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                focusInLayouts += activity.window.decorView.findFocus()
+            }
+            controller
+                .start()
+                .postCreate(null)
+                .resume()
+                .visible()
+            idleMainLooper()
+
+            focusInLayouts.first().shouldBeNull()
+            val urlField = activity.findViewById<EditText>(R.id.editTextURL)
+            urlField.isFocused.shouldBeTrue()
+            urlField.selectionStart shouldBe 0
+            urlField.selectionEnd shouldBe 19
+        } finally {
+            controller.destroy()
         }
     }
 

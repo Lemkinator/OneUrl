@@ -20,8 +20,13 @@ import android.app.Activity
 import android.graphics.Insets
 import android.graphics.Rect
 import android.view.View
+import android.view.View.OnLayoutChangeListener
 import android.view.WindowInsets
 import android.view.inputmethod.InputMethodManager
+import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.core.view.ancestors
+import androidx.core.view.children
+import androidx.core.widget.NestedScrollView
 import de.lemke.commonutils.idleMainLooper
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
@@ -30,9 +35,36 @@ import org.robolectric.shadows.ShadowInputMethodManager
 internal const val NAVIGATION_BAR_HEIGHT = 48
 internal const val KEYBOARD_HEIGHT = 200
 
+private val UNMEASURED_BOUNDS = Rect(0, 0, 0, -16)
+
 internal fun View.boundsInWindow(): Rect {
     val (left, top) = IntArray(2).also(::getLocationInWindow)
     return Rect(left, top, left + width, top + height)
+}
+
+/**
+ * Gives the first layout the scroll bounds that One UI publishes for an unmeasured scroll view. On some starts the floating bars replace
+ * them before that layout, on others after it. Call it before the activity starts.
+ */
+internal fun NestedScrollView.layOutBeforeFloatingBars() {
+    var measuredBounds: Rect? = null
+    var isWaiting = true
+    val holdBack =
+        OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            if (isWaiting) {
+                measuredBounds = seslGetAvailableBounds()
+                seslSetAvailableBounds(UNMEASURED_BOUNDS)
+            }
+        }
+    ancestors
+        .filterIsInstance<CoordinatorLayout>()
+        .first()
+        .children
+        .forEach { it.addOnLayoutChangeListener(holdBack) }
+    addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+        if (isWaiting) measuredBounds?.let(::seslSetAvailableBounds)
+        isWaiting = false
+    }
 }
 
 internal fun Activity.showNavigationBar() = dispatchBottomInset(WindowInsets.Type.navigationBars(), NAVIGATION_BAR_HEIGHT)

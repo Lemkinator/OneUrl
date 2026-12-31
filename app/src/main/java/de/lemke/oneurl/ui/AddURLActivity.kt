@@ -64,6 +64,7 @@ class AddURLActivity : AbsFloatingScrollActivity() {
         binding = ActivityAddUrlBinding.inflate(layoutInflater)
         setContentView(binding.root)
         initFooterButton()
+        focusAfterFirstLayout(binding.editTextURL, savedInstanceState)
         collectState()
         collectState(viewModel.outcome, minActiveState = RESUMED) { if (it is AddUrlOutcome.Result) onOutcome(it) }
     }
@@ -111,7 +112,6 @@ class AddURLActivity : AbsFloatingScrollActivity() {
 
     private fun initViews(state: AddUrlUiState) {
         binding.editTextURL.setText(state.initialURL)
-        binding.editTextURL.requestFocus()
         binding.editTextURL.selectAll()
         binding.editTextAlias.setText(state.initialAlias)
         binding.editTextDescription.setText(state.initialDescription)
