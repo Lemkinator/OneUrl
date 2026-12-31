@@ -51,6 +51,13 @@ android {
     }
 }
 
+// DataStore 1.3.0 reads on the caller's threads, which KSafe blocks: on a device with two processors both wait forever.
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "androidx.datastore") useVersion(libs.versions.datastore.get())
+    }
+}
+
 dependencies {
     implementation(libs.oneui.design)
     implementation(libs.oneui.icons)
@@ -70,13 +77,6 @@ dependencies {
     implementation(libs.kotlinx.serialization.core)
     ksp(libs.room.compiler)
     ksp(libs.hilt.compiler)
-
-    constraints {
-        // DataStore 1.3.0 reads on the caller's threads, which KSafe blocks: on a device with two processors both wait forever.
-        listOf(libs.androidx.datastore.core, libs.androidx.datastore.preferences.core).forEach { library ->
-            implementation(library) { version { strictly(libs.versions.datastore.get()) } }
-        }
-    }
 
     runtimeOnly(libs.profileinstaller)
     baselineProfile(project(":benchmarks"))
