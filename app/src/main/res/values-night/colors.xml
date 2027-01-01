@@ -27,4 +27,5 @@
     <color name="tag_page_text">#FFD294</color>
     <color name="key_works">#7FD39B</color>
     <color name="key_remove">#FF7F77</color>
+    <color name="statistics_track">#1AFFFFFF</color>
 </resources>
