@@ -185,7 +185,7 @@ class IsgdTest {
                 { fail("unexpected error") },
             )
 
-        req.url shouldBe "https://is.gd/create.php?format=json&url=https%3A%2F%2Fexample.com%2Fa%20b%3Fq%3D1%26r%3D2%2B3%23top"
+        req.url shouldBe "https://is.gd/create.php?format=json&url=https%3A%2F%2Fexample.com%2Fa%20b%3Fq%3D1%26r%3D2%2B3%23top&logstats=1"
     }
 
     @Test
