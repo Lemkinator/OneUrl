@@ -16,6 +16,7 @@
 
 package de.lemke.oneurl.ui
 
+import android.view.View
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.onView
@@ -26,9 +27,11 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.startColorOnPrimaryCheck
+import de.lemke.oneurl.R
 import de.lemke.oneurl.data.UserSettings
 import de.lemke.oneurl.domain.model.Dagd
 import de.lemke.oneurl.domain.model.Tly
+import de.lemke.oneurl.domain.model.VgdIsgd
 import javax.inject.Inject
 import org.junit.Before
 import org.junit.Rule
@@ -93,6 +96,27 @@ class AddURLActivityScreenshotTest {
     @Config(qualifiers = "w800dp-h360dp-land")
     fun addUrl_cleaned_landscape() {
         captureCleaned("src/test/screenshots/add_url_cleaned_landscape.png", REDIRECT_LINK)
+    }
+
+    @Test
+    fun addUrl_errors() {
+        captureErrors("src/test/screenshots/add_url_errors.png")
+    }
+
+    @Test
+    @Config(qualifiers = "+de-night")
+    fun addUrl_errors_dark() {
+        captureErrors("src/test/screenshots/add_url_errors_dark.png")
+    }
+
+    private fun captureErrors(fileName: String) {
+        userSettings.selectedShortURLProvider = VgdIsgd.Isgd
+        userSettings.lastURL = "hallo welt"
+        userSettings.lastAlias = "ab-"
+        ActivityScenario.launch(AddURLActivity::class.java).use { scenario ->
+            scenario.onActivity { it.findViewById<View>(R.id.addUrlFooterButton).performClick() }
+            onView(isRoot()).captureRoboImage(fileName)
+        }
     }
 
     private fun captureCleaned(

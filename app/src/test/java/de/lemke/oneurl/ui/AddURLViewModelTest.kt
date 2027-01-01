@@ -188,11 +188,11 @@ class AddURLViewModelTest : ShouldSpec(
 
         should("submit holds AlreadyShortened when the alias matches an existing entry's shortURL exactly") {
             val other = testUrl(shortURL = "${provider.baseURL}/other", provider = provider)
-            val exact = testUrl(shortURL = "${provider.baseURL}/my-alias", provider = provider)
+            val exact = testUrl(shortURL = "${provider.baseURL}/my_alias", provider = provider)
             repository = FakeURLRepository(listOf(other, exact))
             val viewModel = newViewModel()
 
-            viewModel.submit("https://example.com", "my-alias", "")
+            viewModel.submit("https://example.com", "my_alias", "")
 
             viewModel.outcome.value shouldBe AddUrlOutcome.AlreadyShortened(exact.shortURL)
             shortURLClient.created shouldBe emptyList()
@@ -218,11 +218,11 @@ class AddURLViewModelTest : ShouldSpec(
             repository = FakeURLRepository(listOf(other))
             val viewModel = newViewModel()
 
-            viewModel.submit("https://example.com", "not-taken", "")
+            viewModel.submit("https://example.com", "not_taken", "")
 
             viewModel.outcome.value shouldBe AddUrlOutcome.Saved
             pageTitleFetcher.requested shouldBe listOf("https://example.com")
-            shortURLClient.created shouldBe listOf(Create(provider, "https://example.com", "not-taken"))
+            shortURLClient.created shouldBe listOf(Create(provider, "https://example.com", "not_taken"))
         }
 
         should("submit fetches the title, checks and generates the URL with the real long URL") {
@@ -278,16 +278,72 @@ class AddURLViewModelTest : ShouldSpec(
             repository.urls.single().longURL shouldBe "https://x.com"
         }
 
-        should("submit holds Failed with InvalidURL for blank text and sends nothing") {
+        should("submit holds the reason for a text without a link and sends nothing") {
             val viewModel = newViewModel()
 
-            viewModel.submit("   ", "", "")
+            listOf(
+                "" to LinkInputError.Empty,
+                "   " to LinkInputError.Empty,
+                "hallo welt" to LinkInputError.NoLink,
+                "https://" to LinkInputError.NoLink,
+            ).forEach { (text, error) ->
+                viewModel.submit(text, "", "")
 
-            viewModel.outcome.value shouldBe AddUrlOutcome.Failed(GenerateURLError.InvalidURL)
+                viewModel.state.value.linkError shouldBe error
+            }
+            viewModel.outcome.value shouldBe AddUrlOutcome.None
             viewModel.state.value.isLoading
                 .shouldBeFalse()
             shortURLClient.created shouldBe emptyList()
-            repository.urls shouldBe emptyList()
+            urlhausClient.checked shouldBe emptyList()
+        }
+
+        should("submit sends a link with a space behind the host") {
+            val viewModel = newViewModel()
+
+            viewModel.submit("example.com/a b", "", "")
+
+            viewModel.state.value.linkError shouldBe null
+            shortURLClient.created.single().longURL shouldBe "https://example.com/a b"
+        }
+
+        should("submit holds both reasons and sends nothing") {
+            userSettings.selectedShortURLProvider = VgdIsgd.Isgd
+            val viewModel = newViewModel()
+
+            viewModel.submit("hallo welt", " ab ", "")
+
+            viewModel.state.value.linkError shouldBe LinkInputError.NoLink
+            viewModel.state.value.aliasError shouldBe AliasInputError.TooShort(5, "a-z, A-Z, 0-9, _")
+            shortURLClient.created shouldBe emptyList()
+        }
+
+        should("a change of a text takes its own reason away, the same text keeps it") {
+            userSettings.selectedShortURLProvider = VgdIsgd.Isgd
+            val viewModel = newViewModel()
+            viewModel.onLongURLChanged("hallo welt")
+            viewModel.onAliasChanged("ab")
+            viewModel.submit("hallo welt", "ab", "")
+
+            viewModel.onLongURLChanged("hallo welt")
+            viewModel.onAliasChanged("ab")
+            viewModel.state.value.linkError shouldBe LinkInputError.NoLink
+            viewModel.state.value.aliasError shouldBe AliasInputError.TooShort(5, "a-z, A-Z, 0-9, _")
+
+            viewModel.onLongURLChanged("hallo")
+            viewModel.state.value.linkError shouldBe null
+            viewModel.state.value.aliasError shouldBe AliasInputError.TooShort(5, "a-z, A-Z, 0-9, _")
+
+            viewModel.onAliasChanged("abc")
+            viewModel.state.value.aliasError shouldBe null
+        }
+
+        should("submit trims the alias") {
+            val viewModel = newViewModel()
+
+            viewModel.submit("https://example.com", " my_alias ", "")
+
+            shortURLClient.created.single().alias shouldBe "my_alias"
         }
 
         should("submit adds https for a provider without a sanitizer of its own") {

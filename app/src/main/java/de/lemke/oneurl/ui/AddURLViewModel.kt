@@ -33,6 +33,8 @@ import de.lemke.oneurl.domain.model.ProcessedURL
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
 import de.lemke.oneurl.domain.model.ShortenURLResult
 import de.lemke.oneurl.domain.model.ShorteningProvider
+import de.lemke.oneurl.domain.model.TargetURL
+import de.lemke.oneurl.domain.model.URLParts
 import de.lemke.oneurl.domain.model.missingKey
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -75,7 +77,7 @@ class AddURLViewModel @Inject constructor(
         viewModelScope.launch {
             userSettings.flow.selectedShortURLProvider.collectLatest { provider ->
                 if (provider != state.value.selectedProvider) {
-                    state.update { it.copy(selectedProvider = provider) }
+                    state.update { it.copy(selectedProvider = provider, aliasError = null) }
                 }
             }
         }
@@ -85,8 +87,10 @@ class AddURLViewModel @Inject constructor(
     }
 
     fun onLongURLChanged(text: String) {
+        if (text == typedText) return
         userSettings.lastURL = text
         typedText = text
+        state.update { it.copy(linkError = null) }
         showCleaning()
     }
 
@@ -95,10 +99,13 @@ class AddURLViewModel @Inject constructor(
         enabled: Boolean,
     ) {
         userSettings.cleaningSwitch(feature).set(enabled)
+        state.update { it.copy(linkError = null) }
         showCleaning()
     }
 
     fun onAliasChanged(text: String) {
+        if (text == userSettings.lastAlias) return
+        state.update { it.copy(aliasError = null) }
         userSettings.lastAlias = text
     }
 
@@ -112,16 +119,17 @@ class AddURLViewModel @Inject constructor(
         description: String,
     ) {
         if (state.value.isLoading) return
+        val provider = state.value.selectedProvider
+        val longURL = processLongURL(longURLRaw)?.result
+        val typedAlias = alias.trim()
+        val linkError = linkErrorOf(longURL)
+        val aliasError = provider.aliasConfig?.errorOf(typedAlias)
+        state.update { it.copy(linkError = linkError, aliasError = aliasError) }
+        if (longURL == null || linkError != null || aliasError != null) return
         viewModelScope.launch {
-            val provider = state.value.selectedProvider
-            val longURL = processLongURL(longURLRaw)?.result
-            if (longURL == null) {
-                complete(AddUrlOutcome.Failed(GenerateURLError.InvalidURL))
-                return@launch
-            }
             state.update { it.copy(isLoading = true, loadingMessageRes = de.lemke.oneurl.R.string.checking_duplicates) }
             val result =
-                shortenURL(provider, longURL, alias, description) { messageRes ->
+                shortenURL(provider, longURL, typedAlias, description) { messageRes ->
                     state.update { it.copy(loadingMessageRes = messageRes) }
                 }
             complete(outcomeOf(result))
@@ -131,6 +139,13 @@ class AddURLViewModel @Inject constructor(
     fun onOutcomeHandled(result: AddUrlOutcome.Result) {
         outcome.compareAndSet(result, AddUrlOutcome.None)
     }
+
+    private fun linkErrorOf(longURL: TargetURL?): LinkInputError? =
+        when {
+            longURL == null -> LinkInputError.Empty
+            !URLParts.of(longURL).hasHost -> LinkInputError.NoLink
+            else -> null
+        }
 
     private fun showCleaning() {
         val cleaned = processLongURL(typedText)?.takeIf { it.isChanged }
@@ -167,6 +182,8 @@ data class AddUrlUiState(
     val loadingMessageRes: Int = 0,
     val cleaningFeatures: Set<CleaningFeature> = emptySet(),
     val cleaned: ProcessedURL? = null,
+    val linkError: LinkInputError? = null,
+    val aliasError: AliasInputError? = null,
     /** Null until the stored keys are read. */
     val servicesWithKey: Set<KeyService>? = null,
 ) {

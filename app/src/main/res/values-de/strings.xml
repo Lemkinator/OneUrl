@@ -125,10 +125,10 @@
     <string name="removed_redirect">Weiterleitung über %1$s</string>
     <string name="provider">Anbieter</string>
     <string name="alias">Benutzerdefiniertes Kürzel</string>
-    <string name="alias_optional">Benutzerdefiniertes Kürzel (Optional)</string>
-    <string name="alias_hint">z.B.: xyz123</string>
-    <string name="description">Beschreibung (Optional)</string>
-    <string name="description_hint">z.B.: Meine Webseite</string>
+    <string name="alias_optional">Eigenes Kürzel (optional)</string>
+    <string name="alias_hint">z. B. xyz123</string>
+    <string name="description">Beschreibung (optional)</string>
+    <string name="description_hint">z. B. Meine Website</string>
     <string name="to_url">Zur URL</string>
     <string name="url_added">URL hinzugefügt</string>
     <string name="checking_duplicates">Überprüfe auf Duplikate…</string>
@@ -155,21 +155,23 @@
     <string name="no_internet">Keine Internetverbindung verfügbar…</string>
     <string name="no_internet_text">Bitte überprüfe deine Internetverbindung und versuche es erneut.</string>
     <string name="error_url_not_found">URL nicht gefunden</string>
-    <string name="error_empty_url">Keine URL eingegeben.</string>
+    <string name="error_empty_url">Link eingeben.</string>
     <string name="error_url_already_exists">URL bereits gekürzt</string>
     <string name="error_alias_already_exists">Kürzel existiert bereits. Bitte wähle ein anderes Kürzel oder lasse das Feld leer, um ein zufälliges Kürzel zu generieren.</string>
+    <string name="error_no_link">Das ist kein Link. Beispiel: example.com/seite</string>
     <plurals name="error_alias_too_short">
-        <item quantity="one">Kürzel zu kurz (min. %1$d Zeichen).</item>
-        <item quantity="other">Kürzel zu kurz (min. %1$d Zeichen).</item>
+        <item quantity="one">Mindestens %1$d Zeichen, nur %2$s</item>
+        <item quantity="other">Mindestens %1$d Zeichen, nur %2$s</item>
     </plurals>
-    <string name="error_alias_too_long">Kürzel überschreitet die maximale Länge von %1$d Zeichen.</string>
+    <string name="error_alias_allowed_characters">Nur %1$s</string>
+    <string name="list_and">%1$s und %2$s</string>
+    <string name="error_alias_too_long">Höchstens %1$d Zeichen</string>
     <string name="error_invalid_url">Ungültige URL.</string>
     <plurals name="error_url_too_long">
         <item quantity="one">Dieser Link ist zu lang. %1$s nimmt höchstens %2$d Zeichen an.</item>
         <item quantity="other">Dieser Link ist zu lang. %1$s nimmt höchstens %2$d Zeichen an.</item>
     </plurals>
     <string name="error_invalid_alias">Ungültiges Kürzel.</string>
-    <string name="error_invalid_alias_allowed_characters">Ungültiges Kürzel (erlaubte Zeichen: %1$s).</string>
     <string name="error_invalid_url_or_alias">Ungültige URL oder Kürzel.</string>
     <string name="error_blacklisted_url">Diese URL ist auf der Blacklist. Sie wurde möglicherweise in der Vergangenheit missbräuchlich verwendet oder verweist auf einen anderen URL-Verkürzungsdienst. Wenn du weiterhin versuchst, URLs aus der Blacklist zu verkürzen, könntest du von der Nutzung dieses Dienstes ausgeschlossen werden.</string>
     <string name="error_rate_limit_exceeded">Du hast zu viele Anfragen gestellt. Bitte warte mindestens 5 Minuten, bevor du eine weitere Anfrage stellst. Andernfalls könntest du für die Nutzung dieses Dienstes gesperrt werden.</string>

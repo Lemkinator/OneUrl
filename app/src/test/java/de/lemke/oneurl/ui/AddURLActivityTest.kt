@@ -35,6 +35,7 @@ import androidx.core.widget.addTextChangedListener
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.android.material.textfield.TextInputLayout
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import de.lemke.commonutils.HiltTestRule
@@ -58,6 +59,7 @@ import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
 import dev.oneuiproject.oneui.widget.SwitchItemView
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.nulls.shouldBeNull
@@ -199,87 +201,195 @@ class AddURLActivityTest {
     }
 
     @Test
-    fun `submit sets too-short error`() {
-        withAddURLActivity { _, urlField, aliasField, submit ->
+    fun `a short alias shows its rule below the field and sends nothing`() {
+        withAddURLActivity { activity, urlField, aliasField, submit ->
             urlField.setText("https://example.com")
-            aliasField.setText("ab")
+            aliasField.setText("ab-")
             submit()
-            aliasField.error shouldBe "Alias too short (min. 5 characters)."
+            idleMainLooper()
+
+            activity.errorBelow(R.id.textInputLayoutAlias) shouldBe "At least 5 characters, only a–z, A–Z, 0–9 and _"
+            activity.errorBelow(R.id.textInputLayoutURL).shouldBeNull()
+            aliasField.isFocused.shouldBeTrue()
+            shortURLClient.created shouldBe emptyList()
         }
     }
 
     @Test
-    fun `submit sets too-long error`() {
-        withAddURLActivity { _, urlField, aliasField, submit ->
+    fun `a long alias shows the limit below the field`() {
+        withAddURLActivity { activity, urlField, aliasField, submit ->
             urlField.setText("https://example.com")
             aliasField.setText("a".repeat(31))
             submit()
-            aliasField.error shouldBe "Alias exceeds the 30-character limit."
+            idleMainLooper()
+
+            activity.errorBelow(R.id.textInputLayoutAlias) shouldBe "At most 30 characters"
         }
     }
 
     @Test
-    fun `submit accepts an emoji alias of 15 emoji`() {
+    fun `an emoji alias of 15 emoji goes out`() {
         userSettings.selectedShortURLProvider = Spoome.Emoji
         shortURLClient.results[Spoome.Emoji] = GenerateURLResult.Success("https://spoo.me/short")
-        withAddURLActivity { _, urlField, aliasField, submit ->
+        withAddURLActivity { activity, urlField, aliasField, submit ->
             urlField.setText("https://example.com")
             aliasField.setText("😀".repeat(15))
             submit()
-            aliasField.error.shouldBeNull()
+            idleMainLooper()
+
+            activity.errorBelow(R.id.textInputLayoutAlias).shouldBeNull()
+            shortURLClient.created.single().alias shouldBe "😀".repeat(15)
         }
     }
 
     @Test
-    fun `submit sets too-long error for an emoji alias of 16 emoji`() {
+    fun `an emoji alias of 16 emoji shows the limit`() {
         userSettings.selectedShortURLProvider = Spoome.Emoji
-        withAddURLActivity { _, urlField, aliasField, submit ->
+        withAddURLActivity { activity, urlField, aliasField, submit ->
             urlField.setText("https://example.com")
             aliasField.setText("😀".repeat(16))
             submit()
-            aliasField.error shouldBe "Alias exceeds the 15-character limit."
+            idleMainLooper()
+
+            activity.errorBelow(R.id.textInputLayoutAlias) shouldBe "At most 15 characters"
         }
     }
 
     @Test
-    fun `submit sets invalid-characters error`() {
-        withAddURLActivity { _, urlField, aliasField, submit ->
+    fun `an alias with other characters names the allowed ones`() {
+        withAddURLActivity { activity, urlField, aliasField, submit ->
             urlField.setText("https://example.com")
             aliasField.setText("not valid!")
             submit()
-            aliasField.error shouldBe "Invalid alias (allowed characters: a-z, A-Z, 0-9, _)."
+            idleMainLooper()
+
+            activity.errorBelow(R.id.textInputLayoutAlias) shouldBe "Only a–z, A–Z, 0–9 and _"
         }
     }
 
     @Test
-    fun `submit sets no alias error for a valid alias`() {
-        withAddURLActivity { _, urlField, aliasField, submit ->
+    fun `a text alias for an emoji provider names emojis`() {
+        userSettings.selectedShortURLProvider = Spoome.Emoji
+        withAddURLActivity { activity, urlField, aliasField, submit ->
             urlField.setText("https://example.com")
-            aliasField.setText("valid_alias")
+            aliasField.setText("abc")
             submit()
-            aliasField.error.shouldBeNull()
+            idleMainLooper()
+
+            activity.errorBelow(R.id.textInputLayoutAlias) shouldBe "Only Emojis"
         }
     }
 
     @Test
-    fun `submit skips alias validation for a blank alias`() {
-        withAddURLActivity { _, urlField, aliasField, submit ->
+    fun `a valid, a blank and an unsupported alias show no error`() {
+        withAddURLActivity { activity, urlField, aliasField, submit ->
+            shortURLClient.results[VgdIsgd.Vgd] = GenerateURLResult.Failure(GenerateURLError.RateLimitExceeded)
             urlField.setText("https://example.com")
-            aliasField.setText("")
-            submit()
-            aliasField.error.shouldBeNull()
-        }
-    }
+            listOf("valid_alias", "", "  ").forEach { alias ->
+                aliasField.setText(alias)
+                submit()
+                idleMainLooper()
+                activity.errorBelow(R.id.textInputLayoutAlias).shouldBeNull()
+            }
 
-    @Test
-    fun `submit skips alias validation for a provider without alias support`() {
-        userSettings.selectedShortURLProvider = Shareaholic
-        shortURLClient.results[Shareaholic] = GenerateURLResult.Success("https://short.url/abc")
-        withAddURLActivity { _, urlField, aliasField, submit ->
-            urlField.setText("https://example.com")
+            userSettings.selectedShortURLProvider = Shareaholic
             aliasField.setText("not valid!")
             submit()
-            aliasField.error.shouldBeNull()
+            idleMainLooper()
+            activity.errorBelow(R.id.textInputLayoutAlias).shouldBeNull()
+            shortURLClient.created.size shouldBe 4
+        }
+    }
+
+    @Test
+    fun `a new text takes the error away and leaves no gap`() {
+        withAddURLActivity { activity, urlField, aliasField, submit ->
+            val layout = activity.findViewById<View>(R.id.textInputLayoutAlias)
+            urlField.setText("https://example.com")
+            aliasField.setText("ab")
+            aliasField.requestFocus()
+            idleMainLooper()
+            val height = layout.height
+            submit()
+            idleMainLooper()
+            layout.height shouldBeGreaterThan height
+
+            aliasField.setText("abc")
+            idleMainLooper()
+
+            activity.errorBelow(R.id.textInputLayoutAlias).shouldBeNull()
+            layout.height shouldBe height
+        }
+    }
+
+    @Test
+    fun `another provider takes the alias error away`() {
+        withAddURLActivity { activity, urlField, aliasField, submit ->
+            urlField.setText("https://example.com")
+            aliasField.setText("ab")
+            submit()
+            idleMainLooper()
+
+            userSettings.selectedShortURLProvider = Dagd
+            idleMainLooper()
+
+            activity.errorBelow(R.id.textInputLayoutAlias).shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `a text without a link shows the reason below the field and sends nothing`() {
+        withAddURLActivity { activity, urlField, aliasField, submit ->
+            aliasField.requestFocus()
+            urlField.setText("hallo welt")
+            submit()
+            idleMainLooper()
+
+            activity.errorBelow(R.id.textInputLayoutURL) shouldBe "This is not a link. Example: example.com/page"
+            urlField.isFocused.shouldBeTrue()
+            shortURLClient.created shouldBe emptyList()
+            ShadowDialog.getShownDialogs() shouldBe emptyList()
+        }
+    }
+
+    @Test
+    fun `an empty field asks for a link`() {
+        withAddURLActivity { activity, urlField, _, submit ->
+            urlField.setText(" ")
+            submit()
+            idleMainLooper()
+
+            activity.errorBelow(R.id.textInputLayoutURL) shouldBe "Enter a link."
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "de")
+    fun `the reasons are German on a German device`() {
+        withAddURLActivity { activity, urlField, aliasField, submit ->
+            urlField.setText("hallo welt")
+            aliasField.setText("ab-")
+            submit()
+            idleMainLooper()
+
+            activity.errorBelow(R.id.textInputLayoutURL) shouldBe "Das ist kein Link. Beispiel: example.com/seite"
+            activity.errorBelow(R.id.textInputLayoutAlias) shouldBe "Mindestens 5 Zeichen, nur a–z, A–Z, 0–9 und _"
+        }
+    }
+
+    @Test
+    fun `the reason survives a recreation`() {
+        ActivityScenario.launch(AddURLActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.findViewById<EditText>(R.id.editTextURL).setText("hallo welt")
+                activity.findViewById<View>(R.id.addUrlFooterButton).performClick()
+            }
+            idleMainLooper()
+
+            scenario.recreate()
+            idleMainLooper()
+
+            scenario.onActivity { it.errorBelow(R.id.textInputLayoutURL) shouldBe "This is not a link. Example: example.com/page" }
         }
     }
 
@@ -405,15 +515,6 @@ class AddURLActivityTest {
     fun `initFooterButton keeps the default width on a regular screen`() {
         withAddURLActivity { activity, _, _, _ ->
             activity.findViewById<View>(R.id.addUrlFooterButton).layoutParams.width shouldNotBe MATCH_PARENT
-        }
-    }
-
-    @Test
-    fun `submit sets empty-url error for a blank url`() {
-        withAddURLActivity { _, urlField, _, submit ->
-            urlField.setText("")
-            submit()
-            urlField.error shouldBe "Empty URL."
         }
     }
 
@@ -862,6 +963,8 @@ class AddURLActivityTest {
             shortURLClient.created.single().longURL shouldBe "https://example.com/a?utm_source=x"
         }
     }
+
+    private fun AddURLActivity.errorBelow(id: Int): String? = findViewById<TextInputLayout>(id).error?.toString()
 
     private fun AddURLActivity.row(id: Int): SwitchItemView = findViewById(id)
 

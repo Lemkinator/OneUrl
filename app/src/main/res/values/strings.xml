@@ -129,10 +129,10 @@
     <string name="removed_redirect">redirect via %1$s</string>
     <string name="provider">Provider</string>
     <string name="alias">Custom alias</string>
-    <string name="alias_optional">Custom alias (Optional)</string>
-    <string name="alias_hint">e.g.: xyz123</string>
-    <string name="description">Description (Optional)</string>
-    <string name="description_hint">e.g.: My website</string>
+    <string name="alias_optional">Custom alias (optional)</string>
+    <string name="alias_hint">e.g. xyz123</string>
+    <string name="description">Description (optional)</string>
+    <string name="description_hint">e.g. My website</string>
     <string name="to_url">To URL</string>
     <string name="url_added">URL added</string>
     <string name="checking_duplicates">Checking for duplicates…</string>
@@ -159,21 +159,23 @@
     <string name="no_internet">No internet connection available…</string>
     <string name="no_internet_text">Please check your internet connection and try again.</string>
     <string name="error_url_not_found">URL not found</string>
-    <string name="error_empty_url">Empty URL.</string>
+    <string name="error_empty_url">Enter a link.</string>
     <string name="error_url_already_exists">URL already shortened</string>
     <string name="error_alias_already_exists">Alias already exists. Try another one or leave it empty to generate a random one.</string>
+    <string name="error_no_link">This is not a link. Example: example.com/page</string>
     <plurals name="error_alias_too_short">
-        <item quantity="one">Alias too short (min. %1$d character).</item>
-        <item quantity="other">Alias too short (min. %1$d characters).</item>
+        <item quantity="one">At least %1$d character, only %2$s</item>
+        <item quantity="other">At least %1$d characters, only %2$s</item>
     </plurals>
-    <string name="error_alias_too_long">Alias exceeds the %1$d-character limit.</string>
+    <string name="error_alias_allowed_characters">Only %1$s</string>
+    <string name="list_and">%1$s and %2$s</string>
+    <string name="error_alias_too_long">At most %1$d characters</string>
     <string name="error_invalid_url">Invalid URL.</string>
     <plurals name="error_url_too_long">
         <item quantity="one">This link is too long. %1$s accepts up to %2$d character.</item>
         <item quantity="other">This link is too long. %1$s accepts up to %2$d characters.</item>
     </plurals>
     <string name="error_invalid_alias">Invalid alias.</string>
-    <string name="error_invalid_alias_allowed_characters">Invalid alias (allowed characters: %1$s).</string>
     <string name="error_invalid_url_or_alias">Invalid URL or alias.</string>
     <string name="error_blacklisted_url">This URL is blacklisted. It may have been used abusively in the past, or it may link to another URL redirection service. If you continue trying to shorten blacklisted URLs, you may be blocked from using this service.</string>
     <string name="error_rate_limit_exceeded">Rate limit exceeded. Please wait at least 5 minutes before making the next request. Otherwise, you may be blocked from using this service.</string>

@@ -26,6 +26,7 @@ import androidx.core.view.isVisible
 import androidx.core.widget.SeslScrollable
 import androidx.core.widget.addTextChangedListener
 import androidx.lifecycle.Lifecycle.State.RESUMED
+import com.google.android.material.textfield.TextInputLayout
 import dagger.hilt.android.AndroidEntryPoint
 import de.lemke.commonutils.ui.utils.collectState
 import de.lemke.commonutils.ui.utils.copyToClipboard
@@ -36,7 +37,6 @@ import de.lemke.commonutils.ui.utils.singleLaunchActivity
 import de.lemke.commonutils.ui.utils.toast
 import de.lemke.oneurl.R
 import de.lemke.oneurl.databinding.ActivityAddUrlBinding
-import de.lemke.oneurl.domain.model.AliasConfig
 import de.lemke.oneurl.domain.model.CleaningFeature
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.KeyService
@@ -87,6 +87,7 @@ class AddURLActivity : AbsFloatingScrollActivity() {
             renderCleaningSwitches(state.cleaningFeatures)
             renderCleanedLink(state.cleaned)
             renderLoadingState(state)
+            renderInputErrors(state)
         }
 
     private fun onOutcome(result: AddUrlOutcome.Result) {
@@ -216,46 +217,28 @@ class AddURLActivity : AbsFloatingScrollActivity() {
     }
 
     private fun submit() {
-        val longURLRaw = binding.editTextURL.text.toString()
-        if (longURLRaw.isBlank()) {
-            binding.editTextURL.error = getString(R.string.error_empty_url)
-            return
+        viewModel.submit(
+            longURLRaw = binding.editTextURL.text.toString(),
+            alias = binding.editTextAlias.text.toString(),
+            description = binding.editTextDescription.text.toString(),
+        )
+        val state = viewModel.state.value
+        when {
+            state.linkError != null -> binding.editTextURL.requestFocus()
+            state.aliasError != null -> binding.editTextAlias.requestFocus()
         }
-        val alias =
-            binding.editTextAlias.text
-                .toString()
-                .trim()
-        val provider = viewModel.state.value.selectedProvider
-        val aliasConfig = provider.aliasConfig
-        if (alias.isNotBlank() && aliasConfig != null && !isAliasValid(alias, aliasConfig)) return
-        viewModel.submit(longURLRaw, alias, binding.editTextDescription.text.toString())
     }
 
-    private fun isAliasValid(
-        alias: String,
-        config: AliasConfig,
-    ): Boolean =
-        when {
-            config.aliasLength(alias) < config.minAliasLength -> {
-                binding.editTextAlias.error =
-                    resources.getQuantityString(R.plurals.error_alias_too_short, config.minAliasLength, config.minAliasLength)
-                false
-            }
+    private fun renderInputErrors(state: AddUrlUiState) {
+        binding.textInputLayoutURL.showError(state.linkError?.text(resources))
+        binding.textInputLayoutAlias.showError(state.aliasError?.text(resources))
+    }
 
-            config.aliasLength(alias) > config.maxAliasLength -> {
-                binding.editTextAlias.error = getString(R.string.error_alias_too_long, config.maxAliasLength)
-                false
-            }
-
-            !config.isAliasValid(alias) -> {
-                binding.editTextAlias.error = getString(R.string.error_invalid_alias_allowed_characters, config.allowedAliasCharacters)
-                false
-            }
-
-            else -> {
-                true
-            }
-        }
+    private fun TextInputLayout.showError(text: String?) {
+        error = text
+        // An enabled error keeps an empty line below the field.
+        isErrorEnabled = text != null
+    }
 
     private fun showAlreadyShortenedDialog(shortURL: String) {
         AlertDialog

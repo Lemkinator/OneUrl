@@ -38,8 +38,8 @@ internal data class URLParts(
                 .replace(PORT, "")
                 .lowercase()
 
-    /** A host in brackets, as an IPv6 address is written, must close them. */
-    val hasHost: Boolean get() = host.isNotEmpty() && (!host.startsWith('[') || host.endsWith(']'))
+    /** A host holds no white space; one in brackets, as an IPv6 address is written, must close them. */
+    val hasHost: Boolean get() = host.isNotEmpty() && host.none(Char::isWhitespace) && (!host.startsWith('[') || host.endsWith(']'))
 
     val path: String get() = afterScheme.drop(authority.length)
 
