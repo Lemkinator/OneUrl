@@ -26,8 +26,11 @@ import de.lemke.oneurl.domain.generateURL.GenerateURLUseCase
 import de.lemke.oneurl.domain.model.Dagd
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
+import de.lemke.oneurl.domain.model.Shareaholic
 import de.lemke.oneurl.domain.model.ShortenURLResult
+import de.lemke.oneurl.domain.model.Tly
 import de.lemke.oneurl.domain.model.UrlhausResult
+import de.lemke.oneurl.domain.model.Zwsim
 import de.lemke.oneurl.domain.model.targetURL
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.shouldBe
@@ -98,6 +101,26 @@ class ShortenURLUseCaseTest : ShouldSpec(
             steps.map(Step::message) shouldBe listOf(R.string.checking_internet, R.string.checking_url)
             pageTitleFetcher.requested shouldBe emptyList()
             repository.urls shouldBe emptyList()
+        }
+
+        listOf(Tly.Default, Zwsim, Shareaholic).forEach { provider ->
+            should("find the stored link of ${provider.name}, which takes no alias, when an alias is left over") {
+                val stored = testUrl("${provider.baseURL}/xyz", provider)
+                repository.addURL(stored)
+
+                val result = shortenURL(provider, targetURL(LINK), "leftover", "", ::record)
+
+                result shouldBe ShortenURLResult.AlreadyShortened("${provider.baseURL}/xyz")
+                shortURLClient.created shouldBe emptyList()
+            }
+        }
+
+        should("create under the alias when the stored link of a provider with aliases has another one") {
+            repository.addURL(testUrl("https://da.gd/other"))
+
+            shortenURL(Dagd, targetURL(LINK), "xyz", "", ::record) shouldBe ShortenURLResult.Added("https://da.gd/xyz", "Example")
+
+            shortURLClient.created shouldBe listOf(FakeShortURLClient.Create(Dagd, LINK, "xyz"))
         }
 
         should("request no page title without validated internet") {
