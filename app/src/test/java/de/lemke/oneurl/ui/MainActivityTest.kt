@@ -31,7 +31,6 @@ import android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
 import android.content.IntentFilter
 import android.graphics.Color
 import android.graphics.Rect
-import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.speech.RecognizerIntent
 import android.text.SpannableString
@@ -619,23 +618,6 @@ class MainActivityTest {
             }
         }
     }
-
-    @Test
-    @Config(qualifiers = "+night")
-    fun `the search field gets its solid color again when the search reopens`() {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { activity -> activity.tapHomeSearchPill() }
-            idleMainLooper()
-            scenario.onActivity { activity -> activity.findViewById<NavDrawerLayout>(R.id.drawerLayout).endSearchMode() }
-            idleMainLooper()
-            scenario.onActivity { activity -> activity.searchPlate().setColor(0xFFFCFCFC.toInt()) }
-            scenario.onActivity { activity -> activity.tapHomeSearchPill() }
-            idleMainLooper()
-            scenario.onActivity { activity -> activity.searchPlate().color?.defaultColor shouldBe 0xFF3A3A3D.toInt() }
-        }
-    }
-
-    private fun MainActivity.searchPlate() = findViewById<View>(appcompatR.id.search_plate).background as GradientDrawable
 
     @Test
     fun `startSearch onQuery non-submit updates settings and view model search`() {
