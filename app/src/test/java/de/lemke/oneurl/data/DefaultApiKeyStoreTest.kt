@@ -18,7 +18,9 @@ package de.lemke.oneurl.data
 
 import android.app.Application
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import de.lemke.oneurl.domain.model.TlyApiKey
+import app.cash.turbine.test
+import de.lemke.oneurl.domain.model.ApiKey
+import de.lemke.oneurl.domain.model.KeyService
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
@@ -32,23 +34,23 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(application = Application::class, sdk = [36])
-class DefaultTlyKeyStoreTest : TlyKeyStoreContract() {
+class DefaultApiKeyStoreTest : ApiKeyStoreContract() {
     private val secrets = FakeSecretStore()
 
-    override fun createStore(): TlyKeyStore = DefaultTlyKeyStore(secrets)
+    override fun createStore(): ApiKeyStore = DefaultApiKeyStore(secrets)
 
     @Test
     fun `get returns no key for a blank stored text`() =
         runTest {
             secrets.put("tlyApiKey", "  ")
 
-            createStore().get() shouldBe StoredTlyKey.None
+            createStore().get(KeyService.Tly) shouldBe StoredKey.None
         }
 
     @Test
     fun `set stores the token under the key name`() =
         runTest {
-            createStore().set(TlyApiKey.ofOrNull("abc123"))
+            createStore().set(KeyService.Tly, ApiKey.ofOrNull("abc123"))
 
             secrets.stored("tlyApiKey") shouldBe "abc123"
         }
@@ -59,7 +61,7 @@ class DefaultTlyKeyStoreTest : TlyKeyStoreContract() {
             secrets.put("tlyApiKey", "abc123")
             secrets.failure = IllegalStateException("keystore unavailable")
 
-            createStore().get() shouldBe StoredTlyKey.Unavailable
+            createStore().get(KeyService.Tly) shouldBe StoredKey.Unavailable
         }
 
     @Test
@@ -68,8 +70,8 @@ class DefaultTlyKeyStoreTest : TlyKeyStoreContract() {
             secrets.put("tlyApiKey", "abc123")
             secrets.failure = IllegalStateException("keystore unavailable")
 
-            createStore().set(TlyApiKey.ofOrNull("other")) shouldBe TlyKeyWrite.Failed
-            createStore().set(null) shouldBe TlyKeyWrite.Failed
+            createStore().set(KeyService.Tly, ApiKey.ofOrNull("other")) shouldBe KeyWrite.Failed
+            createStore().set(KeyService.Tly, null) shouldBe KeyWrite.Failed
 
             secrets.failure = null
             secrets.stored("tlyApiKey") shouldBe "abc123"
@@ -80,7 +82,7 @@ class DefaultTlyKeyStoreTest : TlyKeyStoreContract() {
         runTest {
             secrets.failure = CancellationException("timed out")
 
-            createStore().get() shouldBe StoredTlyKey.Unavailable
+            createStore().get(KeyService.Tly) shouldBe StoredKey.Unavailable
         }
 
     @Test
@@ -88,7 +90,7 @@ class DefaultTlyKeyStoreTest : TlyKeyStoreContract() {
         runTest {
             secrets.failure = CancellationException("timed out")
 
-            createStore().set(TlyApiKey.ofOrNull("abc123")) shouldBe TlyKeyWrite.Failed
+            createStore().set(KeyService.Tly, ApiKey.ofOrNull("abc123")) shouldBe KeyWrite.Failed
         }
 
     @Test
@@ -105,12 +107,28 @@ class DefaultTlyKeyStoreTest : TlyKeyStoreContract() {
 
                     override suspend fun delete(key: String) = awaitCancellation()
                 }
-            var result: StoredTlyKey? = null
-            val job = launch { result = DefaultTlyKeyStore(suspended).get() }
+            var result: StoredKey? = null
+            val job = launch { result = DefaultApiKeyStore(suspended).get(KeyService.Tly) }
             runCurrent()
 
             job.cancelAndJoin()
 
             result shouldBe null
+        }
+
+    @Test
+    fun `observe emits the stored key and each change once`() =
+        runTest {
+            val store = createStore()
+            store.observe(KeyService.Tly).test {
+                awaitItem() shouldBe StoredKey.None
+
+                store.set(KeyService.Tly, ApiKey.ofOrNull("first"))
+                awaitItem() shouldBe keyOf("first")
+
+                store.set(KeyService.Tly, ApiKey.ofOrNull("first"))
+                store.set(KeyService.Tly, null)
+                awaitItem() shouldBe StoredKey.None
+            }
         }
 }

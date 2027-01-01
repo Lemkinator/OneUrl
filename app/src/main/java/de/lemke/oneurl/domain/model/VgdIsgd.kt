@@ -35,7 +35,7 @@ example:
 https://v.gd/create.php?format=json&url=www.example.com&shorturl=example
 https://is.gd/create.php?format=json&url=www.example.com&shorturl=example
  */
-sealed class VgdIsgd : ShorteningProvider {
+sealed class VgdIsgd : OpenProvider {
     final override val group = "v.gd, is.gd"
     final override val aliasConfig =
         object : AliasConfig {
@@ -171,6 +171,7 @@ sealed class VgdIsgd : ShorteningProvider {
 
     object Vgd : VgdIsgd() {
         override val name = "v.gd"
+        override val features = setOf(ProviderFeature.PreviewPage, ProviderFeature.Statistics)
         override val baseURL = "https://v.gd"
         override val apiURL = "$baseURL/create.php"
         override val privacyURL = "$baseURL/privacy.php"
@@ -217,6 +218,7 @@ sealed class VgdIsgd : ShorteningProvider {
 
     object Isgd : VgdIsgd() {
         override val name = "is.gd"
+        override val features = setOf(ProviderFeature.Statistics)
         override val baseURL = "https://is.gd"
         override val apiURL = "$baseURL/create.php"
         override val privacyURL = "$baseURL/privacy.php"

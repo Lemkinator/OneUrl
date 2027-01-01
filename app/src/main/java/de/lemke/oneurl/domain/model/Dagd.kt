@@ -37,10 +37,11 @@ errors:
 400: Custom short URL contained invalid characters.     //should not happen, checked before
  */
 
-object Dagd : ShorteningProvider {
+object Dagd : OpenProvider {
     private const val MAX_ALIAS_LENGTH = 10
 
     override val name = "da.gd"
+    override val features = setOf(ProviderFeature.PreviewPage, ProviderFeature.Statistics)
     override val baseURL = "https://da.gd"
     override val apiURL = "$baseURL/shorten"
     override val aliasConfig =

@@ -17,14 +17,18 @@
 package de.lemke.oneurl.domain.generateURL
 
 import de.lemke.oneurl.R
+import de.lemke.oneurl.data.FakeApiKeyStore
 import de.lemke.oneurl.data.FakeNetworkMonitor
 import de.lemke.oneurl.data.FakeShortURLClient
 import de.lemke.oneurl.data.FakeShortURLClient.Create
 import de.lemke.oneurl.data.FakeUrlhausClient
 import de.lemke.oneurl.domain.CheckURLSafetyUseCase
+import de.lemke.oneurl.domain.model.ApiKey
 import de.lemke.oneurl.domain.model.Dagd
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
+import de.lemke.oneurl.domain.model.KeyService
+import de.lemke.oneurl.domain.model.Tly
 import de.lemke.oneurl.domain.model.UrlhausResult
 import de.lemke.oneurl.domain.model.Zwsim
 import de.lemke.oneurl.domain.model.targetURL
@@ -39,14 +43,40 @@ class GenerateURLUseCaseTest : ShouldSpec(
         lateinit var networkMonitor: FakeNetworkMonitor
         lateinit var urlhausClient: FakeUrlhausClient
         lateinit var shortURLClient: FakeShortURLClient
+        lateinit var apiKeys: FakeApiKeyStore
         lateinit var generateURL: GenerateURLUseCase
 
         beforeTest {
             networkMonitor = FakeNetworkMonitor()
             urlhausClient = FakeUrlhausClient()
             shortURLClient = FakeShortURLClient()
+            apiKeys = FakeApiKeyStore()
             generateURL =
-                GenerateURLUseCase(networkMonitor, CheckURLSafetyUseCase(urlhausClient), shortURLClient, UnconfinedTestDispatcher())
+                GenerateURLUseCase(
+                    networkMonitor,
+                    CheckURLSafetyUseCase(urlhausClient),
+                    shortURLClient,
+                    apiKeys,
+                    UnconfinedTestDispatcher(),
+                )
+        }
+
+        should("fail with KeyMissing for a service without its key and send the link nowhere") {
+            val progress = mutableListOf<Int>()
+
+            val result = generateURL(Tly.Default, targetURL("https://example.com"), "", progress::add) {}
+
+            result shouldBe GenerateURLResult.Failure(GenerateURLError.KeyMissing(KeyService.Tly))
+            progress shouldBe emptyList()
+            urlhausClient.checked shouldBe emptyList()
+            shortURLClient.created shouldBe emptyList()
+        }
+
+        should("shorten through a service whose key is stored") {
+            apiKeys.apiKey = ApiKey.ofOrNull("abc123")
+            shortURLClient.results[Tly.Default] = GenerateURLResult.Success("https://t.ly/xyz")
+
+            generateURL(Tly.Default, targetURL("https://example.com"), "", {}) {} shouldBe GenerateURLResult.Success("https://t.ly/xyz")
         }
 
         should("fail with NoInternet without validated internet and check nothing else") {

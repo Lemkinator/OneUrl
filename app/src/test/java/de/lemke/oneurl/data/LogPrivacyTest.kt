@@ -31,9 +31,14 @@ import com.android.volley.ServerError
 import com.android.volley.toolbox.StringRequest
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.oneurl.domain.GenerateQRCodeUseCase
+import de.lemke.oneurl.domain.model.ApiKey
 import de.lemke.oneurl.domain.model.Dagd
+import de.lemke.oneurl.domain.model.KeyService
+import de.lemke.oneurl.domain.model.KeyedProvider
+import de.lemke.oneurl.domain.model.OpenProvider
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
 import de.lemke.oneurl.domain.model.ShorteningProvider
+import de.lemke.oneurl.domain.model.Tly
 import de.lemke.oneurl.domain.model.targetURL
 import de.lemke.oneurl.domain.testUrl
 import io.kotest.matchers.collections.shouldContain
@@ -56,15 +61,20 @@ private const val LINK = "https://$HOST/secretpage"
 private const val ALIAS = "secretalias"
 private const val TITLE = "secrettitle"
 private const val ANSWER = "secretanswer"
-private val SECRETS = listOf(HOST, "secretpage", ALIAS, TITLE, ANSWER)
+private const val API_KEY = "secretapikey1234"
+private val SECRETS = listOf(HOST, "secretpage", ALIAS, TITLE, ANSWER, API_KEY)
 
-/** No log line can hold a link, alias, title or service answer. Volley's own lines are left out: R8 removes them from release builds. */
+/**
+ * No log line can hold a link, alias, title, API key or service answer. Volley's own lines are left out: R8 removes them from release
+ * builds.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 @Config(application = Application::class, sdk = [36])
 class LogPrivacyTest {
     private val queue = FakeVolleyQueue()
     private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val apiKey = checkNotNull(ApiKey.ofOrNull(API_KEY))
     private val providers = ShortURLProviderCompanion.providersFor(Locale.GERMANY)
 
     @Before
@@ -78,13 +88,26 @@ class LogPrivacyTest {
                 queue.onAdd = answer
 
                 listOf("", ALIAS).forEach { alias ->
-                    queue.add(provider.getCreateRequest(queue, targetURL(LINK), alias, {}, {}))
+                    queue.add(createRequest(provider, alias))
                 }
                 provider.getURLClickCount(queue, testUrl(shortURL = "${provider.baseURL}/$ALIAS", provider = provider)) {}
 
                 appLog().filter { provider.name in it }.shouldNotBeEmpty()
                 assertNoSecretLogged()
             }
+        }
+
+    @Test
+    fun `the key check logs no key or answer`() =
+        runTest {
+            answers(Tly.Default).forEach { answer ->
+                queue.onAdd = answer
+
+                DefaultKeyCheckClient(queue).check(KeyService.Tly, apiKey)
+            }
+
+            appLog().shouldNotBeEmpty()
+            assertNoSecretLogged()
         }
 
     @Test
@@ -138,6 +161,15 @@ class LogPrivacyTest {
         appLog().single() shouldStartWith "GenerateQRCodeUseCase: error: java.lang.IllegalArgumentException\n\tat "
         assertNoSecretLogged()
     }
+
+    private fun createRequest(
+        provider: ShorteningProvider,
+        alias: String,
+    ): Request<*> =
+        when (provider) {
+            is OpenProvider -> provider.getCreateRequest(queue, targetURL(LINK), alias, {}, {})
+            is KeyedProvider -> provider.getCreateRequest(apiKey, targetURL(LINK), alias, {}, {})
+        }
 
     /** Lines of every level, each with the text of its throwable. */
     private fun appLog(): List<String> =

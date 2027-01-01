@@ -50,6 +50,7 @@ import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
 import de.lemke.oneurl.domain.model.Shareaholic
 import de.lemke.oneurl.domain.model.Spoome
+import de.lemke.oneurl.domain.model.Tly
 import de.lemke.oneurl.domain.model.VgdIsgd
 import de.lemke.oneurl.domain.testUrl
 import de.lemke.oneurl.ui.ProviderActivity.Companion.KEY_MODE
@@ -331,6 +332,29 @@ class AddURLActivityTest {
         userSettings.selectedShortURLProvider = Shareaholic
         withAddURLActivity { activity, _, _, _ ->
             activity.findViewById<View>(R.id.providerIconLayout).contentDescription shouldBe "Provider info for go.shr.lc"
+        }
+    }
+
+    @Test
+    fun `a selected service without its key leads to its key page`() {
+        userSettings.selectedShortURLProvider = Tly.Default
+        withAddURLActivity { activity, _, _, _ ->
+            activity.findViewById<View>(R.id.missingKey).isVisible.shouldBeTrue()
+            val setUp = activity.findViewById<View>(R.id.missingKeySetUp)
+            setUp.contentDescription shouldBe "Set up T.LY"
+
+            setUp.performClick()
+
+            val started = shadowOf(activity).nextStartedActivity
+            started.component?.className shouldBe KeyActivity::class.java.name
+            started.getStringExtra("keyService") shouldBe "Tly"
+        }
+    }
+
+    @Test
+    fun `a service that needs no key shows no key hint`() {
+        withAddURLActivity { activity, _, _, _ ->
+            activity.findViewById<View>(R.id.missingKey).isVisible.shouldBeFalse()
         }
     }
 

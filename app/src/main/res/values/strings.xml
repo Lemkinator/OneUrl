@@ -33,10 +33,10 @@
     <string name="help_text">OneURL stores your links on your device. To shorten a link, the app sends it to the service you choose, to URLhaus for a malware check, and to the website of the link for the page title. For more information, please refer to our Privacy Policy. \nThe use of OneURL to shorten URLs is subject to the terms of use of the respective services provided by third-party providers. Please consult the terms and conditions of each service provider to learn more about their policies and restrictions.\n\nCosts and Rate Limits:\nThe providers available in the app are free of charge. Some providers therefore have rate limits. Exceeding the rate limit can lead to temporary or permanent blocking of your IP address with a provider. Please note that this blocking is managed by the service providers themselves.\nNormally, these limits should not be reached as a normal user. We recommend to respect the rate limits of the service providers and not to exceed them intentionally to ensure a seamless usage.</string>
 
     <!--Provider info-->
+    <string name="select_provider">Select provider</string>
     <string name="provider_info">Provider info</string>
     <string name="provider_info_for">Provider info for %1$s</string>
     <string name="provider_info_for_features">Provider info for %1$s: %2$s</string>
-    <string name="select_provider">Select provider</string>
     <string name="provider_state_selected">Selected</string>
     <string name="group">Group</string>
     <string name="redirect_hint">Hint before redirecting</string>
@@ -51,9 +51,46 @@
     <string name="analytics_dagd">The provider da.gd offers the possibility to use analytics to get insights into the performance of the shortened links. With da.gd, the links must have been accessed at least once within the last 60 days, otherwise an error will be displayed (404).</string>
     <string name="zwsim_zws">The URL shortener \"zws.im\" uses Zero-Width Spaces in the generated links. These spaces are invisible, which is why all links appear the same (\"zws.im/\"). When copying and pasting in certain apps, these spaces may be removed. In such cases, the standard zws.im page will open instead of the intended destination URL. Therefore, use this service with caution.</string>
     <string name="tly_key_title">API key</string>
-    <string name="tly_key_info">You can add your own API key. It needs a T.LY plan with API access.</string>
-    <string name="tly_key_hint">API key (optional)</string>
-    <string name="tly_key_get">Get an API key from T.LY</string>
+    <string name="tly_key_info">Creates links only with your own API key. Your T.LY plan must include API access.</string>
+    <string name="tly_key_reason">A key connects OneURL to your T.LY account. One key works for t.ly, ibit.ly and jpeg.ly. Your T.LY plan must include API access.</string>
+    <string-array name="tly_key_steps">
+        <item>Sign in to T.LY</item>
+        <item>Open <b>Settings › API</b></item>
+        <item>Enter a name, e.g. OneURL, then tap <b>Create</b></item>
+        <item>Copy the key right away: T.LY shows it only once</item>
+    </string-array>
+    <!--API key-->
+    <string name="api_key">API key</string>
+    <string name="manage_api_key">Manage API key</string>
+    <string name="set_up_service">Set up %1$s</string>
+    <string name="service_needs_key">%1$s needs a key</string>
+    <string name="set_up">Set up</string>
+    <string name="open_service_page">Open %1$s page</string>
+    <string name="paste">Paste</string>
+    <string name="key_stays_on_device">Stays on this device. Not in the export.</string>
+    <string name="key_kept_until_replaced">The saved key stays until the new one works.</string>
+    <string name="check_and_save">Check and save</string>
+    <string name="check_again">Check again</string>
+    <string name="checking_key">Checking…</string>
+    <string name="key_saved">Saved</string>
+    <string name="key_works">Works · checked at %1$s</string>
+    <string name="key_saved_spoken">Saved key</string>
+    <string name="key_ends_with">Saved key, ends with %1$s</string>
+    <string name="replace">Replace</string>
+    <string name="remove">Remove</string>
+    <string name="remove_key_title">Remove API key?</string>
+    <string name="remove_key_message">%1$s then creates no new links in OneURL. Saved links keep working.</string>
+    <string name="error_key_empty">Enter or paste a key.</string>
+    <string name="error_clipboard_empty">There is no text in the clipboard.</string>
+    <string name="error_key_unknown">%1$s does not know this key. Copy all of it, or create a new one.</string>
+    <string name="error_key_no_access">%1$s refuses access. Your plan must include API access.</string>
+    <string name="error_key_no_connection">Not checked: no connection.</string>
+    <string name="error_key_no_answer">Not checked: %1$s can’t check the key right now. Try again later.</string>
+    <string name="error_key_not_saved">The key works, but the device could not save it. Try again.</string>
+    <string name="error_key_unreadable">The saved key can’t be read. Enter it again.</string>
+    <string name="error_key_not_removed">Not removed. Try again.</string>
+    <string name="error_key_missing">%1$s creates new links only with your own key. Set up a key, or use another provider.</string>
+    <string name="other_provider">Other provider</string>
 
     <!--Settings-->
     <string name="auto_copy_on_create">Automatic copying</string>
@@ -133,7 +170,7 @@
     <string name="error_with_code">Error (code %1$d)</string>
     <string name="error_request_rejected">The provider rejected the request.</string>
     <string name="error_access_refused">The provider refused access.</string>
-    <string name="error_tly_key_rejected">Your T.LY API key does not work. Check it or remove it.</string>
+    <string name="error_key_rejected">Your %1$s API key does not work. Check it or remove it.</string>
     <string name="error_provider_cannot_handle_requests">This provider can\'t handle requests right now. It may be down or discontinued.</string>
     <string name="error_try_another_provider">If this keeps happening, try another provider.</string>
 

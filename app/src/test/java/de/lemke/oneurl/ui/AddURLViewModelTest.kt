@@ -19,6 +19,7 @@ package de.lemke.oneurl.ui
 import androidx.lifecycle.SavedStateHandle
 import de.lemke.commonutils.data.FakeSharedPreferences
 import de.lemke.oneurl.R
+import de.lemke.oneurl.data.FakeApiKeyStore
 import de.lemke.oneurl.data.FakeNetworkMonitor
 import de.lemke.oneurl.data.FakePageTitleFetcher
 import de.lemke.oneurl.data.FakeShortURLClient
@@ -30,16 +31,20 @@ import de.lemke.oneurl.domain.AddURLUseCase
 import de.lemke.oneurl.domain.CheckURLSafetyUseCase
 import de.lemke.oneurl.domain.GetURLTitleUseCase
 import de.lemke.oneurl.domain.GetURLUseCase
+import de.lemke.oneurl.domain.ObserveServicesWithKeyUseCase
 import de.lemke.oneurl.domain.ProcessLongURLUseCase
 import de.lemke.oneurl.domain.ShortenURLUseCase
 import de.lemke.oneurl.domain.generateURL.GenerateURLUseCase
+import de.lemke.oneurl.domain.model.ApiKey
 import de.lemke.oneurl.domain.model.CleaningFeature
 import de.lemke.oneurl.domain.model.Dagd
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
+import de.lemke.oneurl.domain.model.KeyService
 import de.lemke.oneurl.domain.model.Kurzelinks
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
 import de.lemke.oneurl.domain.model.Spoome
+import de.lemke.oneurl.domain.model.Tly
 import de.lemke.oneurl.domain.model.UrlhausResult
 import de.lemke.oneurl.domain.model.VgdIsgd
 import de.lemke.oneurl.domain.model.Zwsim
@@ -69,6 +74,7 @@ class AddURLViewModelTest : ShouldSpec(
         lateinit var urlhausClient: FakeUrlhausClient
         lateinit var pageTitleFetcher: FakePageTitleFetcher
         lateinit var shortURLClient: FakeShortURLClient
+        lateinit var apiKeys: FakeApiKeyStore
 
         fun newViewModel(savedStateHandle: SavedStateHandle = SavedStateHandle()) =
             AddURLViewModel(
@@ -77,10 +83,17 @@ class AddURLViewModelTest : ShouldSpec(
                 ShortenURLUseCase(
                     GetURLUseCase(repository, UnconfinedTestDispatcher()),
                     GetURLTitleUseCase(pageTitleFetcher),
-                    GenerateURLUseCase(networkMonitor, CheckURLSafetyUseCase(urlhausClient), shortURLClient, UnconfinedTestDispatcher()),
+                    GenerateURLUseCase(
+                        networkMonitor,
+                        CheckURLSafetyUseCase(urlhausClient),
+                        shortURLClient,
+                        apiKeys,
+                        UnconfinedTestDispatcher(),
+                    ),
                     AddURLUseCase(repository, UnconfinedTestDispatcher()),
                 ),
                 ProcessLongURLUseCase(userSettings),
+                ObserveServicesWithKeyUseCase(apiKeys),
             )
 
         beforeEach {
@@ -90,6 +103,7 @@ class AddURLViewModelTest : ShouldSpec(
             networkMonitor = FakeNetworkMonitor()
             urlhausClient = FakeUrlhausClient()
             pageTitleFetcher = FakePageTitleFetcher().apply { titles["https://example.com"] = "title" }
+            apiKeys = FakeApiKeyStore()
             shortURLClient = FakeShortURLClient().apply { results[provider] = GenerateURLResult.Success("https://short.url/abc") }
         }
 
@@ -570,6 +584,45 @@ class AddURLViewModelTest : ShouldSpec(
             viewModel.onOutcomeHandled(AddUrlOutcome.Saved)
 
             viewModel.outcome.value shouldBe AddUrlOutcome.Failed(GenerateURLError.NoInternet)
+        }
+
+        should("state names the service whose key is missing until its key is stored") {
+            userSettings.selectedShortURLProvider = Tly.Ibitly
+            val viewModel = newViewModel()
+            viewModel.state.value.missingKey shouldBe KeyService.Tly
+
+            apiKeys.set(KeyService.Tly, ApiKey.ofOrNull("abc123"))
+
+            viewModel.state.value.missingKey shouldBe null
+        }
+
+        should("state names no missing key for a service that needs none or before the keys are read") {
+            newViewModel().state.value.missingKey shouldBe null
+
+            apiKeys.gate = CompletableDeferred()
+            userSettings.selectedShortURLProvider = Tly.Default
+            newViewModel().state.value.missingKey shouldBe null
+        }
+
+        should("submit without a key answers from a stored entry") {
+            userSettings.selectedShortURLProvider = Tly.Default
+            repository.addURL(testUrl(shortURL = "https://t.ly/old", provider = Tly.Default))
+            val viewModel = newViewModel()
+
+            viewModel.submit("https://example.com", "", "")
+
+            viewModel.outcome.value shouldBe AddUrlOutcome.AlreadyShortened("https://t.ly/old")
+        }
+
+        should("submit without a key fails with KeyMissing and keeps the chosen service") {
+            userSettings.selectedShortURLProvider = Tly.Default
+            val viewModel = newViewModel()
+
+            viewModel.submit("https://example.com", "", "")
+
+            viewModel.outcome.value shouldBe AddUrlOutcome.Failed(GenerateURLError.KeyMissing(KeyService.Tly))
+            userSettings.selectedShortURLProvider shouldBe Tly.Default
+            urlhausClient.checked shouldBe emptyList()
         }
     },
 )

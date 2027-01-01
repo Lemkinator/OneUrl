@@ -16,6 +16,22 @@
 
 package de.lemke.oneurl.data
 
-class FakeTlyKeyStoreContractTest : TlyKeyStoreContract() {
-    override fun createStore(): TlyKeyStore = FakeTlyKeyStore()
+import de.lemke.oneurl.domain.model.ApiKey
+import de.lemke.oneurl.domain.model.KeyService
+import kotlinx.coroutines.CompletableDeferred
+
+/** Answers every check with [result] once [gate] is open, and records each checked key. */
+class FakeKeyCheckClient : KeyCheckClient {
+    var result = KeyCheck.Accepted
+    var gate: CompletableDeferred<Unit>? = null
+    val checked = mutableListOf<Pair<KeyService, ApiKey>>()
+
+    override suspend fun check(
+        service: KeyService,
+        apiKey: ApiKey,
+    ): KeyCheck {
+        checked += service to apiKey
+        gate?.await()
+        return result
+    }
 }

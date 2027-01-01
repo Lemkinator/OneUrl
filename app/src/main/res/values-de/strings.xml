@@ -29,10 +29,10 @@
     <string name="help_text">OneURL speichert Ihre Links auf Ihrem Gerät. Zum Kürzen sendet die App den Link an den gewählten Dienst, an URLhaus zur Prüfung auf Schadsoftware und an die Website des Links für den Seitentitel. Weitere Informationen finden Sie in unserer Datenschutzrichtlinie. \nDie Verwendung von OneURL zum Verkürzen von URLs unterliegt den Nutzungsbedingungen der jeweiligen Dienste, die von Drittanbietern bereitgestellt werden. Bitte konsultieren Sie die Geschäftsbedingungen der jeweiligen Dienstanbieter, um mehr über deren Richtlinien und Einschränkungen zu erfahren.\n\nKosten und Rate Limits:\nDie in der App verfügbaren Anbieter sind kostenlos. Bei einigen Anbietern gibt es daher sogenannte Rate Limits. Das Überschreiten des Rate-Limits kann zur vorübergehenden oder dauerhaften Sperrung Ihrer IP-Adresse bei einem Anbieter führen. Bitte beachten Sie, dass diese Sperrung von den Dienstanbietern selbst verwaltet wird.\nIm Normalfall sollten diese Limits als normaler Nutzer nicht erreicht werden. Wir empfehlen, die Rate Limits der Dienstanbieter zu respektieren und sie nicht absichtlich zu überschreiten, um eine reibungslose Nutzung sicherzustellen.</string>
 
     <!--Provider info-->
+    <string name="select_provider">Anbieter auswählen</string>
     <string name="provider_info">Anbieter-Info</string>
     <string name="provider_info_for">Anbieter-Info zu %1$s</string>
     <string name="provider_info_for_features">Anbieter-Info zu %1$s: %2$s</string>
-    <string name="select_provider">Anbieter auswählen</string>
     <string name="provider_state_selected">Ausgewählt</string>
     <string name="group">Gruppe</string>
     <string name="redirect_hint">Hinweis vor Weiterleitung</string>
@@ -47,9 +47,47 @@
     <string name="analytics_dagd">Der Anbieter da.gd bietet die Möglichkeit, Analytics zu nutzen, um Einblicke in die Leistung der verkürzten Links zu erhalten. Bei da.gd müssen die Links innerhalb der letzten 60 Tage mindestens einmal aufgerufen worden sein, ansonsten wird ein Fehler angezeigt (404).</string>
     <string name="zwsim_zws">Der URL-Verkürzer \"zws.im (zws)\" verwendet Zero-Width Spaces (Breitenlose Leerzeichen) in den erstellten Links. Da diese Leerzeichen unsichtbar sind, sehen alle Links gleich aus (\"zws.im/\"). Beim Kopieren und Einfügen in bestimmten Apps kann es vorkommen, dass diese Leerzeichen entfernt werden. In solchen Fällen öffnet sich die Standardseite von zws.im anstelle der beabsichtigten Ziel-URL. Nutze diesen Dienst daher mit Vorsicht.</string>
     <string name="tly_key_title">API-Schlüssel</string>
-    <string name="tly_key_info">Du kannst deinen eigenen API-Schlüssel hinzufügen. Dafür brauchst du einen T.LY-Tarif mit API-Zugang.</string>
-    <string name="tly_key_hint">API-Schlüssel (optional)</string>
-    <string name="tly_key_get">API-Schlüssel bei T.LY holen</string>
+    <string name="tly_key_info">Erstellt Links nur mit eigenem API-Schlüssel. Der T.LY-Tarif muss API-Zugang haben.</string>
+    <string name="tly_key_reason">Ein Schlüssel verbindet OneURL mit dem eigenen T.LY-Konto. Ein Schlüssel reicht für t.ly, ibit.ly und jpeg.ly. Der T.LY-Tarif muss API-Zugang haben.</string>
+    <string-array name="tly_key_steps">
+        <item>Bei T.LY anmelden</item>
+        <item><b>Settings › API</b> öffnen</item>
+        <item>Namen eingeben, z. B. OneURL, dann <b>Create</b> tippen</item>
+        <item>Schlüssel gleich kopieren: T.LY zeigt ihn nur einmal</item>
+    </string-array>
+
+    <!--API key-->
+    <string name="api_key">API-Schlüssel</string>
+    <string name="manage_api_key">API-Schlüssel verwalten</string>
+    <string name="set_up_service">%1$s einrichten</string>
+    <string name="service_needs_key">%1$s braucht einen Schlüssel</string>
+    <string name="set_up">Einrichten</string>
+    <string name="open_service_page">%1$s-Seite öffnen</string>
+    <string name="paste">Einfügen</string>
+    <string name="key_stays_on_device">Bleibt auf diesem Gerät. Nicht im Export.</string>
+    <string name="key_kept_until_replaced">Der gespeicherte Schlüssel bleibt, bis der neue funktioniert.</string>
+    <string name="check_and_save">Prüfen und speichern</string>
+    <string name="check_again">Nochmal prüfen</string>
+    <string name="checking_key">Wird geprüft…</string>
+    <string name="key_saved">Gespeichert</string>
+    <string name="key_works">Funktioniert · geprüft um %1$s</string>
+    <string name="key_saved_spoken">Gespeicherter Schlüssel</string>
+    <string name="key_ends_with">Gespeicherter Schlüssel, endet auf %1$s</string>
+    <string name="replace">Ersetzen</string>
+    <string name="remove">Entfernen</string>
+    <string name="remove_key_title">API-Schlüssel entfernen?</string>
+    <string name="remove_key_message">%1$s erstellt dann keine neuen Links in OneURL. Gespeicherte Links funktionieren weiter.</string>
+    <string name="error_key_empty">Schlüssel eingeben oder einfügen.</string>
+    <string name="error_clipboard_empty">In der Zwischenablage ist kein Text.</string>
+    <string name="error_key_unknown">%1$s kennt diesen Schlüssel nicht. Ganz kopieren oder einen neuen erstellen.</string>
+    <string name="error_key_no_access">%1$s verweigert den Zugriff. Der Tarif muss API-Zugang haben.</string>
+    <string name="error_key_no_connection">Nicht geprüft: keine Verbindung.</string>
+    <string name="error_key_no_answer">Nicht geprüft: %1$s kann den Schlüssel gerade nicht prüfen. Später nochmal versuchen.</string>
+    <string name="error_key_not_saved">Der Schlüssel funktioniert, aber das Gerät konnte ihn nicht speichern. Nochmal versuchen.</string>
+    <string name="error_key_unreadable">Der gespeicherte Schlüssel ist nicht lesbar. Bitte neu eingeben.</string>
+    <string name="error_key_not_removed">Nicht entfernt. Nochmal versuchen.</string>
+    <string name="error_key_missing">%1$s erstellt neue Links nur mit eigenem Schlüssel. Schlüssel einrichten oder einen anderen Anbieter wählen.</string>
+    <string name="other_provider">Anderer Anbieter</string>
 
     <!--Settings-->
     <string name="auto_copy_on_create">Automatisch kopieren</string>
@@ -129,7 +167,7 @@
     <string name="error_with_code">Fehler (Code %1$d)</string>
     <string name="error_request_rejected">Der Anbieter hat die Anfrage abgelehnt.</string>
     <string name="error_access_refused">Der Anbieter hat den Zugriff verweigert.</string>
-    <string name="error_tly_key_rejected">Dein T.LY-API-Schlüssel funktioniert nicht. Prüfe ihn oder entferne ihn.</string>
+    <string name="error_key_rejected">Der %1$s-API-Schlüssel funktioniert nicht. Prüfen oder entfernen.</string>
     <string name="error_provider_cannot_handle_requests">Dieser Anbieter kann gerade keine Anfragen bearbeiten. Möglicherweise ist er offline oder wurde eingestellt.</string>
     <string name="error_try_another_provider">Falls das Problem weiterhin besteht, wähle einen anderen Anbieter.</string>
 

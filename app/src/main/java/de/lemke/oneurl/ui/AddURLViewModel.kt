@@ -23,10 +23,13 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.lemke.oneurl.data.UserSettings
 import de.lemke.oneurl.data.cleaningFeatures
 import de.lemke.oneurl.data.selectedShortURLProvider
+import de.lemke.oneurl.domain.ObserveServicesWithKeyUseCase
 import de.lemke.oneurl.domain.ProcessLongURLUseCase
 import de.lemke.oneurl.domain.ShortenURLUseCase
 import de.lemke.oneurl.domain.model.CleaningFeature
 import de.lemke.oneurl.domain.model.GenerateURLError
+import de.lemke.oneurl.domain.model.KeyService
+import de.lemke.oneurl.domain.model.KeyedProvider
 import de.lemke.oneurl.domain.model.ProcessedURL
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
 import de.lemke.oneurl.domain.model.ShortenURLResult
@@ -44,6 +47,7 @@ class AddURLViewModel @Inject constructor(
     private val userSettings: UserSettings,
     private val shortenURL: ShortenURLUseCase,
     private val processLongURL: ProcessLongURLUseCase,
+    observeServicesWithKey: ObserveServicesWithKeyUseCase,
 ) : ViewModel() {
     val state: StateFlow<AddUrlUiState>
         field = MutableStateFlow(AddUrlUiState())
@@ -74,6 +78,9 @@ class AddURLViewModel @Inject constructor(
                     state.update { it.copy(selectedProvider = provider) }
                 }
             }
+        }
+        viewModelScope.launch {
+            observeServicesWithKey().collect { servicesWithKey -> state.update { it.copy(servicesWithKey = servicesWithKey) } }
         }
     }
 
@@ -160,7 +167,13 @@ data class AddUrlUiState(
     val loadingMessageRes: Int = 0,
     val cleaningFeatures: Set<CleaningFeature> = emptySet(),
     val cleaned: ProcessedURL? = null,
-)
+    /** Null until the stored keys are read. */
+    val servicesWithKey: Set<KeyService>? = null,
+) {
+    /** The service whose missing key keeps [selectedProvider] from creating links. */
+    val missingKey: KeyService?
+        get() = (selectedProvider as? KeyedProvider)?.keyService?.takeIf { servicesWithKey != null && it !in servicesWithKey }
+}
 
 /** The outcome of a [AddURLViewModel.submit]. The activity acts on a [Result] and then reports it handled. */
 sealed interface AddUrlOutcome {

@@ -24,6 +24,6 @@ import org.junit.runner.RunWith
 
 @LargeTest
 @RunWith(AndroidJUnit4::class)
-class DefaultTlyKeyStoreInstrumentedTest : KSafeTlyKeyStoreContract() {
+class DefaultApiKeyStoreInstrumentedTest : KSafeApiKeyStoreContract() {
     override val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
 }

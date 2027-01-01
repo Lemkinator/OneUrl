@@ -17,18 +17,19 @@
 package de.lemke.oneurl.data
 
 import android.content.Context
-import de.lemke.oneurl.domain.model.TlyApiKey
+import de.lemke.oneurl.domain.model.ApiKey
+import de.lemke.oneurl.domain.model.KeyService
 import eu.anifantakis.lib.ksafe.KSafeProtection
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Test
 
-abstract class KSafeTlyKeyStoreContract : TlyKeyStoreContract() {
+abstract class KSafeApiKeyStoreContract : ApiKeyStoreContract() {
     protected abstract val context: Context
     private val ksafes = KSafeFixture { context }
 
-    override fun createStore(): TlyKeyStore = DefaultTlyKeyStore(KSafeSecretStore(ksafes.openEmpty()))
+    override fun createStore(): ApiKeyStore = DefaultApiKeyStore(KSafeSecretStore(ksafes.openEmpty()))
 
     @After
     fun closeStores() = ksafes.close()
@@ -37,12 +38,12 @@ abstract class KSafeTlyKeyStoreContract : TlyKeyStoreContract() {
     fun storedKeyIsEncryptedAndReadableByANewInstance() =
         runTest {
             val writer = ksafes.openEmpty()
-            DefaultTlyKeyStore(KSafeSecretStore(writer)).set(TlyApiKey.ofOrNull("abc123")) shouldBe TlyKeyWrite.Saved
+            DefaultApiKeyStore(KSafeSecretStore(writer)).set(KeyService.Tly, ApiKey.ofOrNull("abc123")) shouldBe KeyWrite.Saved
             writer.close()
 
             val reader = ksafes.open()
 
-            DefaultTlyKeyStore(KSafeSecretStore(reader)).get() shouldBe keyOf("abc123")
+            DefaultApiKeyStore(KSafeSecretStore(reader)).get(KeyService.Tly) shouldBe keyOf("abc123")
             reader.getKeyInfo("tlyApiKey")?.protection shouldBe KSafeProtection.DEFAULT
         }
 }

@@ -24,7 +24,6 @@ import com.android.volley.NetworkResponse
 import com.android.volley.NoConnectionError
 import com.android.volley.VolleyError
 import de.lemke.oneurl.R
-import de.lemke.oneurl.data.FakeVolleyQueue
 import de.lemke.oneurl.data.answerThroughQueue
 import de.lemke.oneurl.data.deliverResponse
 import io.kotest.matchers.shouldBe
@@ -39,7 +38,7 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(application = Application::class, sdk = [36])
 class TlyDefaultTest {
-    private val queue = FakeVolleyQueue()
+    private val apiKey = checkNotNull(ApiKey.ofOrNull("secret"))
     private val realContext = ApplicationProvider.getApplicationContext<Context>()
     private val longURL = "https://example.com"
 
@@ -52,27 +51,15 @@ class TlyDefaultTest {
 
     @Test
     fun `request body targets the t_ly provider`() {
-        val req = Tly.Default.getCreateRequest(queue, targetURL(longURL), "", { }, { fail("unexpected error") })
+        val req = Tly.Default.getCreateRequest(apiKey, targetURL(longURL), "", { }, { fail("unexpected error") })
 
-        JSONObject(String(req.body!!, Charsets.UTF_8)).getString("provider") shouldBe "t.ly"
-    }
-
-    @Test
-    fun `create request sends the expected headers`() {
-        val req = Tly.Default.getCreateRequest(queue, targetURL(longURL), "", { }, { fail("unexpected error") })
-
-        req.headers shouldBe
-            mapOf(
-                "accept" to "application/json",
-                "content-type" to "application/json;charset=UTF-8",
-                "origin" to "chrome-extension://oodfdmglhbbkkcngodjjagblikmoegpa",
-            )
+        JSONObject(String(req.body!!, Charsets.UTF_8)).getString("domain") shouldBe "https://t.ly/"
     }
 
     @Test
     fun `succeeds when the response contains a short_url`() {
         var result: String? = null
-        val req = Tly.Default.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
+        val req = Tly.Default.getCreateRequest(apiKey, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse(JSONObject("""{"short_url":"https://t.ly/abc"}"""))
 
@@ -82,7 +69,7 @@ class TlyDefaultTest {
     @Test
     fun `fails with Unknown when the response has no short_url`() {
         var error: GenerateURLError? = null
-        val req = Tly.Default.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
+        val req = Tly.Default.getCreateRequest(apiKey, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverResponse(JSONObject("""{"provider_success":true}"""))
 
@@ -92,7 +79,7 @@ class TlyDefaultTest {
     @Test
     fun `error ServiceOffline on NoConnectionError`() {
         var error: GenerateURLError? = null
-        val req = Tly.Default.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
+        val req = Tly.Default.getCreateRequest(apiKey, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(NoConnectionError())
 
@@ -102,7 +89,7 @@ class TlyDefaultTest {
     @Test
     fun `error ServiceTemporarilyUnavailable when the reply is not JSON`() {
         var error: GenerateURLError? = null
-        val req = Tly.Default.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
+        val req = Tly.Default.getCreateRequest(apiKey, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.answerThroughQueue(NetworkResponse(200, "<html>maintenance</html>".toByteArray(), false, 0L, emptyList()))
 
@@ -112,7 +99,7 @@ class TlyDefaultTest {
     @Test
     fun `error Unknown when there is no status code`() {
         var error: GenerateURLError? = null
-        val req = Tly.Default.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
+        val req = Tly.Default.getCreateRequest(apiKey, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError("no network"))
 
@@ -122,7 +109,7 @@ class TlyDefaultTest {
     @Test
     fun `error ServiceTemporarilyUnavailable on 503`() {
         var error: GenerateURLError? = null
-        val req = Tly.Default.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
+        val req = Tly.Default.getCreateRequest(apiKey, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(503, ByteArray(0), false, 0L, emptyList())))
 
@@ -132,7 +119,7 @@ class TlyDefaultTest {
     @Test
     fun `error Unknown with status code when the error body is blank`() {
         var error: GenerateURLError? = null
-        val req = Tly.Default.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
+        val req = Tly.Default.getCreateRequest(apiKey, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(500, ByteArray(0), false, 0L, emptyList())))
 
@@ -142,7 +129,7 @@ class TlyDefaultTest {
     @Test
     fun `error Unknown with status code when the error body is null`() {
         var error: GenerateURLError? = null
-        val req = Tly.Default.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
+        val req = Tly.Default.getCreateRequest(apiKey, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(500, ByteArray(0), false, 0L, emptyList())))
 
@@ -152,7 +139,7 @@ class TlyDefaultTest {
     @Test
     fun `error Unknown with status code when the error body has no message field`() {
         var error: GenerateURLError? = null
-        val req = Tly.Default.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
+        val req = Tly.Default.getCreateRequest(apiKey, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(422, """{"errors":{}}""".toByteArray(), false, 0L, emptyList())))
 
@@ -162,7 +149,7 @@ class TlyDefaultTest {
     @Test
     fun `error Unknown with status code when the message is JSON null`() {
         var error: GenerateURLError? = null
-        val req = Tly.Default.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
+        val req = Tly.Default.getCreateRequest(apiKey, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(422, """{"message":null}""".toByteArray(), false, 0L, emptyList())))
 
@@ -172,7 +159,7 @@ class TlyDefaultTest {
     @Test
     fun `error InvalidURL when message mentions the long url field is required`() {
         var error: GenerateURLError? = null
-        val req = Tly.Default.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
+        val req = Tly.Default.getCreateRequest(apiKey, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         val body = """{"message":"The long url field is required."}"""
         req.deliverError(VolleyError(NetworkResponse(422, body.toByteArray(), false, 0L, emptyList())))
@@ -181,20 +168,9 @@ class TlyDefaultTest {
     }
 
     @Test
-    fun `error RateLimitExceeded when message mentions the T_LY account and API key`() {
-        var error: GenerateURLError? = null
-        val req = Tly.Default.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
-
-        val body = """{"message":"T.LY account and API key required to create additional short links."}"""
-        req.deliverError(VolleyError(NetworkResponse(422, body.toByteArray(), false, 0L, emptyList())))
-
-        error shouldBe GenerateURLError.RateLimitExceeded
-    }
-
-    @Test
     fun `error Custom for an unrecognized message`() {
         var error: GenerateURLError? = null
-        val req = Tly.Default.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
+        val req = Tly.Default.getCreateRequest(apiKey, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         val body = """{"message":"something went wrong"}"""
         req.deliverError(VolleyError(NetworkResponse(400, body.toByteArray(), false, 0L, emptyList())))
@@ -205,7 +181,7 @@ class TlyDefaultTest {
     @Test
     fun `error Unknown with status code when the error body is not valid JSON`() {
         var error: GenerateURLError? = null
-        val req = Tly.Default.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
+        val req = Tly.Default.getCreateRequest(apiKey, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(500, "not json".toByteArray(), false, 0L, emptyList())))
 
@@ -219,13 +195,13 @@ class TlyDefaultTest {
         infoContents.size shouldBe 1
         infoContents[0].icon shouldBe R.drawable.ic_key
         infoContents[0].title shouldBe "API key"
-        infoContents[0].linkOrDescription shouldBe "You can add your own API key. It needs a T.LY plan with API access."
+        infoContents[0].linkOrDescription shouldBe "Creates links only with your own API key. Your T.LY plan must include API access."
     }
 
     @Test
     fun `create request with a JSON null short_url maps to Unknown`() {
         var error: GenerateURLError? = null
-        val req = Tly.Default.getCreateRequest(queue, targetURL(longURL), "", { fail("unexpected success: $it") }, { error = it })
+        val req = Tly.Default.getCreateRequest(apiKey, targetURL(longURL), "", { fail("unexpected success: $it") }, { error = it })
 
         req.deliverResponse(JSONObject("""{"short_url":null}"""))
 

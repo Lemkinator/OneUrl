@@ -20,9 +20,10 @@ import com.android.volley.DefaultRetryPolicy
 import com.android.volley.Request
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
+import de.lemke.oneurl.domain.model.KeyedProvider
+import de.lemke.oneurl.domain.model.OpenProvider
 import de.lemke.oneurl.domain.model.ShorteningProvider
 import de.lemke.oneurl.domain.model.TargetURL
-import de.lemke.oneurl.domain.model.Tly
 import de.lemke.oneurl.domain.model.URL
 import java.util.concurrent.ConcurrentLinkedQueue
 import javax.inject.Inject
@@ -43,36 +44,17 @@ interface ShortURLClient {
 
 class DefaultShortURLClient @Inject constructor(
     private val queue: VolleyQueue,
-    private val tlyKeys: TlyKeyStore,
+    private val apiKeys: ApiKeyStore,
 ) : ShortURLClient {
     override suspend fun create(
         provider: ShorteningProvider,
         longURL: TargetURL,
         alias: String,
-    ): GenerateURLResult {
-        val tlyKey =
-            when (val stored = if (provider is Tly) tlyKeys.get() else StoredTlyKey.None) {
-                is StoredTlyKey.Key -> stored.apiKey
-                StoredTlyKey.None -> null
-                StoredTlyKey.Unavailable -> return GenerateURLResult.Failure(GenerateURLError.TlyKeyRejected)
-            }
-        return suspendCancellableCoroutine { continuation ->
-            val requests = CancelableQueue(SingleAttemptQueue(queue))
-            continuation.invokeOnCancellation { requests.cancelAll() }
-            val onSuccess = { shortURL: String ->
-                if (continuation.isActive) continuation.resume(GenerateURLResult.Success(shortURL))
-            }
-            val onError = { error: GenerateURLError ->
-                if (continuation.isActive) continuation.resume(GenerateURLResult.Failure(error))
-            }
-            val request =
-                when (provider) {
-                    is Tly -> provider.getTlyCreateRequest(tlyKey, longURL, onSuccess, onError)
-                    else -> provider.getCreateRequest(requests, longURL, alias, onSuccess, onError)
-                }
-            requests.add(request)
+    ): GenerateURLResult =
+        when (provider) {
+            is OpenProvider -> send { requests, onSuccess, onError -> provider.getCreateRequest(requests, longURL, alias, onSuccess, onError) }
+            is KeyedProvider -> createWithKey(provider, longURL, alias)
         }
-    }
 
     override suspend fun visitCount(url: URL): Int? =
         suspendCancellableCoroutine { continuation ->
@@ -81,6 +63,40 @@ class DefaultShortURLClient @Inject constructor(
             url.shortURLProvider.getURLClickCount(requests, url) { count ->
                 if (continuation.isActive) continuation.resume(count)
             }
+        }
+
+    private suspend fun createWithKey(
+        provider: KeyedProvider,
+        longURL: TargetURL,
+        alias: String,
+    ): GenerateURLResult =
+        when (val stored = apiKeys.get(provider.keyService)) {
+            is StoredKey.Key -> {
+                send { _, onSuccess, onError -> provider.getCreateRequest(stored.apiKey, longURL, alias, onSuccess, onError) }
+            }
+
+            StoredKey.None -> {
+                GenerateURLResult.Failure(GenerateURLError.KeyMissing(provider.keyService))
+            }
+
+            StoredKey.Unavailable -> {
+                GenerateURLResult.Failure(GenerateURLError.KeyRejected(provider.keyService))
+            }
+        }
+
+    private suspend fun send(
+        createRequest: (requests: VolleyQueue, onSuccess: (String) -> Unit, onError: (GenerateURLError) -> Unit) -> Request<*>,
+    ): GenerateURLResult =
+        suspendCancellableCoroutine { continuation ->
+            val requests = CancelableQueue(SingleAttemptQueue(queue))
+            continuation.invokeOnCancellation { requests.cancelAll() }
+            requests.add(
+                createRequest(
+                    requests,
+                    { shortURL -> if (continuation.isActive) continuation.resume(GenerateURLResult.Success(shortURL)) },
+                    { error -> if (continuation.isActive) continuation.resume(GenerateURLResult.Failure(error)) },
+                ),
+            )
         }
 }
 

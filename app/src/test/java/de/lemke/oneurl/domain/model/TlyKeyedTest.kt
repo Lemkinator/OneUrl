@@ -32,22 +32,21 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(application = Application::class, sdk = [36])
 class TlyKeyedTest {
-    private val apiKey = checkNotNull(TlyApiKey.ofOrNull("secret"))
+    private val apiKey = checkNotNull(ApiKey.ofOrNull("secret"))
     private val longURL = "https://example.com"
 
     private fun keyed(
         provider: Tly = Tly.Default,
         onSuccess: (String) -> Unit = { fail("unexpected success") },
         onError: (GenerateURLError) -> Unit = { fail("unexpected error: $it") },
-    ) = provider.getTlyCreateRequest(apiKey, targetURL(longURL), onSuccess, onError)
+    ) = provider.getCreateRequest(apiKey, targetURL(longURL), "", onSuccess, onError)
 
     private fun errorOf(
         statusCode: Int,
         body: String,
-        apiKey: TlyApiKey? = this.apiKey,
     ): GenerateURLError {
         var error: GenerateURLError? = null
-        val req = Tly.Default.getTlyCreateRequest(apiKey, targetURL(longURL), { fail("unexpected success") }, { error = it })
+        val req = Tly.Default.getCreateRequest(apiKey, targetURL(longURL), "", { fail("unexpected success") }, { error = it })
 
         req.deliverError(VolleyError(NetworkResponse(statusCode, body.toByteArray(), false, 0L, emptyList())))
 
@@ -88,14 +87,6 @@ class TlyKeyedTest {
     }
 
     @Test
-    fun `without a key the request still posts to the keyless endpoint`() {
-        val req = Tly.Default.getTlyCreateRequest(null, targetURL(longURL), { }, { })
-
-        req.url shouldBe "https://t.ly/api/v1/link/shorten"
-        JSONObject(String(req.body!!, Charsets.UTF_8)).getString("provider") shouldBe "t.ly"
-    }
-
-    @Test
     fun `a key request succeeds when the response contains a short_url`() {
         var result: String? = null
         val req = keyed(onSuccess = { result = it })
@@ -107,7 +98,7 @@ class TlyKeyedTest {
 
     @Test
     fun `a keyed 401 is a rejected key`() {
-        errorOf(401, """{"message":"Unauthenticated."}""") shouldBe GenerateURLError.TlyKeyRejected
+        errorOf(401, """{"message":"Unauthenticated."}""") shouldBe GenerateURLError.KeyRejected(KeyService.Tly)
     }
 
     @Test
@@ -126,12 +117,7 @@ class TlyKeyedTest {
 
     @Test
     fun `a rejected key is reported when the body is empty`() {
-        errorOf(401, "") shouldBe GenerateURLError.TlyKeyRejected
-    }
-
-    @Test
-    fun `without a key a 401 shows the provider message`() {
-        errorOf(401, """{"message":"Unauthenticated."}""", apiKey = null) shouldBe GenerateURLError.Custom(401, "Unauthenticated.")
+        errorOf(401, "") shouldBe GenerateURLError.KeyRejected(KeyService.Tly)
     }
 
     @Test

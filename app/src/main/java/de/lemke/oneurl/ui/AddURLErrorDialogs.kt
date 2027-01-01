@@ -28,6 +28,7 @@ import de.lemke.commonutils.ui.utils.toast
 import de.lemke.oneurl.R
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.HttpStatusCode
+import de.lemke.oneurl.domain.model.KeyService
 import de.lemke.commonutils.R as commonutilsR
 import de.lemke.commonutils.android.R as commonutilsAndroidR
 
@@ -53,7 +54,8 @@ internal fun AlertDialog.Builder.configureFor(error: GenerateURLError) {
         GenerateURLError.InvalidAlias -> configureSimpleError(R.string.error_invalid_alias)
         GenerateURLError.InvalidURLOrAlias -> configureSimpleError(R.string.error_invalid_url_or_alias)
         GenerateURLError.ServiceOffline -> configureSimpleError(R.string.error_service_offline)
-        GenerateURLError.TlyKeyRejected -> configureSimpleError(R.string.error_tly_key_rejected)
+        is GenerateURLError.KeyMissing -> configureKeyError(error.service, R.string.error_key_missing, R.string.set_up)
+        is GenerateURLError.KeyRejected -> configureKeyError(error.service, R.string.error_key_rejected, R.string.manage_api_key)
     }
 }
 
@@ -62,6 +64,19 @@ private fun AlertDialog.Builder.configureSimpleError(
 ) {
     setTitle(commonutilsAndroidR.string.commonutils_error)
     setMessage(messageRes)
+}
+
+private fun AlertDialog.Builder.configureKeyError(
+    service: KeyService,
+    @StringRes messageRes: Int,
+    @StringRes keyPageLabel: Int,
+) {
+    setTitle(commonutilsAndroidR.string.commonutils_error)
+    setMessage(this.context.getString(messageRes, service.title))
+    setPositiveButton(keyPageLabel) { _, _ -> this.context.singleLaunchActivity(KeyActivity.intent(this.context, service)) }
+    setNegativeButton(R.string.other_provider) { _, _ ->
+        this.context.singleLaunchActivity(ProviderActivity.intent(this.context, ProviderScreenMode.Select))
+    }
 }
 
 private fun AlertDialog.Builder.configureSimpleProviderError(

@@ -55,6 +55,9 @@
             android:name=".ui.ProviderActivity"
             android:configChanges="orientation|screenLayout|screenSize" />
         <activity
+            android:name=".ui.KeyActivity"
+            android:configChanges="orientation|screenLayout|screenSize" />
+        <activity
             android:name=".ui.AddURLActivity"
             android:configChanges="orientation|screenLayout|screenSize" />
         <activity

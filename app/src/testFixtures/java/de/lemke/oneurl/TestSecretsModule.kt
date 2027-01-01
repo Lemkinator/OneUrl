@@ -20,8 +20,8 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.components.SingletonComponent
 import dagger.hilt.testing.TestInstallIn
-import de.lemke.oneurl.data.FakeTlyKeyStore
-import de.lemke.oneurl.data.TlyKeyStore
+import de.lemke.oneurl.data.ApiKeyStore
+import de.lemke.oneurl.data.FakeApiKeyStore
 import de.lemke.oneurl.di.SecretsModule
 import javax.inject.Singleton
 
@@ -30,8 +30,8 @@ import javax.inject.Singleton
 object TestSecretsModule {
     @Provides
     @Singleton
-    fun provideFakeTlyKeyStore(): FakeTlyKeyStore = FakeTlyKeyStore()
+    fun provideFakeApiKeyStore(): FakeApiKeyStore = FakeApiKeyStore()
 
     @Provides
-    fun provideTlyKeyStore(fake: FakeTlyKeyStore): TlyKeyStore = fake
+    fun provideApiKeyStore(fake: FakeApiKeyStore): ApiKeyStore = fake
 }

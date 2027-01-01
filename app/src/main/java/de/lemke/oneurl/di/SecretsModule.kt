@@ -23,10 +23,10 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import de.lemke.oneurl.data.DefaultTlyKeyStore
+import de.lemke.oneurl.data.ApiKeyStore
+import de.lemke.oneurl.data.DefaultApiKeyStore
 import de.lemke.oneurl.data.KSafeSecretStore
 import de.lemke.oneurl.data.SecretStore
-import de.lemke.oneurl.data.TlyKeyStore
 import eu.anifantakis.lib.ksafe.KSafe
 import java.io.File
 import javax.inject.Singleton
@@ -38,7 +38,7 @@ interface SecretsModule {
     fun bindSecretStore(store: KSafeSecretStore): SecretStore
 
     @Binds
-    fun bindTlyKeyStore(store: DefaultTlyKeyStore): TlyKeyStore
+    fun bindApiKeyStore(store: DefaultApiKeyStore): ApiKeyStore
 
     companion object {
         @Provides

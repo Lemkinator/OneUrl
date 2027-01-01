@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @Config(application = Application::class, sdk = [36])
-class KSafeSecretStoreTest : KSafeTlyKeyStoreContract() {
+class KSafeSecretStoreTest : KSafeApiKeyStoreContract() {
     @get:Rule
     val androidKeyStore = FakeAndroidKeyStoreRule()
 

@@ -25,6 +25,7 @@ import com.android.volley.toolbox.BaseHttpStack
 import com.android.volley.toolbox.BasicNetwork
 import com.android.volley.toolbox.HttpResponse
 import com.android.volley.toolbox.NoCache
+import de.lemke.oneurl.domain.model.ApiKey
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
@@ -65,7 +66,7 @@ class CreateRequestAttemptsTest {
             1,
             ExecutorDelivery(Runnable::run),
         ).apply { start() }
-    private val client = DefaultShortURLClient(DefaultVolleyQueue(Provider { requestQueue }), FakeTlyKeyStore())
+    private val client = DefaultShortURLClient(DefaultVolleyQueue(Provider { requestQueue }), FakeApiKeyStore(ApiKey.ofOrNull("abc123")))
 
     @After
     fun stopRequestQueue() = requestQueue.stop()
