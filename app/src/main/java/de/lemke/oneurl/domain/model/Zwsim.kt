@@ -44,9 +44,12 @@ answer:
 }
  */
 object Zwsim : ShorteningProvider {
+    private const val MAX_LONG_URL_LENGTH = 500
+
     override val name = "zws.im"
     override val baseURL = "https://zws.im"
     override val apiURL = "https://api.zws.im"
+    override val maxLongURLLength = MAX_LONG_URL_LENGTH
 
     override fun getInfoContents(context: Context) =
         listOf(

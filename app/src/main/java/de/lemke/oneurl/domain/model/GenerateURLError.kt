@@ -37,6 +37,8 @@ sealed interface GenerateURLError {
 
     data object InvalidURL : GenerateURLError
 
+    data object URLTooLong : GenerateURLError
+
     data object InvalidAlias : GenerateURLError
 
     data object InvalidURLOrAlias : GenerateURLError

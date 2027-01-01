@@ -101,6 +101,14 @@ class AddURLErrorDialogsTest {
     }
 
     @Test
+    fun `configureFor URLTooLong says that the provider rejected the request`() {
+        val dialog = dialogFor(themedActivity(), GenerateURLError.URLTooLong)
+
+        dialog.titleText() shouldBe "Error"
+        dialog.messageText() shouldBe withProviderHint("The provider rejected the request.")
+    }
+
+    @Test
     fun `configureFor BlacklistedURL with a custom message shows only the urlhaus button`() {
         val activity = themedActivity()
         val error = GenerateURLError.BlacklistedURL(message = "custom blacklist message", urlhausLink = "https://urlhaus.example/1")

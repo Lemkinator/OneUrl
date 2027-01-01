@@ -55,6 +55,10 @@ class ShortURLProviderDefaultsTest : ShouldSpec(
             provider.aliasConfig.shouldBeNull()
         }
 
+        should("maxLongURLLength defaults to null") {
+            provider.maxLongURLLength.shouldBeNull()
+        }
+
         should("getAnalyticsURL defaults to null") {
             provider.getAnalyticsURL("alias").shouldBeNull()
         }

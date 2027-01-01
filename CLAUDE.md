@@ -138,7 +138,7 @@ and for the `mockkStatic(DeviceInfo::class)` One UI check.
    `JsonObjectRequest`, or the `JSONException` from `JSONObject(response)` in a `StringRequest` listener. An error without a status code
    goes through `errorWithoutResponse(baseURL)`.
 3. Add to the `provider` list in `ShortURLProviderCompanion` in `ShortURLProvider.kt`.
-4. If the provider supports aliases, implement `AliasConfig`.
+4. If the provider supports aliases, implement `AliasConfig`. If it limits the length of the long URL, override `maxLongURLLength`.
 
 ## Retire a service
 
