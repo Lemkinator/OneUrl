@@ -16,8 +16,13 @@
 
 package de.lemke.oneurl.domain.model
 
+import com.android.volley.TimeoutError
 import com.android.volley.VolleyError
 
 // Volley hands an error response at least an empty data array, never null; no response reads as an empty body.
 internal val VolleyError.responseBody: String
     get() = networkResponse?.run { data.toString(Charsets.UTF_8) }.orEmpty()
+
+/** What a request to the service at [baseURL] failed with when no response arrived. */
+internal fun VolleyError.errorWithoutResponse(baseURL: String): GenerateURLError =
+    if (this is TimeoutError) GenerateURLError.ServiceTemporarilyUnavailable(baseURL) else GenerateURLError.Unknown()

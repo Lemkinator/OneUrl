@@ -135,7 +135,8 @@ and for the `mockkStatic(DeviceInfo::class)` One UI check.
 2. Implement `getCreateRequest()` using Volley and send each request through the `queue` parameter — follow the pattern in `Dagd.kt`
    (parse error body strings for specific `GenerateURLError`
    subtypes). A provider maps a 2xx body that is not a JSON object to `ServiceTemporarilyUnavailable(baseURL)`: the `ParseError` of a
-   `JsonObjectRequest`, or the `JSONException` from `JSONObject(response)` in a `StringRequest` listener.
+   `JsonObjectRequest`, or the `JSONException` from `JSONObject(response)` in a `StringRequest` listener. An error without a status code
+   goes through `errorWithoutResponse(baseURL)`.
 3. Add to the `provider` list in `ShortURLProviderCompanion` in `ShortURLProvider.kt`.
 4. If the provider supports aliases, implement `AliasConfig`.
 

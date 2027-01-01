@@ -178,7 +178,7 @@ sealed class Tly : ShorteningProvider {
         return when {
             error is NoConnectionError -> GenerateURLError.ServiceOffline
             error is ParseError -> GenerateURLError.ServiceTemporarilyUnavailable(baseURL)
-            statusCode == null -> GenerateURLError.Unknown()
+            statusCode == null -> error.errorWithoutResponse(baseURL)
             keyed && statusCode == HttpStatusCode.UNAUTHORIZED -> GenerateURLError.TlyKeyRejected
             statusCode == HttpStatusCode.SERVICE_UNAVAILABLE -> GenerateURLError.ServiceTemporarilyUnavailable(baseURL)
             data.isBlank() || message.isNullOrBlank() -> GenerateURLError.Unknown(statusCode)

@@ -116,7 +116,7 @@ object Zwsim : ShorteningProvider {
                     }
 
                     statusCode == null -> {
-                        errorCallback(GenerateURLError.Unknown())
+                        errorCallback(error.errorWithoutResponse(baseURL))
                     }
 
                     data.isBlank() -> {
