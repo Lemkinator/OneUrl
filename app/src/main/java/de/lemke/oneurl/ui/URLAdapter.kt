@@ -178,6 +178,7 @@ class URLAdapter(
             listItemSubtitle2.text =
                 searchHighlighter(url.description.ifBlank { url.title }.ifBlank { url.addedFormatMedium }, highlightWord)
             bindQrCode(url.shortURL)
+            listItemFav.contentDescription = context.getString(if (url.favorite) R.string.remove_from_fav else R.string.add_to_fav)
             listItemFav.setCompoundDrawablesRelativeWithIntrinsicBounds(
                 null,
                 null,

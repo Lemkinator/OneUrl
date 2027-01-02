@@ -16,6 +16,7 @@
 
 package de.lemke.oneurl.ui
 
+import android.app.Application
 import android.app.SearchManager
 import android.content.ClipData
 import android.content.ComponentName
@@ -319,6 +320,46 @@ class MainActivityTest {
             shadowOf(controller.get()).nextStartedActivity shouldBe null
         } finally {
             controller.destroy()
+        }
+    }
+
+    @Test
+    fun `a link shared with the first start opens once after the onboarding`() {
+        settings.lastVersionCode = -1
+        val shared =
+            Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+                .setAction(ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(EXTRA_TEXT, "https://example.com/first")
+        val first = Robolectric.buildActivity(MainActivity::class.java, shared).create()
+        shadowOf(first.get()).nextStartedActivity.component?.className shouldBe CommonUtilsOOBEActivity::class.java.name
+        first.destroy()
+        settings.bypassOobe()
+        val plainStart = Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+
+        openInSenderTask(plainStart) { activity ->
+            val started = shadowOf(activity).nextStartedActivity
+            started.component?.className shouldBe AddURLActivity::class.java.name
+            started.getStringExtra("url") shouldBe "https://example.com/first"
+            shadowOf(activity).nextStartedActivity shouldBe null
+        }
+        openInSenderTask(plainStart) { activity -> shadowOf(activity).nextStartedActivity shouldBe null }
+    }
+
+    @Test
+    fun `a plain start during the onboarding keeps the link shared before`() {
+        settings.lastVersionCode = -1
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val plainStart = Intent(context, MainActivity::class.java)
+        val shared = Intent(plainStart).setAction(ACTION_SEND).setType("text/plain").putExtra(EXTRA_TEXT, "https://example.com/first")
+        listOf(shared, plainStart).forEach { start ->
+            Robolectric.buildActivity(MainActivity::class.java, start).create().destroy()
+            shadowOf(context).clearNextStartedActivities()
+        }
+        settings.bypassOobe()
+
+        openInSenderTask(plainStart) { activity ->
+            shadowOf(activity).nextStartedActivity?.getStringExtra("url") shouldBe "https://example.com/first"
         }
     }
 

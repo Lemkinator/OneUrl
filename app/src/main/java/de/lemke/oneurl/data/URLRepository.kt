@@ -17,6 +17,7 @@
 package de.lemke.oneurl.data
 
 import de.lemke.oneurl.data.database.URLDao
+import de.lemke.oneurl.data.database.URLDb
 import de.lemke.oneurl.data.database.urlFromDb
 import de.lemke.oneurl.data.database.urlToDb
 import de.lemke.oneurl.domain.model.AddURLResult
@@ -54,9 +55,20 @@ interface URLRepository {
         favorite: Boolean,
     )
 
-    suspend fun deleteURL(url: URL)
+    suspend fun deleteURL(url: URL): DeletedURLs = deleteURLs(listOf(url))
 
-    suspend fun deleteURLs(urls: List<URL>)
+    suspend fun deleteURLs(urls: List<URL>): DeletedURLs
+
+    /** Puts [deleted] back as it was stored; a short URL stored again since then keeps its newer entry. */
+    suspend fun restoreURLs(deleted: DeletedURLs)
+}
+
+/** What a deletion removed, as it was stored: a [URL] drops the name of a provider this version does not know. */
+@ConsistentCopyVisibility
+data class DeletedURLs internal constructor(
+    internal val rows: List<URLDb>,
+) {
+    val count: Int get() = rows.size
 }
 
 class DefaultURLRepository @Inject constructor(
@@ -90,9 +102,9 @@ class DefaultURLRepository @Inject constructor(
         favorite: Boolean,
     ) = urlDao.setFavorite(shortURL, favorite)
 
-    override suspend fun deleteURL(url: URL) = urlDao.delete(url.shortURL)
+    override suspend fun deleteURLs(urls: List<URL>): DeletedURLs = DeletedURLs(urlDao.take(urls.map { it.shortURL }))
 
-    override suspend fun deleteURLs(urls: List<URL>) = urlDao.delete(urls.map(::urlToDb))
+    override suspend fun restoreURLs(deleted: DeletedURLs) = urlDao.insertAbsent(deleted.rows)
 }
 
 private const val ROW_EXISTS = -1L

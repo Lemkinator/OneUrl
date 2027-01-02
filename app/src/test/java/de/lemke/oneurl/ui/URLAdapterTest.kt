@@ -249,12 +249,14 @@ class URLAdapterTest {
             adapter.submitList(listOf(testUrl("https://short.url/fav-on", favorite = true)))
             adapter.onBindViewHolder(holder, 0)
             val favoriteIcon = holder.listItemFav.compoundDrawablesRelative[2]
+            holder.listItemFav.contentDescription shouldBe "Remove from favorites"
 
             var committed = false
             adapter.submitList(listOf(testUrl("https://short.url/fav-on", favorite = false))) { committed = true }
             awaitMainLooperUntil { committed }
             adapter.onBindViewHolder(holder, 0)
             val nonFavoriteIcon = holder.listItemFav.compoundDrawablesRelative[2]
+            holder.listItemFav.contentDescription shouldBe "Add to favorites"
 
             shadowOf(favoriteIcon).createdFromResId shouldBe oneuiR.drawable.ic_oui_favorite_on
             shadowOf(nonFavoriteIcon).createdFromResId shouldBe oneuiR.drawable.ic_oui_favorite_off

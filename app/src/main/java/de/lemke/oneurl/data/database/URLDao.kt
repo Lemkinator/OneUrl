@@ -24,6 +24,9 @@ import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
+/** SQLite before Android 12 takes at most 999 variables in one statement. */
+internal const val MAX_LOOKUP_KEYS = 500
+
 @Dao
 interface URLDao {
     /** Returns the new row id, or -1 when a row with the same short URL is stored; that row stays untouched. */
@@ -46,11 +49,15 @@ interface URLDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(urls: List<URLDb>)
 
-    @Query("SELECT * FROM url WHERE shortURL IN (:shortURLs)")
+    /** The rows of at most [MAX_LOOKUP_KEYS] [shortURLs], the older insert first. */
+    @Query("SELECT * FROM url WHERE shortURL IN (:shortURLs) ORDER BY rowid")
     suspend fun getByShortURLs(shortURLs: List<String>): List<URLDb>
 
     @Query("SELECT * FROM url;")
     suspend fun getAll(): List<URLDb>
+
+    @Query("SELECT * FROM url ORDER BY rowid")
+    suspend fun getAllByInsert(): List<URLDb>
 
     @Query("SELECT * FROM url ORDER BY rowid DESC")
     fun observeAll(): Flow<List<URLDb>>
@@ -70,8 +77,21 @@ interface URLDao {
     @Query("DELETE FROM url WHERE shortURL = :shortURL")
     suspend fun delete(shortURL: String)
 
+    /** Deletes the rows of [shortURLs] and returns them, the older insert first. */
     @Transaction
-    suspend fun delete(urls: List<URLDb>) = urls.forEach { delete(it.shortURL) }
+    suspend fun take(shortURLs: List<String>): List<URLDb> {
+        val wanted = shortURLs.toSet()
+        val rows =
+            if (wanted.size <= MAX_LOOKUP_KEYS) {
+                getByShortURLs(wanted.toList())
+            } else {
+                getAllByInsert().filter { it.shortURL in wanted }
+            }
+        return rows.onEach { delete(it.shortURL) }
+    }
+
+    @Transaction
+    suspend fun insertAbsent(urls: List<URLDb>) = urls.forEach { insertIfAbsent(it) }
 
     @Query("DELETE FROM url;")
     suspend fun deleteAll()

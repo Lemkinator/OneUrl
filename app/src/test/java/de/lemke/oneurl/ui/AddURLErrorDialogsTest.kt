@@ -29,7 +29,6 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.lemke.commonutils.idleMainLooper
-import de.lemke.oneurl.R
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.KeyService
 import io.kotest.assertions.withClue
@@ -54,14 +53,22 @@ class AddURLErrorDialogsTest {
             .get()
             .apply { setTheme(commonutilsR.style.CommonUtils_AppTheme) }
 
+    private var providerChanges = 0
+    private var retries = 0
+
     private fun dialogFor(
         context: Context,
-        error: GenerateURLError,
+        error: GenerateURLError.ServiceError,
     ): AlertDialog =
-        AlertDialog.Builder(context).apply { configureFor(error) }.create().apply {
-            show()
-            idleMainLooper()
-        }
+        AlertDialog
+            .Builder(context)
+            .apply {
+                configureFor(AddUrlOutcome.Failed("is.gd", error), onChangeProvider = { providerChanges++ }, onTryAgain = { retries++ })
+            }.create()
+            .apply {
+                show()
+                idleMainLooper()
+            }
 
     private class ThrowingStartActivityContext(base: Context) : ContextWrapper(base) {
         override fun startActivity(
@@ -74,352 +81,223 @@ class AddURLErrorDialogsTest {
 
     private fun AlertDialog.titleText(): String? = findViewById<TextView>(appcompatR.id.alertTitle)?.text?.toString()
 
-    private fun withProviderHint(message: String): String = "$message\nIf this keeps happening, try another provider."
+    private fun AlertDialog.buttonText(button: Int): String = getButton(button).text.toString()
 
-    @Test
-    fun `configureFor NoInternet sets title and message and opens wireless settings from the positive button`() {
-        val activity = themedActivity()
-        val dialog = dialogFor(activity, GenerateURLError.NoInternet)
-
-        dialog.titleText() shouldBe activity.getString(R.string.no_internet)
-        dialog.messageText() shouldBe activity.getString(R.string.no_internet_text)
-
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+    private fun AlertDialog.click(button: Int) {
+        getButton(button).performClick()
         idleMainLooper()
-
-        shadowOf(activity).nextStartedActivity.action shouldBe Settings.ACTION_WIRELESS_SETTINGS
     }
 
     @Test
-    fun `configureFor NoInternet toasts an error when wireless settings cannot be opened`() {
-        val context = ThrowingStartActivityContext(themedActivity())
-        val dialog = dialogFor(context, GenerateURLError.NoInternet)
+    fun `every failure names what happened and what to do next`() {
+        val activity = themedActivity()
+        val cases =
+            mapOf(
+                GenerateURLError.NoInternet to ("No internet connection" to "Your entries are kept."),
+                GenerateURLError.Timeout("is.gd") to ("is.gd is not responding" to "$MAY_EXIST\n$TRY_AGAIN"),
+                GenerateURLError.ServiceOffline to
+                    ("Could not reach is.gd" to "$MAY_EXIST\nYour entries are kept. Check the connection, or use another provider."),
+                GenerateURLError.ServiceTemporarilyUnavailable("https://is.gd") to ("is.gd is not available right now" to TRY_AGAIN),
+                GenerateURLError.RateLimitExceeded to ("is.gd limit reached" to WAIT),
+                GenerateURLError.InvalidURL to
+                    ("is.gd does not accept this link" to "Your entries are kept. Check the link, or use another provider."),
+                GenerateURLError.InvalidURLOrAlias to
+                    (
+                        "is.gd does not accept the link or the alias" to
+                            "Your entries are kept. Try it without an alias, or use another provider."
+                    ),
+                GenerateURLError.BlacklistedURL() to
+                    ("is.gd blocks this link" to "Your entries are kept. Another provider may accept the link."),
+                GenerateURLError.KeyMissing(KeyService.Tly) to
+                    (
+                        NOT_SHORTENED to
+                            "T.LY creates new links only with your own key. Set up a key, or use another provider.\n" +
+                            "Your entries are kept."
+                    ),
+                GenerateURLError.KeyRejected(KeyService.Tly) to
+                    (NOT_SHORTENED to "Your T.LY API key does not work. Check it or remove it.\nYour entries are kept."),
+                GenerateURLError.Unknown() to (NOT_SHORTENED to TRY_AGAIN),
+            )
 
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
-        idleMainLooper()
+        cases.forEach { (error, texts) ->
+            withClue(error) {
+                val dialog = dialogFor(activity, error)
+                dialog.titleText() shouldBe texts.first
+                dialog.messageText() shouldBe texts.second
+            }
+        }
+    }
+
+    @Test
+    @Config(application = Application::class, sdk = [36], qualifiers = "+de")
+    fun `a German failure speaks to nobody`() {
+        val dialog = dialogFor(themedActivity(), GenerateURLError.Timeout("is.gd"))
+
+        dialog.titleText() shouldBe "is.gd antwortet nicht"
+        dialog.messageText() shouldBe "Der Kurzlink kann trotzdem entstanden sein. Ein neuer Versuch kann einen zweiten erstellen.\n" +
+            "Eingaben bleiben erhalten. Noch einmal versuchen oder einen anderen Anbieter wählen."
+        dialog.buttonText(AlertDialog.BUTTON_NEGATIVE) shouldBe "Anbieter wechseln"
+        dialog.buttonText(AlertDialog.BUTTON_POSITIVE) shouldBe "Nochmal"
+    }
+
+    @Test
+    fun `a failure offers another provider and another try`() {
+        val activity = themedActivity()
+        val dialog = dialogFor(activity, GenerateURLError.ServiceOffline)
+        dialog.buttonText(AlertDialog.BUTTON_NEGATIVE) shouldBe "Change provider"
+        dialog.buttonText(AlertDialog.BUTTON_POSITIVE) shouldBe "Try again"
+
+        dialog.click(AlertDialog.BUTTON_NEGATIVE)
+        providerChanges to retries shouldBe (1 to 0)
+
+        dialogFor(activity, GenerateURLError.ServiceOffline).click(AlertDialog.BUTTON_POSITIVE)
+        providerChanges to retries shouldBe (1 to 1)
+    }
+
+    @Test
+    fun `a key error offers the key page instead of another try`() {
+        val activity = themedActivity()
+
+        listOf(
+            GenerateURLError.KeyMissing(KeyService.Tly) to "Set up",
+            GenerateURLError.KeyRejected(KeyService.Tly) to "Manage API key",
+        ).forEach { (error, label) ->
+            val dialog = dialogFor(activity, error)
+            dialog.buttonText(AlertDialog.BUTTON_POSITIVE) shouldBe label
+            dialog.buttonText(AlertDialog.BUTTON_NEGATIVE) shouldBe "Change provider"
+
+            dialog.click(AlertDialog.BUTTON_POSITIVE)
+
+            val started = shadowOf(activity).nextStartedActivity
+            started.component?.className shouldBe KeyActivity::class.java.name
+            started.getStringExtra("keyService") shouldBe "Tly"
+        }
+
+        dialogFor(activity, GenerateURLError.KeyMissing(KeyService.Tly)).click(AlertDialog.BUTTON_NEGATIVE)
+        providerChanges to retries shouldBe (1 to 0)
+    }
+
+    @Test
+    fun `a missing connection offers the wireless settings and another try`() {
+        val activity = themedActivity()
+
+        dialogFor(activity, GenerateURLError.NoInternet).click(AlertDialog.BUTTON_NEGATIVE)
+        shadowOf(activity).nextStartedActivity.action shouldBe Settings.ACTION_WIRELESS_SETTINGS
+
+        dialogFor(activity, GenerateURLError.NoInternet).click(AlertDialog.BUTTON_POSITIVE)
+        providerChanges to retries shouldBe (0 to 1)
+    }
+
+    @Test
+    fun `a missing connection toasts an error when the wireless settings cannot be opened`() {
+        val context = ThrowingStartActivityContext(themedActivity())
+
+        dialogFor(context, GenerateURLError.NoInternet).click(AlertDialog.BUTTON_NEGATIVE)
 
         ShadowToast.getTextOfLatestToast() shouldBe "Error"
     }
 
     @Test
-    fun `configureFor URLTooLong names the provider and its limit`() {
-        val dialog = dialogFor(themedActivity(), GenerateURLError.URLTooLong("zws.im", 500))
-
-        dialog.titleText() shouldBe "Error"
-        dialog.messageText() shouldBe "This link is too long. zws.im accepts up to 500 characters."
-    }
-
-    @Test
-    @Config(application = Application::class, sdk = [36], qualifiers = "de")
-    fun `configureFor URLTooLong names the provider and its limit in German`() {
-        val dialog = dialogFor(themedActivity(), GenerateURLError.URLTooLong("zws.im", 500))
-
-        dialog.messageText() shouldBe "Dieser Link ist zu lang. zws.im nimmt höchstens 500 Zeichen an."
-    }
-
-    @Test
-    fun `configureFor Timeout says that the short link may exist`() {
-        val dialog = dialogFor(themedActivity(), GenerateURLError.Timeout("is.gd"))
-
-        dialog.titleText() shouldBe "Error"
-        dialog.messageText() shouldBe "is.gd did not answer in time. The short link may exist anyway. Try again later."
-    }
-
-    @Test
-    @Config(application = Application::class, sdk = [36], qualifiers = "de")
-    fun `configureFor Timeout says in German that the short link may exist`() {
-        val dialog = dialogFor(themedActivity(), GenerateURLError.Timeout("is.gd"))
-
-        dialog.messageText() shouldBe
-            "is.gd hat nicht rechtzeitig geantwortet. Der verkürzte Link kann trotzdem entstanden sein. Später noch einmal versuchen."
-    }
-
-    @Test
-    fun `configureFor BlacklistedURL with a custom message shows only the urlhaus button`() {
+    fun `a link reported to URLhaus shows the report and its page`() {
         val activity = themedActivity()
-        val error = GenerateURLError.BlacklistedURL(message = "custom blacklist message", urlhausLink = "https://urlhaus.example/1")
-        val dialog = dialogFor(activity, error)
+        val dialog = dialogFor(activity, GenerateURLError.BlacklistedURL("the report", urlhausLink = "https://urlhaus.example/1"))
 
-        dialog.titleText() shouldBe "Error"
-        dialog.messageText() shouldBe error.message
+        dialog.titleText() shouldBe "Link reported as dangerous"
+        dialog.messageText() shouldBe "the report"
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isVisible.shouldBeFalse()
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).text.toString() shouldBe activity.getString(R.string.url_safety_urlhaus)
+        dialog.buttonText(AlertDialog.BUTTON_POSITIVE) shouldBe "URLhaus"
 
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
-        idleMainLooper()
-        shadowOf(activity).nextStartedActivity.data.toString() shouldBe error.urlhausLink
+        dialog.click(AlertDialog.BUTTON_POSITIVE)
+        shadowOf(activity).nextStartedActivity.data.toString() shouldBe "https://urlhaus.example/1"
     }
 
     @Test
-    fun `configureFor BlacklistedURL without a message falls back to the default text and shows only the virustotal button`() {
+    fun `a reported link with a VirusTotal page opens it`() {
         val activity = themedActivity()
-        val error = GenerateURLError.BlacklistedURL(virustotalLink = "https://virustotal.example/1")
-        val dialog = dialogFor(activity, error)
-
-        dialog.messageText() shouldBe activity.getString(R.string.error_blacklisted_url)
+        val dialog = dialogFor(activity, GenerateURLError.BlacklistedURL("the report", virustotalLink = "https://virustotal.example/1"))
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).isVisible.shouldBeFalse()
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).text.toString() shouldBe activity.getString(R.string.url_safety_virustotal)
+        dialog.buttonText(AlertDialog.BUTTON_NEGATIVE) shouldBe "VirusTotal"
 
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
-        idleMainLooper()
-        shadowOf(activity).nextStartedActivity.data.toString() shouldBe error.virustotalLink
+        dialog.click(AlertDialog.BUTTON_NEGATIVE)
+        shadowOf(activity).nextStartedActivity.data.toString() shouldBe "https://virustotal.example/1"
     }
 
     @Test
-    fun `configureFor BlacklistedURL with neither link shows no buttons`() {
-        val activity = themedActivity()
-        val dialog = dialogFor(activity, GenerateURLError.BlacklistedURL())
-
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).isVisible.shouldBeFalse()
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isVisible.shouldBeFalse()
-    }
-
-    @Test
-    fun `configureFor ServiceTemporarilyUnavailable opens the provider base url from the positive button`() {
-        val activity = themedActivity()
-        val error = GenerateURLError.ServiceTemporarilyUnavailable(providerBaseURL = "https://provider.example")
-        val dialog = dialogFor(activity, error)
-
-        dialog.titleText() shouldBe activity.getString(R.string.error_service_unavailable)
-        dialog.messageText() shouldBe withProviderHint(UNAVAILABLE_MESSAGE)
-
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
-        idleMainLooper()
-        shadowOf(activity).nextStartedActivity.data.toString() shouldBe error.providerBaseURL
-    }
-
-    @Test
-    fun `configureFor Custom shows a short plain sentence as is under the HTTP status title`() {
-        val dialog = dialogFor(themedActivity(), GenerateURLError.Custom(statusCode = 400, customMessage = "Alias contains spaces."))
-
-        dialog.titleText() shouldBe "Error (HTTP 400)"
-        dialog.messageText() shouldBe withProviderHint("Alias contains spaces.")
-    }
-
-    @Test
-    fun `configureFor Custom drops the line break a plain-text body ends with`() {
-        val dialog = dialogFor(themedActivity(), GenerateURLError.Custom(statusCode = 400, customMessage = "Invalid URL.\n"))
-
-        dialog.messageText() shouldBe withProviderHint("Invalid URL.")
-    }
-
-    @Test
-    fun `configureFor Custom shows the status message instead of an HTML body`() {
-        val body = "<html><head><title>404 Not Found</title></head><body>Not Found</body></html>"
-        val dialog = dialogFor(themedActivity(), GenerateURLError.Custom(statusCode = 404, customMessage = body))
-
-        dialog.titleText() shouldBe "Error (HTTP 404)"
-        dialog.messageText() shouldBe withProviderHint(NOT_HANDLED_MESSAGE)
-    }
-
-    @Test
-    fun `configureFor Custom shows the generic message instead of an HTML body under status 200`() {
-        val body = "<html><body>Maintenance</body></html>"
-        val dialog = dialogFor(themedActivity(), GenerateURLError.Custom(statusCode = 200, customMessage = body))
-
-        dialog.titleText() shouldBe "Error (HTTP 200)"
-        dialog.messageText() shouldBe withProviderHint(UNKNOWN_MESSAGE)
-    }
-
-    @Test
-    fun `configureFor Custom shows the status message instead of a JSON object body`() {
-        val dialog = dialogFor(themedActivity(), GenerateURLError.Custom(statusCode = 400, customMessage = """{"error":"invalid_url"}"""))
-
-        dialog.messageText() shouldBe withProviderHint(REJECTED_MESSAGE)
-    }
-
-    @Test
-    fun `configureFor Custom shows the status message instead of a JSON array body`() {
-        val dialog = dialogFor(themedActivity(), GenerateURLError.Custom(statusCode = 429, customMessage = """["slow down"]"""))
-
-        dialog.messageText() shouldBe withProviderHint(RATE_LIMIT_MESSAGE)
-    }
-
-    @Test
-    fun `configureFor Custom shows the status message instead of a multi-line text`() {
-        val body = "Service Unavailable\nThe server is temporarily unable to service your request."
-        val dialog = dialogFor(themedActivity(), GenerateURLError.Custom(statusCode = 503, customMessage = body))
-
-        dialog.messageText() shouldBe withProviderHint(UNAVAILABLE_MESSAGE)
-    }
-
-    @Test
-    fun `configureFor Custom shows the status message instead of a text with a carriage return`() {
-        val dialog = dialogFor(themedActivity(), GenerateURLError.Custom(statusCode = 400, customMessage = "Line one\rLine two"))
-
-        dialog.messageText() shouldBe withProviderHint(REJECTED_MESSAGE)
-    }
-
-    @Test
-    fun `configureFor Custom shows the status message instead of a text with a Unicode line break`() {
-        val activity = themedActivity()
-        val lineBreaks = mapOf("U+2028" to "\u2028", "U+2029" to "\u2029", "U+0085" to "\u0085")
-
-        lineBreaks.forEach { (name, lineBreak) ->
-            withClue(name) {
-                val dialog = dialogFor(activity, GenerateURLError.Custom(statusCode = 400, customMessage = "Line one${lineBreak}Line two"))
-                dialog.messageText() shouldBe withProviderHint(REJECTED_MESSAGE)
-            }
-        }
-    }
-
-    @Test
-    fun `configureFor Custom shows the status message instead of a 200-character text`() {
-        val dialog = dialogFor(themedActivity(), GenerateURLError.Custom(statusCode = 403, customMessage = "a".repeat(200)))
-
-        dialog.messageText() shouldBe withProviderHint(REFUSED_MESSAGE)
-    }
-
-    @Test
-    fun `configureFor Custom shows a text of up to 150 characters as is`() {
-        val activity = themedActivity()
-        val longest = "a".repeat(150)
-        val tooLong = "a".repeat(151)
-
-        val longestDialog = dialogFor(activity, GenerateURLError.Custom(statusCode = 403, customMessage = longest))
-        val tooLongDialog = dialogFor(activity, GenerateURLError.Custom(statusCode = 403, customMessage = tooLong))
-
-        longestDialog.messageText() shouldBe withProviderHint(longest)
-        tooLongDialog.messageText() shouldBe withProviderHint(REFUSED_MESSAGE)
-    }
-
-    @Test
-    fun `configureFor Custom shows the status message instead of a blank text`() {
-        val dialog = dialogFor(themedActivity(), GenerateURLError.Custom(statusCode = 500, customMessage = " "))
-
-        dialog.messageText() shouldBe withProviderHint(UNAVAILABLE_MESSAGE)
-    }
-
-    @Test
-    fun `configureFor Unknown shows the status message of its HTTP status under the HTTP status title`() {
+    fun `an unknown answer is told by its HTTP status`() {
         val activity = themedActivity()
         val cases =
             mapOf(
-                100 to UNKNOWN_MESSAGE,
-                200 to UNKNOWN_MESSAGE,
-                400 to REJECTED_MESSAGE,
-                401 to REFUSED_MESSAGE,
-                403 to REFUSED_MESSAGE,
-                404 to NOT_HANDLED_MESSAGE,
-                418 to UNKNOWN_MESSAGE,
-                429 to RATE_LIMIT_MESSAGE,
-                500 to UNAVAILABLE_MESSAGE,
-                503 to UNAVAILABLE_MESSAGE,
-                599 to UNAVAILABLE_MESSAGE,
+                100 to (NOT_SHORTENED to TRY_AGAIN),
+                200 to (NOT_SHORTENED to TRY_AGAIN),
+                400 to (NOT_SHORTENED to TRY_AGAIN),
+                403 to (NOT_SHORTENED to TRY_AGAIN),
+                404 to ("is.gd is not available right now" to TRY_AGAIN),
+                429 to ("is.gd limit reached" to WAIT),
+                500 to ("is.gd is not available right now" to TRY_AGAIN),
+                599 to ("is.gd is not available right now" to TRY_AGAIN),
             )
 
-        cases.forEach { (statusCode, expectedMessage) ->
+        cases.forEach { (statusCode, texts) ->
             withClue("HTTP $statusCode") {
                 val dialog = dialogFor(activity, GenerateURLError.Unknown(statusCode))
-                dialog.titleText() shouldBe "Error (HTTP $statusCode)"
-                dialog.messageText() shouldBe withProviderHint(expectedMessage)
+                dialog.titleText() shouldBe texts.first
+                dialog.messageText() shouldBe "${texts.second}\n(HTTP $statusCode)"
             }
         }
     }
 
     @Test
-    fun `configureFor labels a code outside 100 to 599 as a code instead of an HTTP status`() {
-        val activity = themedActivity()
-        val dialog = dialogFor(activity, GenerateURLError.Unknown(statusCode = 1100))
-        val customDialog = dialogFor(activity, GenerateURLError.Custom(statusCode = 5, customMessage = "custom name too long"))
-
-        dialog.titleText() shouldBe "Error (code 1100)"
-        dialog.messageText() shouldBe withProviderHint(UNKNOWN_MESSAGE)
-        customDialog.titleText() shouldBe "Error (code 5)"
-        customDialog.messageText() shouldBe withProviderHint("custom name too long")
-        dialogFor(activity, GenerateURLError.Unknown(statusCode = 99)).titleText() shouldBe "Error (code 99)"
-        dialogFor(activity, GenerateURLError.Unknown(statusCode = 600)).titleText() shouldBe "Error (code 600)"
-    }
-
-    @Test
-    fun `configureFor Custom with an empty message keeps the code in the title and shows the fallback text`() {
-        val dialog = dialogFor(themedActivity(), GenerateURLError.Custom(statusCode = 5, customMessage = ""))
-
-        dialog.titleText() shouldBe "Error (code 5)"
-        dialog.messageText() shouldBe withProviderHint(UNKNOWN_MESSAGE)
-    }
-
-    @Test
-    fun `configureFor Unknown without a status code shows the generic unknown error`() {
-        val dialog = dialogFor(themedActivity(), GenerateURLError.Unknown())
-
-        dialog.titleText() shouldBe "Error"
-        dialog.messageText() shouldBe withProviderHint(UNKNOWN_MESSAGE)
-    }
-
-    @Test
-    fun `configureFor adds the provider hint to rate limit errors`() {
+    fun `a code outside 100 to 599 is no HTTP status`() {
         val activity = themedActivity()
 
-        dialogFor(activity, GenerateURLError.RateLimitExceeded).messageText() shouldBe withProviderHint(RATE_LIMIT_MESSAGE)
+        listOf(99, 600, 1100).forEach { code ->
+            dialogFor(activity, GenerateURLError.Unknown(code)).messageText() shouldBe "$TRY_AGAIN\n(Code $code)"
+        }
     }
 
     @Test
-    fun `configureFor a rejected key offers the key page and another provider`() {
+    fun `a short plain reply is shown as the words of the provider`() {
         val activity = themedActivity()
-        val dialog = dialogFor(activity, GenerateURLError.KeyRejected(KeyService.Tly))
+        val longest = "a".repeat(150)
 
-        dialog.titleText() shouldBe "Error"
-        dialog.messageText() shouldBe "Your T.LY API key does not work. Check it or remove it."
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).text.toString() shouldBe "Manage API key"
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).text.toString() shouldBe "Other provider"
+        listOf("Alias contains spaces." to "Alias contains spaces.", "Invalid URL.\n" to "Invalid URL.", longest to longest)
+            .forEach { (reply, shown) ->
+                val dialog = dialogFor(activity, GenerateURLError.Custom(statusCode = 400, customMessage = reply))
+                dialog.titleText() shouldBe NOT_SHORTENED
+                dialog.messageText() shouldBe "Reply from is.gd: $shown\n$TRY_AGAIN\n(HTTP 400)"
+            }
     }
 
     @Test
-    fun `configureFor a missing key opens the key page of the service`() {
+    fun `a reply that is long, blank, markup or several lines is left out`() {
         val activity = themedActivity()
-        val dialog = dialogFor(activity, GenerateURLError.KeyMissing(KeyService.Tly))
-
-        dialog.messageText() shouldBe "T.LY creates new links only with your own key. Set up a key, or use another provider."
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).text.toString() shouldBe "Set up"
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
-        idleMainLooper()
-
-        val started = shadowOf(activity).nextStartedActivity
-        started.component?.className shouldBe KeyActivity::class.java.name
-        started.getStringExtra("keyService") shouldBe "Tly"
-    }
-
-    @Test
-    fun `configureFor a missing key opens the provider list for another service`() {
-        val activity = themedActivity()
-        val dialog = dialogFor(activity, GenerateURLError.KeyMissing(KeyService.Tly))
-
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
-        idleMainLooper()
-
-        val started = shadowOf(activity).nextStartedActivity
-        started.component?.className shouldBe ProviderActivity::class.java.name
-        started.getStringExtra(ProviderActivity.KEY_MODE) shouldBe "Select"
-    }
-
-    @Test
-    fun `configureFor shows the simple error message without the provider hint for every remaining named error`() {
-        val activity = themedActivity()
-        val cases =
-            mapOf(
-                GenerateURLError.AliasAlreadyExists to R.string.error_alias_already_exists,
-                GenerateURLError.InvalidURL to R.string.error_invalid_url,
-                GenerateURLError.InvalidAlias to R.string.error_invalid_alias,
-                GenerateURLError.InvalidURLOrAlias to R.string.error_invalid_url_or_alias,
-                GenerateURLError.ServiceOffline to R.string.error_service_offline,
+        val replies =
+            listOf(
+                "",
+                " ",
+                "a".repeat(151),
+                "<html><body>Not Found</body></html>",
+                """{"error":"invalid_url"}""",
+                """["slow down"]""",
+                "Line one\nLine two",
+                "Line one\rLine two",
+                "Line one\u2028Line two",
+                "Line one\u2029Line two",
+                "Line one\u0085Line two",
             )
 
-        cases.forEach { (error, expectedMessageRes) ->
-            val dialog = dialogFor(activity, error)
-            dialog.titleText() shouldBe "Error"
-            dialog.messageText() shouldBe activity.getString(expectedMessageRes)
+        replies.forEach { reply ->
+            withClue(reply) {
+                dialogFor(activity, GenerateURLError.Custom(statusCode = 400, customMessage = reply)).messageText() shouldBe
+                    "$TRY_AGAIN\n(HTTP 400)"
+            }
         }
     }
 
     private companion object {
-        const val REJECTED_MESSAGE = "The provider rejected the request."
-        const val REFUSED_MESSAGE = "The provider refused access."
-        const val NOT_HANDLED_MESSAGE = "This provider can't handle requests right now. It may be down or discontinued."
-        const val RATE_LIMIT_MESSAGE =
-            "Rate limit exceeded. Please wait at least 5 minutes before making the next request. " +
-                "Otherwise, you may be blocked from using this service."
-        const val UNAVAILABLE_MESSAGE = "Service currently unavailable. Please try again later."
-        const val UNKNOWN_MESSAGE = "Unknown error"
+        const val NOT_SHORTENED = "is.gd did not shorten the link"
+        const val MAY_EXIST = "The short link may exist anyway. Trying again can create a second one."
+        const val TRY_AGAIN = "Your entries are kept. Try again, or use another provider."
+        const val WAIT = "Too many links in a short time. Your entries are kept. Wait a few minutes, or use another provider."
     }
 }

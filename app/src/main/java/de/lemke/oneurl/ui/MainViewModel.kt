@@ -19,8 +19,10 @@ package de.lemke.oneurl.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.lemke.oneurl.data.DeletedURLs
 import de.lemke.oneurl.domain.DeleteURLUseCase
 import de.lemke.oneurl.domain.ObserveURLsUseCase
+import de.lemke.oneurl.domain.RestoreURLsUseCase
 import de.lemke.oneurl.domain.UpdateURLUseCase
 import de.lemke.oneurl.domain.model.URL
 import dev.oneuiproject.oneui.layout.ToolbarLayout.AllSelectorState
@@ -36,6 +38,8 @@ class MainViewModel @Inject constructor(
     private val observeURLs: ObserveURLsUseCase,
     private val deleteURL: DeleteURLUseCase,
     private val updateURL: UpdateURLUseCase,
+    private val restoreURLs: RestoreURLsUseCase,
+    private val messages: ListMessages,
 ) : ViewModel() {
     val state: StateFlow<MainUiState>
         field = MutableStateFlow(MainUiState())
@@ -48,6 +52,8 @@ class MainViewModel @Inject constructor(
 
     val allSelectorState: StateFlow<AllSelectorState>
         field = MutableStateFlow(AllSelectorState())
+
+    val message: StateFlow<ListMessage> get() = messages.message
 
     private var previousSnapshot: ScrollSnapshot? = null
 
@@ -91,8 +97,17 @@ class MainViewModel @Inject constructor(
     }
 
     fun delete(urls: List<URL>) {
-        viewModelScope.launch { deleteURL(urls) }
+        viewModelScope.launch {
+            val deleted = deleteURL(urls)
+            if (deleted.count > 0) messages.post(ListMessage.LinksDeleted(deleted))
+        }
     }
+
+    fun restore(deleted: DeletedURLs) {
+        viewModelScope.launch { restoreURLs(deleted) }
+    }
+
+    fun onMessageHandled(message: ListMessage.Content) = messages.onHandled(message)
 
     fun setAllSelectorState(state: AllSelectorState) {
         allSelectorState.value = state

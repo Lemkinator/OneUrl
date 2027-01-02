@@ -20,12 +20,15 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST
+import android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import androidx.core.widget.SeslScrollable
 import androidx.core.widget.addTextChangedListener
 import androidx.lifecycle.Lifecycle.State.RESUMED
+import com.google.android.material.textfield.TextInputLayout
 import dagger.hilt.android.AndroidEntryPoint
 import de.lemke.commonutils.ui.utils.collectState
 import de.lemke.commonutils.ui.utils.copyToClipboard
@@ -36,13 +39,12 @@ import de.lemke.commonutils.ui.utils.singleLaunchActivity
 import de.lemke.commonutils.ui.utils.toast
 import de.lemke.oneurl.R
 import de.lemke.oneurl.databinding.ActivityAddUrlBinding
-import de.lemke.oneurl.domain.model.AliasConfig
 import de.lemke.oneurl.domain.model.CleaningFeature
-import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.KeyService
 import de.lemke.oneurl.domain.model.ProcessedURL
 import de.lemke.oneurl.domain.model.RemovalReason
 import de.lemke.oneurl.domain.model.ShorteningProvider
+import de.lemke.oneurl.ui.AddURLViewModel.Companion.KEY_URL
 import de.lemke.oneurl.ui.ProviderInfoBottomSheet.Companion.showProviderInfoBottomSheet
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
 import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
@@ -57,6 +59,13 @@ class AddURLActivity : AbsFloatingScrollActivity() {
     private lateinit var binding: ActivityAddUrlBinding
     private val providerRow by lazy { ProviderRow(binding.providerSelection) }
     private val viewModel: AddURLViewModel by viewModels()
+    private val inputLayouts by lazy {
+        listOf(
+            binding.textInputLayoutURL,
+            binding.textInputLayoutAlias,
+            binding.textInputLayoutDescription,
+        )
+    }
     private var isInitialized = false
     private var renderedLink: ProcessedURL? = null
 
@@ -65,7 +74,11 @@ class AddURLActivity : AbsFloatingScrollActivity() {
         binding = ActivityAddUrlBinding.inflate(layoutInflater)
         setContentView(binding.root)
         initFooterButton()
-        focusAfterFirstLayout(binding.editTextURL, savedInstanceState)
+        if (intent.hasExtra(KEY_URL)) {
+            window.setSoftInputMode(SOFT_INPUT_STATE_HIDDEN or (window.attributes.softInputMode and SOFT_INPUT_MASK_ADJUST))
+        } else {
+            focusAfterFirstLayout(binding.editTextURL, savedInstanceState)
+        }
         collectState()
         collectState(viewModel.outcome, minActiveState = RESUMED) { if (it is AddUrlOutcome.Result) onOutcome(it) }
     }
@@ -86,7 +99,9 @@ class AddURLActivity : AbsFloatingScrollActivity() {
             renderMissingKey(state.missingKey)
             renderCleaningSwitches(state.cleaningFeatures)
             renderCleanedLink(state.cleaned)
+            binding.pasteButton.isVisible = state.isLinkEmpty
             renderLoadingState(state)
+            renderInputErrors(state)
         }
 
     private fun onOutcome(result: AddUrlOutcome.Result) {
@@ -95,8 +110,12 @@ class AddURLActivity : AbsFloatingScrollActivity() {
                 showAlreadyShortenedDialog(result.shortURL)
             }
 
+            AddUrlOutcome.InputRejected -> {
+                focusRejectedField()
+            }
+
             is AddUrlOutcome.Failed -> {
-                showErrorDialog(result.error)
+                showErrorDialog(result)
             }
 
             is AddUrlOutcome.Copy -> {
@@ -105,7 +124,6 @@ class AddURLActivity : AbsFloatingScrollActivity() {
             }
 
             AddUrlOutcome.Saved -> {
-                toast(R.string.url_added)
                 finishAfterTransition()
             }
         }
@@ -120,8 +138,43 @@ class AddURLActivity : AbsFloatingScrollActivity() {
         binding.editTextURL.addTextChangedListener { text -> viewModel.onLongURLChanged(text.toString()) }
         binding.editTextAlias.addTextChangedListener { text -> viewModel.onAliasChanged(text.toString()) }
         binding.editTextDescription.addTextChangedListener { text -> viewModel.onDescriptionChanged(text.toString()) }
+        binding.pasteButton.setOnClickListener { paste() }
+        binding.form.viewTreeObserver.addOnGlobalFocusChangeListener { _, _ -> revealFocusedFieldAfterLayout() }
+        binding.form.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (bottom - top != oldBottom - oldTop) revealFocusedFieldAfterLayout()
+        }
         initCleaningSwitches()
-        binding.providerSelection.onSingleLaunchClick { singleLaunchActivity(ProviderActivity.intent(this, ProviderScreenMode.Select)) }
+        binding.providerSelection.onSingleLaunchClick { selectProvider() }
+    }
+
+    private fun selectProvider() {
+        singleLaunchActivity(ProviderActivity.intent(this, ProviderScreenMode.Select))
+    }
+
+    private fun revealFocusedFieldAfterLayout() {
+        binding.form.post(::revealFocusedField)
+    }
+
+    /** With the keyboard open in landscape less than one field stays free, and One UI then leaves the field under a bar or off the page. */
+    private fun revealFocusedField() {
+        val field = inputLayouts.firstOrNull { it.hasFocus() } ?: return
+        val belowButtonTop = field.bottomInWindow() - binding.addUrlFooterContainer.topInWindow()
+        val belowPageTop = field.topInWindow() - binding.form.topInWindow()
+        binding.form.scrollBy(0, belowButtonTop.coerceAtLeast(belowPageTop.coerceAtMost(0)))
+    }
+
+    private fun View.topInWindow(): Int = IntArray(2).also(::getLocationInWindow)[1]
+
+    private fun View.bottomInWindow(): Int = topInWindow() + height
+
+    private fun paste() {
+        val text = clipboardText()
+        if (text.isNullOrBlank()) {
+            toast(R.string.error_clipboard_empty)
+        } else {
+            binding.editTextURL.setText(text)
+            binding.editTextURL.setSelection(binding.editTextURL.length())
+        }
     }
 
     private fun updateProvider(provider: ShorteningProvider) {
@@ -216,63 +269,43 @@ class AddURLActivity : AbsFloatingScrollActivity() {
     }
 
     private fun submit() {
-        val longURLRaw = binding.editTextURL.text.toString()
-        if (longURLRaw.isBlank()) {
-            binding.editTextURL.error = getString(R.string.error_empty_url)
-            return
-        }
-        val alias =
-            binding.editTextAlias.text
-                .toString()
-                .trim()
-        val provider = viewModel.state.value.selectedProvider
-        val aliasConfig = provider.aliasConfig
-        if (alias.isNotBlank() && aliasConfig != null && !isAliasValid(alias, aliasConfig)) return
-        viewModel.submit(longURLRaw, alias, binding.editTextDescription.text.toString())
+        viewModel.submit(
+            longURLRaw = binding.editTextURL.text.toString(),
+            alias = binding.editTextAlias.text.toString(),
+            description = binding.editTextDescription.text.toString(),
+        )
     }
 
-    private fun isAliasValid(
-        alias: String,
-        config: AliasConfig,
-    ): Boolean =
-        when {
-            config.aliasLength(alias) < config.minAliasLength -> {
-                binding.editTextAlias.error =
-                    resources.getQuantityString(R.plurals.error_alias_too_short, config.minAliasLength, config.minAliasLength)
-                false
-            }
+    private fun focusRejectedField() {
+        val field = if (viewModel.state.value.linkError != null) binding.editTextURL else binding.editTextAlias
+        field.requestFocus()
+    }
 
-            config.aliasLength(alias) > config.maxAliasLength -> {
-                binding.editTextAlias.error = getString(R.string.error_alias_too_long, config.maxAliasLength)
-                false
-            }
+    private fun renderInputErrors(state: AddUrlUiState) {
+        binding.textInputLayoutURL.showError(state.linkError?.text(resources))
+        binding.textInputLayoutAlias.showError(state.aliasError?.text(resources))
+    }
 
-            !config.isAliasValid(alias) -> {
-                binding.editTextAlias.error = getString(R.string.error_invalid_alias_allowed_characters, config.allowedAliasCharacters)
-                false
-            }
-
-            else -> {
-                true
-            }
-        }
+    private fun TextInputLayout.showError(text: String?) {
+        error = text
+        // An enabled error keeps an empty line below the field.
+        isErrorEnabled = text != null
+    }
 
     private fun showAlreadyShortenedDialog(shortURL: String) {
         AlertDialog
             .Builder(this)
-            .setTitle(commonutilsAndroidR.string.commonutils_error)
-            .setMessage(R.string.error_url_already_exists)
+            .setTitle(R.string.error_url_already_exists)
             .setNeutralButton(commonutilsAndroidR.string.commonutils_ok, null)
             .setPositiveButton(R.string.to_url) { _, _ ->
                 singleLaunchActivity(Intent(this, URLActivity::class.java).putExtra(KEY_SHORT_URL, shortURL))
             }.showOnce(ALREADY_SHORTENED_DIALOG_TAG)
     }
 
-    private fun showErrorDialog(error: GenerateURLError) {
+    private fun showErrorDialog(failure: AddUrlOutcome.Failed) {
         AlertDialog
             .Builder(this)
-            .setNeutralButton(commonutilsAndroidR.string.commonutils_ok, null)
-            .apply { configureFor(error) }
+            .apply { configureFor(failure, onChangeProvider = ::selectProvider, onTryAgain = ::submit) }
             .showOnce(ERROR_DIALOG_TAG)
     }
 

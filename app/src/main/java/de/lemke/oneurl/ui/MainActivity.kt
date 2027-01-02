@@ -37,6 +37,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.widget.SeslScrollable
+import androidx.lifecycle.Lifecycle.State.RESUMED
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ItemTouchHelper.END
 import androidx.recyclerview.widget.ItemTouchHelper.START
@@ -69,6 +70,7 @@ import de.lemke.oneurl.R
 import de.lemke.oneurl.databinding.ActivityMainBinding
 import de.lemke.oneurl.domain.GetQRCodeThumbnailUseCase
 import de.lemke.oneurl.openLeakCanary
+import de.lemke.oneurl.ui.AddURLViewModel.Companion.KEY_URL
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
 import de.lemke.oneurl.ui.URLActivity.Companion.KEY_HIGHLIGHT_TEXT
 import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
@@ -102,6 +104,9 @@ class MainActivity : AbsFloatingScrollActivity() {
     @Inject
     lateinit var clock: Clock
 
+    @Inject
+    lateinit var sharedLink: SharedLink
+
     private lateinit var binding: ActivityMainBinding
     private val viewModel: MainViewModel by viewModels()
     private val urlAdapter: URLAdapter by lazy {
@@ -114,6 +119,7 @@ class MainActivity : AbsFloatingScrollActivity() {
         )
     }
 
+    private val messageBar by lazy { ListMessageBar(this, onUndo = viewModel::restore, onHandled = viewModel::onMessageHandled) }
     private val linkCard by lazy { LinkCardDecoration(this) }
     private var hasDrawer = false
 
@@ -160,12 +166,17 @@ class MainActivity : AbsFloatingScrollActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
-        onboardIfNeeded(
-            BuildConfig.VERSION_CODE,
-            BuildConfig.VERSION_NAME,
-            settings,
-            allowSkip = BuildConfig.FIRST_RUN_SKIPPABLE,
-        ) ?: return
+        val appStart =
+            onboardIfNeeded(
+                BuildConfig.VERSION_CODE,
+                BuildConfig.VERSION_NAME,
+                settings,
+                allowSkip = BuildConfig.FIRST_RUN_SKIPPABLE,
+            )
+        if (appStart == null) {
+            linkText(intent)?.let(sharedLink::keep)
+            return
+        }
         splashScreen.setKeepOnScreenCondition { !viewModel.state.value.isUIReady }
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -255,10 +266,12 @@ class MainActivity : AbsFloatingScrollActivity() {
         collectState()
         if (savedInstanceState == null && intent.flags and FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
             checkIntent(intent, hasOwnTask = isTaskRoot)
+            sharedLink.take()?.let { openAddUrl(it, hasOwnTask = isTaskRoot) }
         }
     }
 
-    private fun collectState() =
+    private fun collectState() {
+        collectState(viewModel.message, minActiveState = RESUMED) { if (it is ListMessage.Content) messageBar.display(it) }
         collectState(viewModel.state) { state ->
             if (!state.isUIReady) return@collectState
             urlAdapter.submitList(state.urls) {
@@ -267,6 +280,7 @@ class MainActivity : AbsFloatingScrollActivity() {
             }
             updateRecyclerView(state.urls)
         }
+    }
 
     private fun revealPending() {
         val shortURL = viewModel.state.value.reveal ?: return
@@ -284,21 +298,28 @@ class MainActivity : AbsFloatingScrollActivity() {
         intent: Intent,
         hasOwnTask: Boolean,
     ) {
-        val sharedText = intent.getCharSequenceExtra(EXTRA_TEXT)?.toString()
-        val selectedText = intent.getCharSequenceExtra(EXTRA_PROCESS_TEXT)?.toString()
-        if (intent.action == ACTION_SEND && "text/plain" == intent.type && !sharedText.isNullOrBlank()) {
-            openAboveList(addUrlIntent(sharedText), hasOwnTask) { singleLaunchActivity(it) }
-        }
-        if (intent.action == ACTION_PROCESS_TEXT && !selectedText.isNullOrBlank()) {
-            openAboveList(addUrlIntent(selectedText), hasOwnTask) { singleLaunchActivity(it) }
-        }
+        linkText(intent)?.let { openAddUrl(it, hasOwnTask) }
         intent.tappedFile?.let { file ->
             val settings = Intent(this, CommonUtilsSettingsActivity::class.java).putTappedFile(this, file)
             openAboveList(settings, hasOwnTask) { popOverOrStartActivity(it) }
         }
     }
 
-    private fun addUrlIntent(url: String) = Intent(this, AddURLActivity::class.java).putExtra("url", url)
+    /** The text that another app shared or the user selected. */
+    private fun linkText(intent: Intent): String? {
+        val text =
+            when {
+                intent.action == ACTION_SEND && intent.type == "text/plain" -> intent.getCharSequenceExtra(EXTRA_TEXT)
+                intent.action == ACTION_PROCESS_TEXT -> intent.getCharSequenceExtra(EXTRA_PROCESS_TEXT)
+                else -> null
+            }
+        return text?.takeUnless(CharSequence::isBlank)?.toString()
+    }
+
+    private fun openAddUrl(
+        text: String,
+        hasOwnTask: Boolean,
+    ) = openAboveList(Intent(this, AddURLActivity::class.java).putExtra(KEY_URL, text), hasOwnTask) { singleLaunchActivity(it) }
 
     private fun openAboveList(
         target: Intent,
@@ -342,11 +363,12 @@ class MainActivity : AbsFloatingScrollActivity() {
 
     private fun placeAddButton() {
         val density = resources.displayMetrics.density
+        val pillTop = binding.drawerLayout.getBottomOcclusion() / density
         val placement =
             AddButtonPlacement.of(
                 pageWidth = binding.addFabContainer.width / density,
                 pillWidth = resources.getDimension(designR.dimen.oui_des_home_search_view_width) / density,
-                pillTop = binding.drawerLayout.getBottomOcclusion() / density,
+                pillTop = pillTop,
             )
         binding.addFab.updateLayoutParams<MarginLayoutParams> {
             marginEnd = placement.end.dpToPx(resources) - binding.addFabContainer.paddingEnd
@@ -354,6 +376,7 @@ class MainActivity : AbsFloatingScrollActivity() {
         binding.addFabContainer.updateLayoutParams<MarginLayoutParams> {
             bottomMargin = placement.bottom.dpToPx(resources) - binding.addFabContainer.paddingBottom
         }
+        messageBar.floatAbove((if (binding.addFab.isVisible) placement.top else pillTop).dpToPx(resources))
         val spaceBelow = placement.spaceBelowLinks.dpToPx(resources)
         if (linkCard.spaceBelow == spaceBelow) return
         linkCard.spaceBelow = spaceBelow
@@ -445,11 +468,11 @@ class MainActivity : AbsFloatingScrollActivity() {
             onSwiped = { position, swipeDirection, _ ->
                 val url = urlAdapter.getItemByPosition(position)
                 if (swipeDirection == START) {
-                    toast(R.string.add_to_fav)
+                    toast(R.string.added_to_fav)
                     viewModel.setFavorite(url, true)
                 }
                 if (swipeDirection == END) {
-                    toast(R.string.remove_from_fav)
+                    toast(R.string.removed_from_fav)
                     viewModel.setFavorite(url, false)
                 }
                 true

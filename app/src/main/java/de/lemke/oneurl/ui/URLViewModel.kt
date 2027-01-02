@@ -42,6 +42,7 @@ class URLViewModel @Inject constructor(
     private val setFavorite: SetFavoriteUseCase,
     private val deleteURL: DeleteURLUseCase,
     private val getVisitCount: GetVisitCountUseCase,
+    private val messages: ListMessages,
 ) : ViewModel() {
     val state: StateFlow<UrlDetailUiState>
         field = MutableStateFlow(UrlDetailUiState())
@@ -89,7 +90,8 @@ class URLViewModel @Inject constructor(
     fun delete() {
         val url = state.value.url ?: return
         viewModelScope.launch {
-            deleteURL(url)
+            val deleted = deleteURL(url)
+            if (deleted.count > 0) messages.post(ListMessage.LinksDeleted(deleted))
             exit.value = UrlDetailExit.Deleted
         }
     }

@@ -61,6 +61,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 import dev.oneuiproject.oneui.design.R as designR
 
 @HiltAndroidTest
@@ -156,6 +157,7 @@ class MainActivitySelectionTest {
             onView(withText("https://da.gd/swipestart1")).perform(swipeLeft())
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
             runBlocking { urlRepository.getURL(url.shortURL)?.favorite } shouldBe true
+            ShadowToast.getTextOfLatestToast() shouldBe "Added to favorites"
         }
     }
 
@@ -167,6 +169,7 @@ class MainActivitySelectionTest {
             onView(withText("https://da.gd/swipeend1")).perform(swipeRight())
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
             runBlocking { urlRepository.getURL(url.shortURL)?.favorite } shouldBe false
+            ShadowToast.getTextOfLatestToast() shouldBe "Removed from favorites"
         }
     }
 

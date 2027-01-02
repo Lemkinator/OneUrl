@@ -17,6 +17,7 @@
 package de.lemke.oneurl.ui
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.util.Log
@@ -39,121 +40,127 @@ private const val MAX_HTTP_STATUS = 599
 private val HTTP_STATUS_RANGE = MIN_HTTP_STATUS..MAX_HTTP_STATUS
 private val SERVER_ERROR_RANGE = HttpStatusCode.INTERNAL_SERVER_ERROR..MAX_HTTP_STATUS
 
-internal fun AlertDialog.Builder.configureFor(error: GenerateURLError) {
+/** What happened, as a [title] that takes the name of the provider, and what to do next. */
+private class FailureTexts(
+    @StringRes val title: Int,
+    @StringRes val advice: Int = R.string.error_advice_try_again,
+    val reason: String? = null,
+    val statusCode: Int? = null,
+)
+
+internal fun AlertDialog.Builder.configureFor(
+    failure: AddUrlOutcome.Failed,
+    onChangeProvider: () -> Unit,
+    onTryAgain: () -> Unit,
+) {
+    val error = failure.error
+    if (error is GenerateURLError.BlacklistedURL && error.message != null) {
+        configureReportedLink(error)
+        return
+    }
+    configureTexts(failure.providerName, context.textsOf(error, failure.providerName))
     when (error) {
-        GenerateURLError.NoInternet -> configureNoInternet()
-        is GenerateURLError.BlacklistedURL -> configureBlacklisted(error)
-        is GenerateURLError.ServiceTemporarilyUnavailable -> configureServiceUnavailable(error)
-        is GenerateURLError.Custom -> configureProviderError(error.statusCode, error.customMessage)
-        is GenerateURLError.Unknown -> configureProviderError(error.statusCode, providerText = null)
-        GenerateURLError.RateLimitExceeded -> configureSimpleProviderError(R.string.error_rate_limit_exceeded)
-        GenerateURLError.AliasAlreadyExists -> configureSimpleError(R.string.error_alias_already_exists)
-        GenerateURLError.InvalidURL -> configureSimpleError(R.string.error_invalid_url)
-        is GenerateURLError.URLTooLong -> configureURLTooLong(error)
-        is GenerateURLError.Timeout -> configureTimeout(error)
-        GenerateURLError.InvalidAlias -> configureSimpleError(R.string.error_invalid_alias)
-        GenerateURLError.InvalidURLOrAlias -> configureSimpleError(R.string.error_invalid_url_or_alias)
-        GenerateURLError.ServiceOffline -> configureSimpleError(R.string.error_service_offline)
-        is GenerateURLError.KeyMissing -> configureKeyError(error.service, R.string.error_key_missing, R.string.set_up)
-        is GenerateURLError.KeyRejected -> configureKeyError(error.service, R.string.error_key_rejected, R.string.manage_api_key)
+        is GenerateURLError.KeyMissing -> setKeyPageButton(R.string.set_up, error.service)
+        is GenerateURLError.KeyRejected -> setKeyPageButton(R.string.manage_api_key, error.service)
+        else -> setPositiveButton(R.string.try_again) { _, _ -> onTryAgain() }
+    }
+    if (error == GenerateURLError.NoInternet) {
+        setNegativeButton(commonutilsR.string.commonutils_settings) { _, _ -> context.openWirelessSettings() }
+    } else {
+        setNegativeButton(R.string.change_provider) { _, _ -> onChangeProvider() }
     }
 }
 
-private fun AlertDialog.Builder.configureSimpleError(
-    @StringRes messageRes: Int,
-) {
-    setTitle(commonutilsAndroidR.string.commonutils_error)
-    setMessage(messageRes)
-}
-
-private fun AlertDialog.Builder.configureKeyError(
+private fun AlertDialog.Builder.setKeyPageButton(
+    @StringRes label: Int,
     service: KeyService,
-    @StringRes messageRes: Int,
-    @StringRes keyPageLabel: Int,
 ) {
-    setTitle(commonutilsAndroidR.string.commonutils_error)
-    setMessage(this.context.getString(messageRes, service.title))
-    setPositiveButton(keyPageLabel) { _, _ -> this.context.singleLaunchActivity(KeyActivity.intent(this.context, service)) }
-    setNegativeButton(R.string.other_provider) { _, _ ->
-        this.context.singleLaunchActivity(ProviderActivity.intent(this.context, ProviderScreenMode.Select))
+    setPositiveButton(label) { _, _ -> this.context.singleLaunchActivity(KeyActivity.intent(this.context, service)) }
+}
+
+private fun Context.openWirelessSettings() {
+    try {
+        singleLaunchActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS))
+    } catch (e: ActivityNotFoundException) {
+        Log.e("AddURLErrorDialogs", "could not open wireless settings", e)
+        toast(commonutilsAndroidR.string.commonutils_error)
     }
 }
 
-private fun AlertDialog.Builder.configureSimpleProviderError(
-    @StringRes messageRes: Int,
-) {
-    setTitle(commonutilsAndroidR.string.commonutils_error)
-    setProviderErrorMessage(this.context.getString(messageRes))
-}
-
-private fun AlertDialog.Builder.configureURLTooLong(error: GenerateURLError.URLTooLong) {
-    setTitle(commonutilsAndroidR.string.commonutils_error)
-    setMessage(
-        this.context.resources.getQuantityString(R.plurals.error_url_too_long, error.maxLength, error.providerName, error.maxLength),
-    )
-}
-
-private fun AlertDialog.Builder.configureTimeout(error: GenerateURLError.Timeout) {
-    setTitle(commonutilsAndroidR.string.commonutils_error)
-    setMessage(this.context.getString(R.string.error_timeout, error.providerName))
-}
-
-private fun AlertDialog.Builder.configureNoInternet() {
-    setTitle(R.string.no_internet)
-    setMessage(R.string.no_internet_text)
-    setPositiveButton(commonutilsR.string.commonutils_settings) { _, _ ->
-        try {
-            this.context.singleLaunchActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS))
-        } catch (e: ActivityNotFoundException) {
-            Log.e("AddURLErrorDialogs", "could not open wireless settings", e)
-            this.context.toast(commonutilsAndroidR.string.commonutils_error)
-        }
-    }
-}
-
-private fun AlertDialog.Builder.configureBlacklisted(error: GenerateURLError.BlacklistedURL) {
-    setTitle(commonutilsAndroidR.string.commonutils_error)
-    setMessage(error.message ?: this.context.getString(R.string.error_blacklisted_url))
+private fun AlertDialog.Builder.configureReportedLink(error: GenerateURLError.BlacklistedURL) {
+    setTitle(R.string.error_link_reported)
+    setMessage(error.message)
+    setNeutralButton(commonutilsAndroidR.string.commonutils_ok, null)
     if (error.urlhausLink != null) setPositiveButton(R.string.url_safety_urlhaus) { _, _ -> this.context.openURL(error.urlhausLink) }
     if (error.virustotalLink != null) {
         setNegativeButton(R.string.url_safety_virustotal) { _, _ -> this.context.openURL(error.virustotalLink) }
     }
 }
 
-private fun AlertDialog.Builder.configureServiceUnavailable(error: GenerateURLError.ServiceTemporarilyUnavailable) {
-    setTitle(R.string.error_service_unavailable)
-    setProviderErrorMessage(this.context.getString(R.string.error_service_unavailable_text))
-    setPositiveButton(commonutilsR.string.commonutils_more_information) { _, _ -> this.context.openURL(error.providerBaseURL) }
-}
-
-private fun AlertDialog.Builder.configureProviderError(
-    statusCode: Int?,
-    providerText: String?,
+private fun AlertDialog.Builder.configureTexts(
+    providerName: String,
+    texts: FailureTexts,
 ) {
-    setTitle(
-        when (statusCode) {
-            null -> this.context.getString(commonutilsAndroidR.string.commonutils_error)
-            in HTTP_STATUS_RANGE -> this.context.getString(R.string.error_with_http_status, statusCode)
-            else -> this.context.getString(R.string.error_with_code, statusCode)
-        },
-    )
-    setProviderErrorMessage(
-        providerText.orEmpty().trim().takeIf(String::isShortPlainText) ?: this.context.getString(statusMessageRes(statusCode)),
+    setTitle(context.getString(texts.title, providerName))
+    setMessage(
+        listOfNotNull(texts.reason, context.getString(texts.advice), texts.statusCode?.let(context::codeText)).joinToString("\n"),
     )
 }
 
-private fun AlertDialog.Builder.setProviderErrorMessage(message: String) {
-    setMessage("$message\n${this.context.getString(R.string.error_try_another_provider)}")
-}
+private fun Context.textsOf(
+    error: GenerateURLError.ServiceError,
+    providerName: String,
+): FailureTexts =
+    when (error) {
+        GenerateURLError.NoInternet -> FailureTexts(R.string.no_internet, R.string.entries_kept)
+        is GenerateURLError.Timeout -> unansweredTexts(R.string.error_not_responding)
+        GenerateURLError.ServiceOffline -> unansweredTexts(R.string.error_unreachable, R.string.error_advice_connection)
+        is GenerateURLError.ServiceTemporarilyUnavailable -> FailureTexts(R.string.error_service_unavailable)
+        GenerateURLError.RateLimitExceeded -> FailureTexts(R.string.error_limit_reached, R.string.error_advice_wait)
+        GenerateURLError.InvalidURL -> FailureTexts(R.string.error_link_not_accepted, R.string.error_advice_check_link)
+        GenerateURLError.InvalidURLOrAlias -> FailureTexts(R.string.error_input_not_accepted, R.string.error_advice_without_alias)
+        is GenerateURLError.BlacklistedURL -> FailureTexts(R.string.error_link_blocked, R.string.error_advice_change_provider)
+        is GenerateURLError.KeyMissing -> keyTexts(R.string.error_key_missing, error.service)
+        is GenerateURLError.KeyRejected -> keyTexts(R.string.error_key_rejected, error.service)
+        is GenerateURLError.Custom -> statusTexts(error.statusCode, replyOf(providerName, error.customMessage))
+        is GenerateURLError.Unknown -> statusTexts(error.statusCode, reason = null)
+    }
+
+/** The request may have arrived: Volley reports a connection that drops after sending like one that never opened. */
+private fun Context.unansweredTexts(
+    @StringRes title: Int,
+    @StringRes advice: Int = R.string.error_advice_try_again,
+): FailureTexts = FailureTexts(title, advice, getString(R.string.error_may_exist))
+
+private fun Context.keyTexts(
+    @StringRes reason: Int,
+    service: KeyService,
+): FailureTexts = FailureTexts(R.string.error_not_shortened, R.string.entries_kept, getString(reason, service.title))
+
+private fun statusTexts(
+    statusCode: Int?,
+    reason: String?,
+): FailureTexts =
+    when (statusCode) {
+        HttpStatusCode.TOO_MANY_REQUESTS -> {
+            FailureTexts(R.string.error_limit_reached, R.string.error_advice_wait, reason, statusCode)
+        }
+
+        HttpStatusCode.NOT_FOUND, in SERVER_ERROR_RANGE -> {
+            FailureTexts(R.string.error_service_unavailable, reason = reason, statusCode = statusCode)
+        }
+
+        else -> {
+            FailureTexts(R.string.error_not_shortened, reason = reason, statusCode = statusCode)
+        }
+    }
+
+private fun Context.replyOf(
+    providerName: String,
+    reply: String,
+): String? = reply.trim().takeIf(String::isShortPlainText)?.let { getString(R.string.error_reply, providerName, it) }
+
+private fun Context.codeText(statusCode: Int): String =
+    getString(if (statusCode in HTTP_STATUS_RANGE) R.string.error_http_status else R.string.error_code, statusCode)
 
 private fun String.isShortPlainText(): Boolean = isNotEmpty() && length <= MAX_PROVIDER_TEXT_LENGTH && none { it in MARKUP_AND_LINE_BREAKS }
-
-private fun statusMessageRes(statusCode: Int?): Int =
-    when (statusCode) {
-        HttpStatusCode.BAD_REQUEST -> R.string.error_request_rejected
-        HttpStatusCode.UNAUTHORIZED, HttpStatusCode.FORBIDDEN -> R.string.error_access_refused
-        HttpStatusCode.NOT_FOUND -> R.string.error_provider_cannot_handle_requests
-        HttpStatusCode.TOO_MANY_REQUESTS -> R.string.error_rate_limit_exceeded
-        in SERVER_ERROR_RANGE -> R.string.error_service_unavailable_text
-        else -> R.string.error_unknown
-    }

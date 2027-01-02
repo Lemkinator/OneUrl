@@ -167,7 +167,7 @@ class SettingsBackupTest {
 
         ActivityScenario.launch<CommonUtilsSettingsActivity>(tap).use {
             idleMainLooper()
-            latestDialog().message() shouldContain "URLs: 2 entries"
+            latestDialog().message() shouldContain "Links: 2 entries"
             storedURLs() shouldBe emptyList()
 
             latestDialog().click(AlertDialog.BUTTON_POSITIVE)

@@ -93,6 +93,18 @@ through `CheckURLSafetyUseCase` over `UrlhausClient`, and creates through `Short
 URLViewModel, GenerateQRCodeViewModel, ShortURLQRCodeViewModel, ProviderViewModel, KeyViewModel), observing their state via coroutines and StateFlow rather
 than calling use cases directly. `AddURLViewModel` shows what `ProcessLongURLUseCase` changes about the typed text as `cleaned`; its four switches write `UserSettings`, and the Add-URL screen is the only place that offers them.
 
+**Add-URL errors** — `GenerateURLError` splits into `InputError`, which `AddURLViewModel` puts under its field as `linkError` or `aliasError`
+(`AddURLInputErrors.kt`), and `ServiceError`, which reaches the dialog of `AddURLErrorDialogs.kt` with the name of the provider. A success
+and a newly shared link clear the stored entries; a failure keeps them.
+
+**Messages over the list** — the singleton `ListMessages` holds what just happened (`ListMessage`: link created, links deleted) until the
+snackbar of `ListMessageBar` in `MainActivity` is gone, so a page that closes itself can report there. `URLRepository.deleteURLs` returns
+the rows as stored (`DeletedURLs`), and `RestoreURLsUseCase` puts them back for the undo. The singleton `SharedLink` keeps a link shared with
+the first start until the onboarding has ended.
+
+**Texts** — visible texts say "link" and "short link" ("Kurzlink"), never "URL"; only the name OneURL keeps it. German texts avoid "du" and
+never use "Sie". The terms stay as they are.
+
 **QR code export** — `GenerateQRCodeViewModel` and `ShortURLQRCodeViewModel` each compose a common-utils
 `BitmapExportStateHolder`, which runs save, copy, share and the document-picker write through the common-utils `BitmapExporter` and
 exposes them as `export: StateFlow<BitmapExport>`. `Context.launchBitmapExport` is the one screen-side reaction to a result.

@@ -32,6 +32,7 @@ import de.lemke.commonutils.idleMainLooper
 import de.lemke.oneurl.domain.model.Dagd
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.targetURL
+import de.lemke.oneurl.ui.AddUrlOutcome
 import de.lemke.oneurl.ui.configureFor
 import io.kotest.matchers.shouldBe
 import java.util.concurrent.LinkedBlockingQueue
@@ -86,7 +87,7 @@ class GuardedProviderRequestTest {
         val dialog =
             AlertDialog
                 .Builder(activity)
-                .apply { configureFor(error) }
+                .apply { configureFor(AddUrlOutcome.Failed("da.gd", error as GenerateURLError.ServiceError), {}, {}) }
                 .create()
                 .apply { show() }
         idleMainLooper()
@@ -112,7 +113,7 @@ class GuardedProviderRequestTest {
         val error = awaitError()
         shortURLs shouldBe listOf("https://da.gd/abc")
         error shouldBe GenerateURLError.Unknown()
-        dialogTexts(error) shouldBe ("Error" to "Unknown error\nIf this keeps happening, try another provider.")
+        dialogTexts(error) shouldBe ("da.gd did not shorten the link" to "Your entries are kept. Try again, or use another provider.")
     }
 
     @Test
@@ -123,7 +124,12 @@ class GuardedProviderRequestTest {
 
         val error = awaitError()
         error shouldBe GenerateURLError.ServiceOffline
-        dialogTexts(error) shouldBe ("Error" to "The service of this provider is offline. Please use another provider.")
+        dialogTexts(error) shouldBe
+            (
+                "Could not reach da.gd" to
+                    "The short link may exist anyway. Trying again can create a second one.\n" +
+                    "Your entries are kept. Check the connection, or use another provider."
+            )
     }
 
     @Test

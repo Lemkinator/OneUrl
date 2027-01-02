@@ -74,6 +74,7 @@ class AddURLViewModelTest : ShouldSpec(
         lateinit var urlhausClient: FakeUrlhausClient
         lateinit var pageTitleFetcher: FakePageTitleFetcher
         lateinit var shortURLClient: FakeShortURLClient
+        lateinit var messages: ListMessages
         lateinit var apiKeys: FakeApiKeyStore
 
         fun newViewModel(savedStateHandle: SavedStateHandle = SavedStateHandle()) =
@@ -93,6 +94,7 @@ class AddURLViewModelTest : ShouldSpec(
                     AddURLUseCase(repository, UnconfinedTestDispatcher()),
                 ),
                 ProcessLongURLUseCase(userSettings),
+                messages,
                 ObserveServicesWithKeyUseCase(apiKeys),
             )
 
@@ -101,6 +103,7 @@ class AddURLViewModelTest : ShouldSpec(
             userSettings = UserSettings(FakeSharedPreferences(), settingsScope)
             repository = FakeURLRepository()
             networkMonitor = FakeNetworkMonitor()
+            messages = ListMessages()
             urlhausClient = FakeUrlhausClient()
             pageTitleFetcher = FakePageTitleFetcher().apply { titles["https://example.com"] = "title" }
             apiKeys = FakeApiKeyStore()
@@ -135,6 +138,99 @@ class AddURLViewModelTest : ShouldSpec(
             userSettings.lastURL shouldBe "https://intent.example.com"
         }
 
+        should("a newly shared link starts without the alias and the description of the last one") {
+            userSettings.lastURL = "https://previous.example.com"
+            userSettings.lastAlias = "previous-alias"
+            userSettings.lastDescription = "previous description"
+
+            val viewModel = newViewModel(SavedStateHandle(mapOf("url" to "https://intent.example.com")))
+
+            viewModel.state.value.initialAlias shouldBe ""
+            viewModel.state.value.initialDescription shouldBe ""
+            userSettings.lastAlias shouldBe ""
+            userSettings.lastDescription shouldBe ""
+        }
+
+        should("the same shared link keeps its alias and description") {
+            userSettings.lastURL = "https://intent.example.com"
+            userSettings.lastAlias = "alias"
+            userSettings.lastDescription = "description"
+
+            val viewModel = newViewModel(SavedStateHandle(mapOf("url" to "https://intent.example.com")))
+
+            viewModel.state.value.initialAlias shouldBe "alias"
+            viewModel.state.value.initialDescription shouldBe "description"
+        }
+
+        should("a success empties the page for the next link") {
+            val viewModel = newViewModel()
+            viewModel.onLongURLChanged("https://example.com")
+            viewModel.onAliasChanged("alias")
+            viewModel.onDescriptionChanged("description")
+
+            viewModel.submit("https://example.com", "alias", "description")
+
+            listOf(userSettings.lastURL, userSettings.lastAlias, userSettings.lastDescription) shouldBe listOf("", "", "")
+        }
+
+        should("a failure and a duplicate keep the entries") {
+            val viewModel = newViewModel()
+            viewModel.onLongURLChanged("https://example.com")
+            viewModel.onAliasChanged("alias")
+            viewModel.onDescriptionChanged("description")
+            networkMonitor.online = false
+            viewModel.submit("https://example.com", "alias", "description")
+            userSettings.lastURL shouldBe "https://example.com"
+
+            networkMonitor.online = true
+            repository.addURL(testUrl(shortURL = "${provider.baseURL}/alias", provider = provider))
+            viewModel.submit("https://example.com", "alias", "description")
+
+            viewModel.outcome.value shouldBe AddUrlOutcome.AlreadyShortened("${provider.baseURL}/alias")
+            listOf(userSettings.lastURL, userSettings.lastAlias, userSettings.lastDescription) shouldBe
+                listOf("https://example.com", "alias", "description")
+        }
+
+        should("isLinkEmpty follows the text") {
+            val viewModel = newViewModel()
+            viewModel.state.value.isLinkEmpty
+                .shouldBeTrue()
+
+            viewModel.onLongURLChanged("h")
+            viewModel.state.value.isLinkEmpty
+                .shouldBeFalse()
+        }
+
+        should("submit puts an alias the provider refuses under its field") {
+            val viewModel = newViewModel()
+            mapOf(
+                GenerateURLError.AliasAlreadyExists to AliasInputError.Taken,
+                GenerateURLError.InvalidAlias to AliasInputError.NotAccepted(provider.name),
+            ).forEach { (error, aliasError) ->
+                shortURLClient.results[provider] = GenerateURLResult.Failure(error)
+
+                viewModel.submit("https://example.com", "alias", "")
+
+                viewModel.outcome.value shouldBe AddUrlOutcome.InputRejected
+                viewModel.state.value.aliasError shouldBe aliasError
+                viewModel.state.value.linkError shouldBe null
+                viewModel.state.value.isLoading
+                    .shouldBeFalse()
+            }
+            repository.urls shouldBe emptyList()
+        }
+
+        should("submit puts a link that is too long for the provider under its field") {
+            userSettings.selectedShortURLProvider = Zwsim
+            val viewModel = newViewModel()
+
+            viewModel.submit("https://example.com/" + "a".repeat(481), "", "")
+
+            viewModel.outcome.value shouldBe AddUrlOutcome.InputRejected
+            viewModel.state.value.linkError shouldBe LinkInputError.TooLong("zws.im", 500)
+            shortURLClient.created shouldBe emptyList()
+        }
+
         should("selectedProvider updates reactively when selectedShortURLProvider changes") {
             val viewModel = newViewModel()
             val newProvider = ShortURLProviderCompanion.enabled.first { it != ShortURLProviderCompanion.default }
@@ -142,6 +238,25 @@ class AddURLViewModelTest : ShouldSpec(
             userSettings.selectedShortURLProvider = newProvider
 
             viewModel.state.value.selectedProvider shouldBe newProvider
+        }
+
+        should("another provider takes the reason away that names the last one") {
+            userSettings.selectedShortURLProvider = Zwsim
+            val viewModel = newViewModel()
+            viewModel.submit("https://example.com/" + "a".repeat(481), "", "")
+
+            userSettings.selectedShortURLProvider = VgdIsgd.Isgd
+
+            viewModel.state.value.linkError shouldBe null
+        }
+
+        should("another provider keeps the reason that holds for every provider") {
+            val viewModel = newViewModel()
+            viewModel.submit("hallo welt", "", "")
+
+            userSettings.selectedShortURLProvider = Zwsim
+
+            viewModel.state.value.linkError shouldBe LinkInputError.NoLink
         }
 
         should("onLongURLChanged writes lastURL") {
@@ -188,11 +303,11 @@ class AddURLViewModelTest : ShouldSpec(
 
         should("submit holds AlreadyShortened when the alias matches an existing entry's shortURL exactly") {
             val other = testUrl(shortURL = "${provider.baseURL}/other", provider = provider)
-            val exact = testUrl(shortURL = "${provider.baseURL}/my-alias", provider = provider)
+            val exact = testUrl(shortURL = "${provider.baseURL}/my_alias", provider = provider)
             repository = FakeURLRepository(listOf(other, exact))
             val viewModel = newViewModel()
 
-            viewModel.submit("https://example.com", "my-alias", "")
+            viewModel.submit("https://example.com", "my_alias", "")
 
             viewModel.outcome.value shouldBe AddUrlOutcome.AlreadyShortened(exact.shortURL)
             shortURLClient.created shouldBe emptyList()
@@ -218,11 +333,11 @@ class AddURLViewModelTest : ShouldSpec(
             repository = FakeURLRepository(listOf(other))
             val viewModel = newViewModel()
 
-            viewModel.submit("https://example.com", "not-taken", "")
+            viewModel.submit("https://example.com", "not_taken", "")
 
             viewModel.outcome.value shouldBe AddUrlOutcome.Saved
             pageTitleFetcher.requested shouldBe listOf("https://example.com")
-            shortURLClient.created shouldBe listOf(Create(provider, "https://example.com", "not-taken"))
+            shortURLClient.created shouldBe listOf(Create(provider, "https://example.com", "not_taken"))
         }
 
         should("submit fetches the title, checks and generates the URL with the real long URL") {
@@ -278,16 +393,72 @@ class AddURLViewModelTest : ShouldSpec(
             repository.urls.single().longURL shouldBe "https://x.com"
         }
 
-        should("submit holds Failed with InvalidURL for blank text and sends nothing") {
+        should("submit holds the reason for a text without a link and sends nothing") {
             val viewModel = newViewModel()
 
-            viewModel.submit("   ", "", "")
+            listOf(
+                "" to LinkInputError.Empty,
+                "   " to LinkInputError.Empty,
+                "hallo welt" to LinkInputError.NoLink,
+                "https://" to LinkInputError.NoLink,
+            ).forEach { (text, error) ->
+                viewModel.submit(text, "", "")
 
-            viewModel.outcome.value shouldBe AddUrlOutcome.Failed(GenerateURLError.InvalidURL)
+                viewModel.state.value.linkError shouldBe error
+            }
+            viewModel.outcome.value shouldBe AddUrlOutcome.InputRejected
             viewModel.state.value.isLoading
                 .shouldBeFalse()
             shortURLClient.created shouldBe emptyList()
-            repository.urls shouldBe emptyList()
+            urlhausClient.checked shouldBe emptyList()
+        }
+
+        should("submit sends a link with a space behind the host") {
+            val viewModel = newViewModel()
+
+            viewModel.submit("example.com/a b", "", "")
+
+            viewModel.state.value.linkError shouldBe null
+            shortURLClient.created.single().longURL shouldBe "https://example.com/a b"
+        }
+
+        should("submit holds both reasons and sends nothing") {
+            userSettings.selectedShortURLProvider = VgdIsgd.Isgd
+            val viewModel = newViewModel()
+
+            viewModel.submit("hallo welt", " ab ", "")
+
+            viewModel.state.value.linkError shouldBe LinkInputError.NoLink
+            viewModel.state.value.aliasError shouldBe AliasInputError.TooShort(5, "a-z, A-Z, 0-9, _")
+            shortURLClient.created shouldBe emptyList()
+        }
+
+        should("a change of a text takes its own reason away, the same text keeps it") {
+            userSettings.selectedShortURLProvider = VgdIsgd.Isgd
+            val viewModel = newViewModel()
+            viewModel.onLongURLChanged("hallo welt")
+            viewModel.onAliasChanged("ab")
+            viewModel.submit("hallo welt", "ab", "")
+
+            viewModel.onLongURLChanged("hallo welt")
+            viewModel.onAliasChanged("ab")
+            viewModel.state.value.linkError shouldBe LinkInputError.NoLink
+            viewModel.state.value.aliasError shouldBe AliasInputError.TooShort(5, "a-z, A-Z, 0-9, _")
+
+            viewModel.onLongURLChanged("hallo")
+            viewModel.state.value.linkError shouldBe null
+            viewModel.state.value.aliasError shouldBe AliasInputError.TooShort(5, "a-z, A-Z, 0-9, _")
+
+            viewModel.onAliasChanged("abc")
+            viewModel.state.value.aliasError shouldBe null
+        }
+
+        should("submit trims the alias") {
+            val viewModel = newViewModel()
+
+            viewModel.submit("https://example.com", " my_alias ", "")
+
+            shortURLClient.created.single().alias shouldBe "my_alias"
         }
 
         should("submit adds https for a provider without a sanitizer of its own") {
@@ -340,7 +511,7 @@ class AddURLViewModelTest : ShouldSpec(
 
             viewModel.submit("https://example.com", "", "")
 
-            viewModel.outcome.value shouldBe AddUrlOutcome.Failed(GenerateURLError.NoInternet)
+            viewModel.outcome.value shouldBe AddUrlOutcome.Failed(provider.name, GenerateURLError.NoInternet)
             viewModel.state.value.isLoading
                 .shouldBeFalse()
             repository.urls shouldBe emptyList()
@@ -352,7 +523,8 @@ class AddURLViewModelTest : ShouldSpec(
 
             viewModel.submit("https://example.com", "", "")
 
-            viewModel.outcome.value shouldBe AddUrlOutcome.Failed(GenerateURLError.BlacklistedURL("listed", "urlhaus-link", null))
+            viewModel.outcome.value shouldBe
+                AddUrlOutcome.Failed(provider.name, GenerateURLError.BlacklistedURL("listed", "urlhaus-link", null))
             shortURLClient.created shouldBe emptyList()
         }
 
@@ -370,6 +542,7 @@ class AddURLViewModelTest : ShouldSpec(
             saved.title shouldBe "title"
             saved.description shouldBe "my description"
             saved.favorite.shouldBeFalse()
+            messages.message.value shouldBe ListMessage.LinkCreated("https://short.url/abc", "title")
         }
 
         should("submit falls back to an empty title when the page has none") {
@@ -401,6 +574,7 @@ class AddURLViewModelTest : ShouldSpec(
             viewModel.outcome.value shouldBe AddUrlOutcome.Copy("https://short.url/abc", "my title")
             viewModel.state.value.isLoading
                 .shouldBeFalse()
+            messages.message.value shouldBe ListMessage.None
         }
 
         should("onLongURLChanged shows the cleaned link and keeps the typed text as lastURL") {
@@ -545,7 +719,8 @@ class AddURLViewModelTest : ShouldSpec(
 
             viewModel.submit("https://www.google.com/url?q=https%3A%2F%2Fexample.com%2Fa", "", "")
 
-            viewModel.outcome.value shouldBe AddUrlOutcome.Failed(GenerateURLError.BlacklistedURL("listed", "urlhaus-link", null))
+            viewModel.outcome.value shouldBe
+                AddUrlOutcome.Failed(provider.name, GenerateURLError.BlacklistedURL("listed", "urlhaus-link", null))
             shortURLClient.created shouldBe emptyList()
         }
 
@@ -583,7 +758,7 @@ class AddURLViewModelTest : ShouldSpec(
             viewModel.submit("https://example.com", "", "")
             viewModel.onOutcomeHandled(AddUrlOutcome.Saved)
 
-            viewModel.outcome.value shouldBe AddUrlOutcome.Failed(GenerateURLError.NoInternet)
+            viewModel.outcome.value shouldBe AddUrlOutcome.Failed(provider.name, GenerateURLError.NoInternet)
         }
 
         should("state names the service whose key is missing until its key is stored") {
@@ -620,7 +795,7 @@ class AddURLViewModelTest : ShouldSpec(
 
             viewModel.submit("https://example.com", "", "")
 
-            viewModel.outcome.value shouldBe AddUrlOutcome.Failed(GenerateURLError.KeyMissing(KeyService.Tly))
+            viewModel.outcome.value shouldBe AddUrlOutcome.Failed("t.ly", GenerateURLError.KeyMissing(KeyService.Tly))
             userSettings.selectedShortURLProvider shouldBe Tly.Default
             urlhausClient.checked shouldBe emptyList()
         }

@@ -16,6 +16,8 @@
 
 package de.lemke.oneurl.data
 
+import de.lemke.oneurl.data.database.urlFromDb
+import de.lemke.oneurl.data.database.urlToDb
 import de.lemke.oneurl.domain.model.AddURLResult
 import de.lemke.oneurl.domain.model.ShortURLProvider
 import de.lemke.oneurl.domain.model.TargetURL
@@ -71,14 +73,16 @@ internal class FakeURLRepository(
         favorite: Boolean,
     ) = updateURLs(urls.filter { it.shortURL == shortURL }.map { it.copy(favorite = favorite) })
 
-    override suspend fun deleteURL(url: URL) = deleteURLs(listOf(url))
-
-    override suspend fun deleteURLs(urls: List<URL>) {
-        val deleted = urls.mapTo(HashSet()) { it.shortURL }
-        val stored = this.urls
-        if (stored.any { it.shortURL in deleted }) {
-            deleted.forEach(sequences::remove)
-            rows.emit(stored.filterNot { it.shortURL in deleted })
+    override suspend fun deleteURLs(urls: List<URL>): DeletedURLs {
+        val shortURLs = urls.mapTo(HashSet()) { it.shortURL }
+        val (deleted, kept) = this.urls.partition { it.shortURL in shortURLs }
+        val byInsert = deleted.sortedBy { sequences.getValue(it.shortURL) }
+        if (deleted.isNotEmpty()) {
+            shortURLs.forEach(sequences::remove)
+            rows.emit(kept)
         }
+        return DeletedURLs(byInsert.map(::urlToDb))
     }
+
+    override suspend fun restoreURLs(deleted: DeletedURLs) = deleted.rows.forEach { addURL(urlFromDb(it)) }
 }

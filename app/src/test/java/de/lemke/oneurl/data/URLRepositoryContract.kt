@@ -365,6 +365,40 @@ abstract class URLRepositoryContract {
             repository.stored() shouldBe listOf(second)
         }
 
+    @Test
+    fun `restoreURLs brings back everything that belonged to the deleted urls`() =
+        runTest(dispatcher) {
+            val repository = createRepository()
+            val starred = first.copy(favorite = true, title = "own title", description = "own text")
+            listOf(starred, second, third).forEach { repository.addURL(it) }
+
+            val deleted = repository.deleteURLs(listOf(third, starred, url("https://da.gd/missing")))
+            repository.restoreURLs(deleted)
+
+            deleted.count shouldBe 2
+            repository.stored() shouldBe listOf(third, starred, second)
+        }
+
+    @Test
+    fun `restoreURLs keeps the newer entry of a short url that was added again`() =
+        runTest(dispatcher) {
+            val repository = createRepository()
+            repository.addURL(first)
+            val deleted = repository.deleteURL(first)
+            val again = first.copy(title = "added again")
+            repository.addURL(again)
+
+            repository.restoreURLs(deleted)
+
+            repository.stored() shouldBe listOf(again)
+        }
+
+    @Test
+    fun `deleteURL of an unknown short url returns nothing to restore`() =
+        runTest(dispatcher) {
+            createRepository().deleteURL(first).count shouldBe 0
+        }
+
     private fun observeWhileWriting(block: suspend ReceiveTurbine<List<URL>>.(URLRepository) -> Unit) =
         runTest(dispatcher) {
             val repository = createRepository()

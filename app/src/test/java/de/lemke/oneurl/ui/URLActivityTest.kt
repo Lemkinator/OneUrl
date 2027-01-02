@@ -580,6 +580,35 @@ class URLActivityTest {
     }
 
     @Test
+    fun `the buttons that show only an icon tell a screen reader what they do`() {
+        withUrlActivity { activity ->
+            listOf(
+                R.id.url_qr_save_button,
+                R.id.url_qr_share_button,
+                R.id.url_short_share_button,
+                R.id.url_long_share_button,
+            ).map { activity.findViewById<android.view.View>(it).contentDescription } shouldBe
+                listOf("Save QR code", "Share QR code", "Share short link", "Share link")
+        }
+    }
+
+    @Test
+    fun `a tap on the copy button copies the short url`() {
+        withUrlActivity { activity ->
+            val copyButton = activity.findViewById<android.view.View>(R.id.url_short_copy_button)
+            copyButton.contentDescription shouldBe "Copy short link"
+
+            copyButton.performClick()
+
+            val clipboard = activity.getSystemService(ClipboardManager::class.java)
+            clipboard.primaryClip
+                ?.getItemAt(0)
+                ?.text
+                .toString() shouldBe seededUrl.shortURL
+        }
+    }
+
+    @Test
     fun `clicking the short url share button shares the short url text`() {
         withUrlActivity { activity ->
             activity.findViewById<android.view.View>(R.id.url_short_share_button).performClick()

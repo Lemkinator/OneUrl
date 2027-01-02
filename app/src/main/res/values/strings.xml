@@ -15,7 +15,7 @@
     limitations under the License.
 -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
-    <string name="app_description" tools:ignore="UnusedResources">A URL-Shortener and QR code generator with OneUI-Design.</string>
+    <string name="app_description" tools:ignore="UnusedResources">A link shortener and QR code generator with OneUI design.</string>
     <string name="about_app">About OneURL</string>
     <string name="memory_leaks" translatable="false">Memory leaks</string>
 
@@ -39,16 +39,16 @@
     <string name="provider_state_selected">Selected</string>
     <string name="group">Group</string>
     <string name="redirect_hint">Hint before redirecting</string>
-    <string name="redirect_hint_text">Before redirecting, this provider displays a hint that informs the user about the destination URL.</string>
+    <string name="redirect_hint_text">Before redirecting, this provider displays a hint that informs the user about the destination link.</string>
     <string name="redirect_hint_text_dagd">New links show a preview page in the browser before redirecting, until a cooldown ends. Older links redirect directly.</string>
     <string name="privacy_text">This provider has been designed to be as data efficient as possible. It is operated from Germany and complies with the applicable privacy regulations in Germany and Europe.</string>
     <string name="emoji">Emoji</string>
-    <string name="emoji_text">This URL shortener uses emojis to create personalized and easy-to-remember links. When specifying an alias, only emojis are allowed.</string>
-    <string name="alias_text">The individual aliases can only use the characters \"%3$s\" and must be %1$d–%2$d in length. This feature lets users create personalized, easy-to-remember aliases for their links.</string>
+    <string name="emoji_text">This link shortener uses emojis to create personalized and easy-to-remember links. When specifying an alias, only emojis are allowed.</string>
+    <string name="alias_text">Custom aliases can only use the characters \"%3$s\" and must be %1$d–%2$d in length. This feature lets users create personalized, easy-to-remember aliases for their links.</string>
     <string name="analytics">Analytics</string>
     <string name="analytics_text">This provider offers the possibility to use analytics to get insights into the performance of the shortened links.</string>
     <string name="analytics_dagd">The provider da.gd offers the possibility to use analytics to get insights into the performance of the shortened links. With da.gd, the links must have been accessed at least once within the last 60 days, otherwise an error will be displayed (404).</string>
-    <string name="zwsim_zws">The URL shortener \"zws.im\" uses Zero-Width Spaces in the generated links. These spaces are invisible, which is why all links appear the same (\"zws.im/\"). When copying and pasting in certain apps, these spaces may be removed. In such cases, the standard zws.im page will open instead of the intended destination URL. Therefore, use this service with caution.</string>
+    <string name="zwsim_zws">The link shortener \"zws.im\" uses Zero-Width Spaces in the generated links. These spaces are invisible, which is why all links appear the same (\"zws.im/\"). When copying and pasting in certain apps, these spaces may be removed. In such cases, the standard zws.im page will open instead of the intended destination link. Therefore, use this service with caution.</string>
     <string name="tly_key_title">API key</string>
     <string name="tly_key_info">Creates links only with your own API key. Your T.LY plan must include API access.</string>
     <string name="tly_key_reason">A key connects OneURL to your T.LY account. One key works for t.ly, ibit.ly and jpeg.ly. Your T.LY plan must include API access.</string>
@@ -105,15 +105,14 @@
     <string name="error_key_unreadable">The saved key can’t be read. Enter it again.</string>
     <string name="error_key_not_removed">Not removed. Try again.</string>
     <string name="error_key_missing">%1$s creates new links only with your own key. Set up a key, or use another provider.</string>
-    <string name="other_provider">Other provider</string>
 
     <!--Settings-->
     <string name="auto_copy_on_create">Automatic copying</string>
-    <string name="auto_copy_on_create_summary">Automatically copy the shortened URL to the clipboard</string>
-    <string name="backup_section_urls">URLs</string>
+    <string name="auto_copy_on_create_summary">Automatically copy the short link to the clipboard</string>
+    <string name="backup_section_urls">Links</string>
 
     <!--Add URL-->
-    <string name="add_url">Add url</string>
+    <string name="add_url">Add link</string>
     <string name="clean_links">Clean links</string>
     <string name="find_link_in_text">Find link in text</string>
     <string name="find_link_in_text_summary">Shorten only the link when the text holds more than a link</string>
@@ -129,68 +128,90 @@
     <string name="removed_redirect">redirect via %1$s</string>
     <string name="provider">Provider</string>
     <string name="alias">Custom alias</string>
-    <string name="alias_optional">Custom alias (Optional)</string>
-    <string name="alias_hint">e.g.: xyz123</string>
-    <string name="description">Description (Optional)</string>
-    <string name="description_hint">e.g.: My website</string>
-    <string name="to_url">To URL</string>
-    <string name="url_added">URL added</string>
+    <string name="alias_optional">Custom alias (optional)</string>
+    <string name="alias_hint">e.g. xyz123</string>
+    <string name="description">Description (optional)</string>
+    <string name="description_hint">e.g. My website</string>
+    <string name="to_url">Show link</string>
     <string name="checking_duplicates">Checking for duplicates…</string>
     <string name="fetching_title">Fetching page title…</string>
     <string name="checking_internet">Checking internet connection…</string>
-    <string name="checking_url">Checking the URL for blacklisting, malware, phishing, spam or abuse…</string>
-    <string name="generating_url">Generating URL…</string>
+    <string name="checking_url">Checking if the link is safe…</string>
+    <string name="generating_url">Creating short link…</string>
 
     <!--URL-->
-    <string name="url">URL</string>
+    <string name="url">Link</string>
     <string name="description_">Description</string>
     <string name="title_">Title</string>
     <string name="created_">Created</string>
     <string name="visits_">Visits</string>
     <string name="visits_last_3_months">Visits (last 3 months)</string>
-    <string name="shorten_url">Shorten URL (OneURL)</string>
-    <string name="copy_shortened_url">Copy shortened URL</string>
+    <string name="shorten_url">Shorten link (OneURL)</string>
+    <string name="copy_shortened_url">Copy short link</string>
+    <string name="share_short_link">Share short link</string>
+    <string name="share_link">Share link</string>
+    <string name="save_qr_code">Save QR code</string>
+    <string name="share_qr_code">Share QR code</string>
     <string name="refresh">Refresh</string>
-    <string name="copy_to_clipboard_hint">Long press URLs or QR codes to copy them to the clipboard.</string>
-    <string name="no_urls">No URLs</string>
-    <string name="no_favorite_urls">No favorite URLs</string>
+    <string name="copy_to_clipboard_hint">Long press links or QR codes to copy them to the clipboard.</string>
+    <string name="no_urls">No links</string>
+    <string name="no_favorite_urls">No favorites</string>
+    <string name="short_link_created">Short link created</string>
+    <string name="copy_link">Copy</string>
+    <plurals name="links_deleted">
+        <item quantity="one">%1$d link deleted</item>
+        <item quantity="other">%1$d links deleted</item>
+    </plurals>
+    <string name="undo">Undo</string>
 
     <!--Error-->
-    <string name="no_internet">No internet connection available…</string>
-    <string name="no_internet_text">Please check your internet connection and try again.</string>
-    <string name="error_url_not_found">URL not found</string>
-    <string name="error_empty_url">Empty URL.</string>
-    <string name="error_url_already_exists">URL already shortened</string>
-    <string name="error_alias_already_exists">Alias already exists. Try another one or leave it empty to generate a random one.</string>
+    <string name="no_internet">No internet connection</string>
+    <string name="entries_kept">Your entries are kept.</string>
+    <string name="error_url_not_found">Link not found</string>
+    <string name="error_empty_url">Enter a link.</string>
+    <string name="error_url_already_exists">Link already shortened</string>
+    <string name="error_alias_already_exists">Already taken. Try another one, or leave it empty.</string>
+    <string name="error_no_link">This is not a link. Example: example.com/page</string>
     <plurals name="error_alias_too_short">
-        <item quantity="one">Alias too short (min. %1$d character).</item>
-        <item quantity="other">Alias too short (min. %1$d characters).</item>
+        <item quantity="one">At least %1$d character, only %2$s</item>
+        <item quantity="other">At least %1$d characters, only %2$s</item>
     </plurals>
-    <string name="error_alias_too_long">Alias exceeds the %1$d-character limit.</string>
-    <string name="error_invalid_url">Invalid URL.</string>
+    <string name="error_alias_allowed_characters">Only %1$s</string>
+    <string name="list_and">%1$s and %2$s</string>
+    <plurals name="error_alias_too_long">
+        <item quantity="one">At most %1$d character</item>
+        <item quantity="other">At most %1$d characters</item>
+    </plurals>
     <plurals name="error_url_too_long">
         <item quantity="one">This link is too long. %1$s accepts up to %2$d character.</item>
         <item quantity="other">This link is too long. %1$s accepts up to %2$d characters.</item>
     </plurals>
-    <string name="error_invalid_alias">Invalid alias.</string>
-    <string name="error_invalid_alias_allowed_characters">Invalid alias (allowed characters: %1$s).</string>
-    <string name="error_invalid_url_or_alias">Invalid URL or alias.</string>
-    <string name="error_blacklisted_url">This URL is blacklisted. It may have been used abusively in the past, or it may link to another URL redirection service. If you continue trying to shorten blacklisted URLs, you may be blocked from using this service.</string>
-    <string name="error_rate_limit_exceeded">Rate limit exceeded. Please wait at least 5 minutes before making the next request. Otherwise, you may be blocked from using this service.</string>
-    <string name="error_service_unavailable">Service unavailable</string>
-    <string name="error_service_unavailable_text">Service currently unavailable. Please try again later.</string>
-    <string name="error_service_offline">The service of this provider is offline. Please use another provider.</string>
-    <string name="error_timeout">%1$s did not answer in time. The short link may exist anyway. Try again later.</string>
-    <string name="error_with_http_status">Error (HTTP %1$d)</string>
-    <string name="error_with_code">Error (code %1$d)</string>
-    <string name="error_request_rejected">The provider rejected the request.</string>
-    <string name="error_access_refused">The provider refused access.</string>
+    <string name="error_invalid_alias">%1$s does not accept this alias. Try another one.</string>
+    <string name="error_service_unavailable">%1$s is not available right now</string>
+    <string name="error_may_exist">The short link may exist anyway. Trying again can create a second one.</string>
+    <string name="error_not_responding">%1$s is not responding</string>
+    <string name="error_unreachable">Could not reach %1$s</string>
+    <string name="error_limit_reached">%1$s limit reached</string>
+    <string name="error_link_not_accepted">%1$s does not accept this link</string>
+    <string name="error_input_not_accepted">%1$s does not accept the link or the alias</string>
+    <string name="error_link_blocked">%1$s blocks this link</string>
+    <string name="error_not_shortened">%1$s did not shorten the link</string>
+    <string name="error_link_reported">Link reported as dangerous</string>
+    <string name="error_advice_try_again">Your entries are kept. Try again, or use another provider.</string>
+    <string name="error_advice_connection">Your entries are kept. Check the connection, or use another provider.</string>
+    <string name="error_advice_wait">Too many links in a short time. Your entries are kept. Wait a few minutes, or use another provider.</string>
+    <string name="error_advice_check_link">Your entries are kept. Check the link, or use another provider.</string>
+    <string name="error_advice_without_alias">Your entries are kept. Try it without an alias, or use another provider.</string>
+    <string name="error_advice_change_provider">Your entries are kept. Another provider may accept the link.</string>
+    <string name="error_reply">Reply from %1$s: %2$s</string>
+    <string name="error_http_status">(HTTP %1$d)</string>
+    <string name="error_code">(Code %1$d)</string>
+    <string name="change_provider">Change provider</string>
+    <string name="try_again">Try again</string>
     <string name="error_key_rejected">Your %1$s API key does not work. Check it or remove it.</string>
-    <string name="error_provider_cannot_handle_requests">This provider can\'t handle requests right now. It may be down or discontinued.</string>
-    <string name="error_try_another_provider">If this keeps happening, try another provider.</string>
 
-    <string name="error_urlhaus_blacklisted">This URL is blacklisted on: %1$s.\n%2$s\nIf you continue trying to shorten blacklisted URLs, you may be blocked from using this App.</string>
-    <string name="error_urlhaus_default">It may have been used abusively in the past, or it may link to another URL redirection service.</string>
+    <string name="error_urlhaus_blacklisted">The link was not shortened. Reported by: %1$s.\n%2$s</string>
+    <string name="error_urlhaus_default">It may have been abused in the past, or it may lead to another link shortener.</string>
     <string name="error_urlhaus_spammer_domain">It is a known spammer domain.</string>
     <string name="error_urlhaus_phishing_domain">It is a known phishing domain.</string>
     <string name="error_urlhaus_botnet_cc_domain">It is a known botnet C&amp;C domain.</string>
@@ -198,12 +219,12 @@
     <string name="error_urlhaus_abused_legit_malware">It is a known compromised website used for malware distribution.</string>
     <string name="error_urlhaus_abused_legit_phishing">It is a known compromised website used for phishing hosting.</string>
     <string name="error_urlhaus_abused_legit_botnetcc">It is a known compromised website used for botnet C&amp;C hosting.</string>
-    <string name="error_urlhaus_abused_redirector">It is a known abused redirector or URL shortener.</string>
+    <string name="error_urlhaus_abused_redirector">It is a known abused redirector or link shortener.</string>
 
     <!--Others-->
     <string name="generate_qr_code">Generate QR code</string>
-    <string name="scan_qr">Scan this QR code on another device to view the url.</string>
-    <string name="delete_url_message">Do you really want to delete this URL?</string>
+    <string name="scan_qr">Scan this QR code with another device to open the link.</string>
+    <string name="delete_url_message">Delete this link from the app? The short link keeps working.</string>
     <string name="content_description_qr_code">QR code</string>
     <string name="qr_code_not_supported">QR codes are not\nsupported by this provider</string>
     <string name="url_safety_google_safe_browsing" translatable="false">Google Safe Browsing</string>
@@ -218,8 +239,9 @@
     <string name="help_email_text">By far, this is the greatest app I’ve ever used!</string>
     <string name="add_to_fav">Add to favorites</string>
     <string name="remove_from_fav">Remove from favorites</string>
+    <string name="added_to_fav">Added to favorites</string>
+    <string name="removed_from_fav">Removed from favorites</string>
     <string name="contact_me">Contact me (e-mail)</string>
-    <string name="error_unknown">Unknown error</string>
     <string name="frame">Frame</string>
     <string name="help">Help</string>
     <string name="icon">Icon</string>

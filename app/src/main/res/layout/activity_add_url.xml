@@ -147,18 +147,21 @@
                 android:paddingVertical="16dp">
 
                 <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/textInputLayoutURL"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="10dp"
                     android:layout_marginBottom="10dp"
                     android:hint="@string/url"
                     app:endIconMode="clear_text"
+                    app:errorIconDrawable="@null"
                     app:hintTextColor="@color/commonutils_secondary_text_icon_color_themed">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editTextURL"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:imeOptions="flagNoFullscreen|flagNoExtractUi"
                         android:inputType="textUri"
                         android:maxLines="1" />
 
@@ -178,6 +181,23 @@
                     android:textSize="@dimen/cleaned_link_text_size"
                     android:visibility="gone" />
 
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/pasteButton"
+                    style="@style/ButtonStyle.Filled"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="start"
+                    android:layout_marginHorizontal="20dp"
+                    android:layout_marginBottom="10dp"
+                    android:drawableStart="@drawable/ic_oui_clipboard"
+                    android:drawablePadding="8dp"
+                    android:minWidth="0dp"
+                    android:minHeight="44dp"
+                    android:paddingHorizontal="16dp"
+                    android:text="@string/paste"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/textInputLayoutAlias"
                     android:layout_width="match_parent"
@@ -186,6 +206,7 @@
                     android:layout_marginBottom="10dp"
                     android:hint="@string/alias_optional"
                     app:endIconMode="clear_text"
+                    app:errorIconDrawable="@null"
                     app:hintTextColor="@color/commonutils_secondary_text_icon_color_themed"
                     app:placeholderText="@string/alias_hint">
 
@@ -193,12 +214,14 @@
                         android:id="@+id/editTextAlias"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="text"
+                        android:imeOptions="flagNoFullscreen|flagNoExtractUi"
+                        android:inputType="textNoSuggestions"
                         android:maxLines="1" />
 
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/textInputLayoutDescription"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="10dp"
@@ -210,7 +233,8 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/editTextDescription"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content" />
+                        android:layout_height="wrap_content"
+                        android:imeOptions="flagNoFullscreen|flagNoExtractUi" />
 
                 </com.google.android.material.textfield.TextInputLayout>
 

@@ -16,25 +16,37 @@
 
 package de.lemke.oneurl.ui
 
+import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.DialogInterface
+import android.content.Intent
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.StrikethroughSpan
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+import android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST
+import android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_STATE
+import android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN
+import android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI
+import android.view.inputmethod.EditorInfo.IME_FLAG_NO_FULLSCREEN
+import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.SwitchCompat
+import androidx.core.net.toUri
 import androidx.core.view.descendants
 import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
 import androidx.core.widget.addTextChangedListener
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.android.material.textfield.TextInputLayout
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import de.lemke.commonutils.HiltTestRule
@@ -52,12 +64,14 @@ import de.lemke.oneurl.domain.model.Shareaholic
 import de.lemke.oneurl.domain.model.Spoome
 import de.lemke.oneurl.domain.model.Tly
 import de.lemke.oneurl.domain.model.VgdIsgd
+import de.lemke.oneurl.domain.model.Zwsim
 import de.lemke.oneurl.domain.testUrl
 import de.lemke.oneurl.ui.ProviderActivity.Companion.KEY_MODE
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
 import dev.oneuiproject.oneui.widget.SwitchItemView
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.nulls.shouldBeNull
@@ -76,6 +90,9 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowToast
+
+private const val NO_FULLSCREEN = IME_FLAG_NO_FULLSCREEN or IME_FLAG_NO_EXTRACT_UI
+private const val TEXT_LINE_HEIGHT = 24
 
 private val SWITCHES =
     listOf(R.id.findLinkInTextSwitch, R.id.unwrapRedirectsSwitch, R.id.removeTrackingSwitch, R.id.removeAffiliateCodesSwitch)
@@ -101,6 +118,9 @@ class AddURLActivityTest {
 
     @Inject
     lateinit var shortURLClient: FakeShortURLClient
+
+    @Inject
+    lateinit var listMessages: ListMessages
 
     @Before
     fun setup() {
@@ -132,6 +152,31 @@ class AddURLActivityTest {
             button.bottom shouldBeLessThanOrEqual activity.window.decorView.height - KEYBOARD_HEIGHT
             urlField.hasFocus() shouldBe true
             urlField.boundsInWindow().bottom shouldBeLessThanOrEqual button.top
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land", shadows = [ShadowActiveInputMethod::class])
+    fun `every field stays above the add button when it gets the focus in landscape`() {
+        withAddURLActivity { activity, _, _, _ ->
+            activity.showKeyboard()
+            listOf(R.id.textInputLayoutAlias, R.id.textInputLayoutDescription, R.id.textInputLayoutURL).forEach { id ->
+                val layout = activity.findViewById<TextInputLayout>(id)
+                layout.editText!!.requestFocus()
+                idleMainLooper()
+
+                layout.shouldBeReadable(activity)
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land", shadows = [ShadowActiveInputMethod::class])
+    fun `the focused field stays on the page when the keyboard opens in landscape`() {
+        withAddURLActivity { activity, _, _, _ ->
+            activity.showKeyboard()
+
+            activity.findViewById<TextInputLayout>(R.id.textInputLayoutURL).shouldBeReadable(activity)
         }
     }
 
@@ -199,87 +244,196 @@ class AddURLActivityTest {
     }
 
     @Test
-    fun `submit sets too-short error`() {
-        withAddURLActivity { _, urlField, aliasField, submit ->
+    fun `a short alias shows its rule below the field and sends nothing`() {
+        withAddURLActivity { activity, urlField, aliasField, submit ->
             urlField.setText("https://example.com")
-            aliasField.setText("ab")
+            aliasField.setText("ab-")
             submit()
-            aliasField.error shouldBe "Alias too short (min. 5 characters)."
+            idleMainLooper()
+
+            activity.errorBelow(R.id.textInputLayoutAlias) shouldBe "At least 5 characters, only a–z, A–Z, 0–9 and _"
+            activity.errorBelow(R.id.textInputLayoutURL).shouldBeNull()
+            aliasField.isFocused.shouldBeTrue()
+            shortURLClient.created shouldBe emptyList()
         }
     }
 
     @Test
-    fun `submit sets too-long error`() {
-        withAddURLActivity { _, urlField, aliasField, submit ->
+    fun `a long alias shows the limit below the field`() {
+        withAddURLActivity { activity, urlField, aliasField, submit ->
             urlField.setText("https://example.com")
             aliasField.setText("a".repeat(31))
             submit()
-            aliasField.error shouldBe "Alias exceeds the 30-character limit."
+            idleMainLooper()
+
+            activity.errorBelow(R.id.textInputLayoutAlias) shouldBe "At most 30 characters"
         }
     }
 
     @Test
-    fun `submit accepts an emoji alias of 15 emoji`() {
+    fun `an emoji alias of 15 emoji goes out`() {
         userSettings.selectedShortURLProvider = Spoome.Emoji
         shortURLClient.results[Spoome.Emoji] = GenerateURLResult.Success("https://spoo.me/short")
-        withAddURLActivity { _, urlField, aliasField, submit ->
+        withAddURLActivity { activity, urlField, aliasField, submit ->
             urlField.setText("https://example.com")
             aliasField.setText("😀".repeat(15))
             submit()
-            aliasField.error.shouldBeNull()
+            idleMainLooper()
+
+            activity.errorBelow(R.id.textInputLayoutAlias).shouldBeNull()
+            shortURLClient.created.single().alias shouldBe "😀".repeat(15)
         }
     }
 
     @Test
-    fun `submit sets too-long error for an emoji alias of 16 emoji`() {
+    fun `an emoji alias of 16 emoji shows the limit`() {
         userSettings.selectedShortURLProvider = Spoome.Emoji
-        withAddURLActivity { _, urlField, aliasField, submit ->
+        withAddURLActivity { activity, urlField, aliasField, submit ->
             urlField.setText("https://example.com")
             aliasField.setText("😀".repeat(16))
             submit()
-            aliasField.error shouldBe "Alias exceeds the 15-character limit."
+            idleMainLooper()
+
+            activity.errorBelow(R.id.textInputLayoutAlias) shouldBe "At most 15 characters"
         }
     }
 
     @Test
-    fun `submit sets invalid-characters error`() {
-        withAddURLActivity { _, urlField, aliasField, submit ->
+    fun `an alias with other characters names the allowed ones`() {
+        withAddURLActivity { activity, urlField, aliasField, submit ->
             urlField.setText("https://example.com")
             aliasField.setText("not valid!")
             submit()
-            aliasField.error shouldBe "Invalid alias (allowed characters: a-z, A-Z, 0-9, _)."
+            idleMainLooper()
+
+            activity.errorBelow(R.id.textInputLayoutAlias) shouldBe "Only a–z, A–Z, 0–9 and _"
         }
     }
 
     @Test
-    fun `submit sets no alias error for a valid alias`() {
-        withAddURLActivity { _, urlField, aliasField, submit ->
+    fun `a text alias for an emoji provider names emojis`() {
+        userSettings.selectedShortURLProvider = Spoome.Emoji
+        withAddURLActivity { activity, urlField, aliasField, submit ->
             urlField.setText("https://example.com")
-            aliasField.setText("valid_alias")
+            aliasField.setText("abc")
             submit()
-            aliasField.error.shouldBeNull()
+            idleMainLooper()
+
+            activity.errorBelow(R.id.textInputLayoutAlias) shouldBe "Only Emojis"
         }
     }
 
     @Test
-    fun `submit skips alias validation for a blank alias`() {
-        withAddURLActivity { _, urlField, aliasField, submit ->
+    fun `a valid, a blank and an unsupported alias show no error`() {
+        withAddURLActivity { activity, urlField, aliasField, submit ->
+            shortURLClient.results[VgdIsgd.Vgd] = GenerateURLResult.Failure(GenerateURLError.RateLimitExceeded)
+            shortURLClient.results[Shareaholic] = GenerateURLResult.Failure(GenerateURLError.RateLimitExceeded)
             urlField.setText("https://example.com")
-            aliasField.setText("")
-            submit()
-            aliasField.error.shouldBeNull()
-        }
-    }
+            listOf("valid_alias", "", "  ").forEach { alias ->
+                aliasField.setText(alias)
+                submit()
+                idleMainLooper()
+                activity.errorBelow(R.id.textInputLayoutAlias).shouldBeNull()
+            }
 
-    @Test
-    fun `submit skips alias validation for a provider without alias support`() {
-        userSettings.selectedShortURLProvider = Shareaholic
-        shortURLClient.results[Shareaholic] = GenerateURLResult.Success("https://short.url/abc")
-        withAddURLActivity { _, urlField, aliasField, submit ->
-            urlField.setText("https://example.com")
+            userSettings.selectedShortURLProvider = Shareaholic
             aliasField.setText("not valid!")
             submit()
-            aliasField.error.shouldBeNull()
+            idleMainLooper()
+            activity.errorBelow(R.id.textInputLayoutAlias).shouldBeNull()
+            shortURLClient.created.size shouldBe 4
+        }
+    }
+
+    @Test
+    fun `a new text takes the error away and leaves no gap`() {
+        withAddURLActivity { activity, urlField, aliasField, submit ->
+            val layout = activity.findViewById<View>(R.id.textInputLayoutAlias)
+            urlField.setText("https://example.com")
+            aliasField.setText("ab")
+            aliasField.requestFocus()
+            idleMainLooper()
+            val height = layout.height
+            submit()
+            idleMainLooper()
+            layout.height shouldBeGreaterThan height
+
+            aliasField.setText("abc")
+            idleMainLooper()
+
+            activity.errorBelow(R.id.textInputLayoutAlias).shouldBeNull()
+            layout.height shouldBe height
+        }
+    }
+
+    @Test
+    fun `another provider takes the alias error away`() {
+        withAddURLActivity { activity, urlField, aliasField, submit ->
+            urlField.setText("https://example.com")
+            aliasField.setText("ab")
+            submit()
+            idleMainLooper()
+
+            userSettings.selectedShortURLProvider = Dagd
+            idleMainLooper()
+
+            activity.errorBelow(R.id.textInputLayoutAlias).shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `a text without a link shows the reason below the field and sends nothing`() {
+        withAddURLActivity { activity, urlField, aliasField, submit ->
+            aliasField.requestFocus()
+            urlField.setText("hallo welt")
+            submit()
+            idleMainLooper()
+
+            activity.errorBelow(R.id.textInputLayoutURL) shouldBe "This is not a link. Example: example.com/page"
+            urlField.isFocused.shouldBeTrue()
+            shortURLClient.created shouldBe emptyList()
+            ShadowDialog.getShownDialogs() shouldBe emptyList()
+        }
+    }
+
+    @Test
+    fun `an empty field asks for a link`() {
+        withAddURLActivity { activity, urlField, _, submit ->
+            urlField.setText(" ")
+            submit()
+            idleMainLooper()
+
+            activity.errorBelow(R.id.textInputLayoutURL) shouldBe "Enter a link."
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "de")
+    fun `the reasons are German on a German device`() {
+        withAddURLActivity { activity, urlField, aliasField, submit ->
+            urlField.setText("hallo welt")
+            aliasField.setText("ab-")
+            submit()
+            idleMainLooper()
+
+            activity.errorBelow(R.id.textInputLayoutURL) shouldBe "Das ist kein Link. Beispiel: example.com/seite"
+            activity.errorBelow(R.id.textInputLayoutAlias) shouldBe "Mindestens 5 Zeichen, nur a–z, A–Z, 0–9 und _"
+        }
+    }
+
+    @Test
+    fun `the reason survives a recreation`() {
+        ActivityScenario.launch(AddURLActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.findViewById<EditText>(R.id.editTextURL).setText("hallo welt")
+                activity.findViewById<View>(R.id.addUrlFooterButton).performClick()
+            }
+            idleMainLooper()
+
+            scenario.recreate()
+            idleMainLooper()
+
+            scenario.onActivity { it.errorBelow(R.id.textInputLayoutURL) shouldBe "This is not a link. Example: example.com/page" }
         }
     }
 
@@ -294,6 +448,81 @@ class AddURLActivityTest {
             aliasField.text.toString() shouldBe "saved-alias"
             activity.findViewById<EditText>(R.id.editTextDescription).text.toString() shouldBe "saved description"
             urlField.isFocused.shouldBeTrue()
+        }
+    }
+
+    @Test
+    fun `paste puts the copied text into the empty link field and leaves`() {
+        withAddURLActivity { activity, urlField, _, _ ->
+            val pasteButton = activity.findViewById<Button>(R.id.pasteButton)
+            pasteButton.isVisible.shouldBeTrue()
+            pasteButton.text.toString() shouldBe "Paste"
+            activity.setClip(ClipData.newPlainText("link", "https://example.com/a?utm_source=x"))
+
+            pasteButton.performClick()
+            idleMainLooper()
+
+            urlField.text.toString() shouldBe "https://example.com/a?utm_source=x"
+            urlField.selectionStart shouldBe 34
+            pasteButton.isVisible.shouldBeFalse()
+            activity.findViewById<View>(R.id.cleanedLink).isVisible.shouldBeTrue()
+
+            urlField.setText("")
+            idleMainLooper()
+            pasteButton.isVisible.shouldBeTrue()
+        }
+    }
+
+    @Test
+    fun `paste takes a link that was copied as an address`() {
+        withAddURLActivity { activity, urlField, _, _ ->
+            activity.setClip(ClipData.newRawUri("link", "https://example.com/a".toUri()))
+
+            activity.findViewById<View>(R.id.pasteButton).performClick()
+
+            urlField.text.toString() shouldBe "https://example.com/a"
+        }
+    }
+
+    @Test
+    fun `paste tells when there is no text to paste`() {
+        withAddURLActivity { activity, urlField, _, _ ->
+            val pasteButton = activity.findViewById<View>(R.id.pasteButton)
+            pasteButton.performClick()
+            ShadowToast.getTextOfLatestToast() shouldBe "There is no text in the clipboard."
+
+            ShadowToast.reset()
+            activity.setClip(ClipData.newPlainText("blank", " "))
+            pasteButton.performClick()
+            ShadowToast.getTextOfLatestToast() shouldBe "There is no text in the clipboard."
+            urlField.text.toString() shouldBe ""
+        }
+    }
+
+    @Test
+    fun `a shared link keeps the keyboard closed`() {
+        val intent =
+            Intent(ApplicationProvider.getApplicationContext(), AddURLActivity::class.java).putExtra("url", "https://shared.example.com")
+        ActivityScenario.launch<AddURLActivity>(intent).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.findViewById<EditText>(R.id.editTextURL).run {
+                    text.toString() shouldBe "https://shared.example.com"
+                    isFocused.shouldBeFalse()
+                }
+                activity.window.attributes.softInputMode and SOFT_INPUT_MASK_STATE shouldBe SOFT_INPUT_STATE_HIDDEN
+                activity.window.attributes.softInputMode and SOFT_INPUT_MASK_ADJUST shouldBe SOFT_INPUT_ADJUST_RESIZE
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land")
+    fun `the keyboard leaves the page visible in landscape`() {
+        withAddURLActivity { activity, _, _, _ ->
+            listOf(R.id.editTextURL, R.id.editTextAlias, R.id.editTextDescription).forEach { id ->
+                activity.findViewById<EditText>(id).imeOptions and NO_FULLSCREEN shouldBe NO_FULLSCREEN
+            }
         }
     }
 
@@ -409,15 +638,6 @@ class AddURLActivityTest {
     }
 
     @Test
-    fun `submit sets empty-url error for a blank url`() {
-        withAddURLActivity { _, urlField, _, submit ->
-            urlField.setText("")
-            submit()
-            urlField.error shouldBe "Empty URL."
-        }
-    }
-
-    @Test
     fun `renderLoadingState shows progress and disables inputs while the short url is being generated`() {
         val pending = CompletableDeferred<Unit>()
         shortURLClient.gate = pending
@@ -431,7 +651,7 @@ class AddURLActivityTest {
 
             activity.findViewById<View>(R.id.addUrlFooterProgress).isVisible.shouldBeTrue()
             activity.findViewById<View>(R.id.addUrlFooterButton).isVisible.shouldBeFalse()
-            activity.findViewById<TextView>(R.id.addUrlFooterProgressText).text.toString() shouldBe "Generating URL…"
+            activity.findViewById<TextView>(R.id.addUrlFooterProgressText).text.toString() shouldBe "Creating short link…"
             urlField.isEnabled.shouldBeFalse()
             aliasField.isEnabled.shouldBeFalse()
             activity.findViewById<View>(R.id.providerSelection).isEnabled.shouldBeFalse()
@@ -458,7 +678,11 @@ class AddURLActivityTest {
 
             val dialog = ShadowDialog.getLatestDialog() as? AlertDialog
             dialog shouldNotBe null
-            dialog!!.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+            dialog!!
+                .findViewById<TextView>(androidx.appcompat.R.id.alertTitle)
+                ?.text
+                .toString() shouldBe "Link already shortened"
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
             // AlertController dispatches the button's DialogInterface.OnClickListener through a
             // Handler message rather than calling it inline from performClick().
             idleMainLooper()
@@ -485,7 +709,88 @@ class AddURLActivityTest {
             dialog!!
                 .findViewById<TextView>(androidx.appcompat.R.id.alertTitle)
                 ?.text
-                .toString() shouldBe "No internet connection available…"
+                .toString() shouldBe "No internet connection"
+        }
+    }
+
+    @Test
+    fun `try again sends the kept entries once more`() {
+        userSettings.selectedShortURLProvider = VgdIsgd.Vgd
+        shortURLClient.results[VgdIsgd.Vgd] = GenerateURLResult.Failure(GenerateURLError.Timeout("v.gd"))
+
+        withAddURLActivity { activity, urlField, aliasField, submit ->
+            urlField.setText("https://example.com")
+            aliasField.setText("my_alias")
+            submit()
+            idleMainLooper()
+            val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+            dialog.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)?.text.toString() shouldBe "v.gd is not responding"
+            shortURLClient.results[VgdIsgd.Vgd] = GenerateURLResult.Success("https://v.gd/my_alias")
+
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+            idleMainLooper()
+
+            val create = FakeShortURLClient.Create(VgdIsgd.Vgd, "https://example.com", "my_alias")
+            shortURLClient.created shouldBe listOf(create, create)
+            activity.isFinishing.shouldBeTrue()
+        }
+    }
+
+    @Test
+    fun `change provider opens the list of providers and keeps the entries`() {
+        userSettings.selectedShortURLProvider = VgdIsgd.Vgd
+        shortURLClient.results[VgdIsgd.Vgd] = GenerateURLResult.Failure(GenerateURLError.ServiceOffline)
+
+        withAddURLActivity { activity, urlField, _, submit ->
+            urlField.setText("https://example.com")
+            submit()
+            idleMainLooper()
+
+            (ShadowDialog.getLatestDialog() as AlertDialog).getButton(DialogInterface.BUTTON_NEGATIVE).performClick()
+            idleMainLooper()
+
+            shadowOf(activity)
+                .nextStartedActivityForResult.intent.component
+                ?.className shouldBe ProviderActivity::class.java.name
+            urlField.text.toString() shouldBe "https://example.com"
+        }
+    }
+
+    @Test
+    fun `a taken alias is told under its field, which gets the focus`() {
+        userSettings.selectedShortURLProvider = VgdIsgd.Vgd
+        withAddURLActivity { activity, urlField, aliasField, submit ->
+            urlField.setText("https://example.com")
+            aliasField.setText("my_alias")
+            mapOf(
+                GenerateURLError.AliasAlreadyExists to "Already taken. Try another one, or leave it empty.",
+                GenerateURLError.InvalidAlias to "v.gd does not accept this alias. Try another one.",
+            ).forEach { (error, text) ->
+                urlField.requestFocus()
+                shortURLClient.results[VgdIsgd.Vgd] = GenerateURLResult.Failure(error)
+
+                submit()
+                idleMainLooper()
+
+                activity.errorBelow(R.id.textInputLayoutAlias) shouldBe text
+                aliasField.isFocused.shouldBeTrue()
+            }
+            ShadowDialog.getLatestDialog().shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `a link over the limit of the provider is told under its field`() {
+        userSettings.selectedShortURLProvider = Zwsim
+        withAddURLActivity { activity, urlField, _, submit ->
+            urlField.setText("https://example.com/" + "a".repeat(481))
+
+            submit()
+            idleMainLooper()
+
+            activity.errorBelow(R.id.textInputLayoutURL) shouldBe "This link is too long. zws.im accepts up to 500 characters."
+            urlField.isFocused.shouldBeTrue()
+            shortURLClient.created shouldBe emptyList()
         }
     }
 
@@ -526,7 +831,7 @@ class AddURLActivityTest {
     }
 
     @Test
-    fun `submit without autoCopyOnCreate shows a saved toast and finishes`() {
+    fun `submit without autoCopyOnCreate finishes and leaves the copying to the list`() {
         userSettings.autoCopyOnCreate = false
 
         withAddURLActivity { activity, urlField, aliasField, submit ->
@@ -535,7 +840,8 @@ class AddURLActivityTest {
             submit()
             idleMainLooper()
 
-            ShadowToast.getTextOfLatestToast() shouldBe "URL added"
+            ShadowToast.getTextOfLatestToast() shouldBe null
+            listMessages.message.value shouldBe ListMessage.LinkCreated("https://short.url/abc", "title")
             activity.isFinishing.shouldBeTrue()
         }
     }
@@ -588,7 +894,7 @@ class AddURLActivityTest {
                 activity.findViewById<EditText>(R.id.editTextAlias).text.toString() shouldBe "typed_alias"
                 activity.findViewById<View>(R.id.addUrlFooterProgress).isVisible.shouldBeTrue()
                 activity.findViewById<View>(R.id.addUrlFooterButton).isVisible.shouldBeFalse()
-                activity.findViewById<TextView>(R.id.addUrlFooterProgressText).text.toString() shouldBe "Generating URL…"
+                activity.findViewById<TextView>(R.id.addUrlFooterProgressText).text.toString() shouldBe "Creating short link…"
             }
 
             pending.complete(Unit)
@@ -862,6 +1168,17 @@ class AddURLActivityTest {
             shortURLClient.created.single().longURL shouldBe "https://example.com/a?utm_source=x"
         }
     }
+
+    /** The bars leave less room than one field, so its text line is what has to stay free. */
+    private fun TextInputLayout.shouldBeReadable(activity: AddURLActivity) {
+        boundsInWindow().bottom shouldBeLessThanOrEqual activity.findViewById<View>(R.id.addUrlFooterContainer).boundsInWindow().top
+        editText!!.boundsInWindow().bottom shouldBeGreaterThanOrEqual
+            activity.findViewById<View>(R.id.form).boundsInWindow().top + TEXT_LINE_HEIGHT
+    }
+
+    private fun AddURLActivity.setClip(clip: ClipData) = getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+
+    private fun AddURLActivity.errorBelow(id: Int): String? = findViewById<TextInputLayout>(id).error?.toString()
 
     private fun AddURLActivity.row(id: Int): SwitchItemView = findViewById(id)
 
