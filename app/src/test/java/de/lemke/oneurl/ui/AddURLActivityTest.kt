@@ -692,7 +692,11 @@ class AddURLActivityTest {
 
             val dialog = ShadowDialog.getLatestDialog() as? AlertDialog
             dialog shouldNotBe null
-            dialog!!.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+            dialog!!
+                .findViewById<TextView>(androidx.appcompat.R.id.alertTitle)
+                ?.text
+                .toString() shouldBe "Link already shortened"
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
             // AlertController dispatches the button's DialogInterface.OnClickListener through a
             // Handler message rather than calling it inline from performClick().
             idleMainLooper()

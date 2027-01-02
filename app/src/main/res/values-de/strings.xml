@@ -109,7 +109,7 @@
     <string name="backup_section_urls">URLs</string>
 
     <!--Add URL-->
-    <string name="add_url">URL hinzufügen</string>
+    <string name="add_url">Link hinzufügen</string>
     <string name="clean_links">Links bereinigen</string>
     <string name="find_link_in_text">Link im Text finden</string>
     <string name="find_link_in_text_summary">Kürzt nur den Link, wenn der Text mehr als nur den Link enthält</string>
@@ -167,7 +167,7 @@
     <string name="no_internet_text">Bitte überprüfe deine Internetverbindung und versuche es erneut.</string>
     <string name="error_url_not_found">URL nicht gefunden</string>
     <string name="error_empty_url">Link eingeben.</string>
-    <string name="error_url_already_exists">URL bereits gekürzt</string>
+    <string name="error_url_already_exists">Link bereits gekürzt</string>
     <string name="error_alias_already_exists">Kürzel existiert bereits. Bitte wähle ein anderes Kürzel oder lasse das Feld leer, um ein zufälliges Kürzel zu generieren.</string>
     <string name="error_no_link">Das ist kein Link. Beispiel: example.com/seite</string>
     <plurals name="error_alias_too_short">
@@ -220,6 +220,8 @@
     <string name="help_email_text">Wow, das ist mit Abstand die beste App, die ich je benutzt habe!</string>
     <string name="add_to_fav">Zu Favoriten hinzufügen</string>
     <string name="remove_from_fav">Aus Favoriten löschen</string>
+    <string name="added_to_fav">Zu Favoriten hinzugefügt</string>
+    <string name="removed_from_fav">Aus Favoriten entfernt</string>
     <string name="contact_me">Kontaktier mich (E-Mail)</string>
     <string name="error_unknown">Unbekannter Fehler</string>
     <string name="frame">Rahmen</string>

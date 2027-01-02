@@ -113,7 +113,7 @@
     <string name="backup_section_urls">URLs</string>
 
     <!--Add URL-->
-    <string name="add_url">Add url</string>
+    <string name="add_url">Add link</string>
     <string name="clean_links">Clean links</string>
     <string name="find_link_in_text">Find link in text</string>
     <string name="find_link_in_text_summary">Shorten only the link when the text holds more than a link</string>
@@ -171,7 +171,7 @@
     <string name="no_internet_text">Please check your internet connection and try again.</string>
     <string name="error_url_not_found">URL not found</string>
     <string name="error_empty_url">Enter a link.</string>
-    <string name="error_url_already_exists">URL already shortened</string>
+    <string name="error_url_already_exists">Link already shortened</string>
     <string name="error_alias_already_exists">Alias already exists. Try another one or leave it empty to generate a random one.</string>
     <string name="error_no_link">This is not a link. Example: example.com/page</string>
     <plurals name="error_alias_too_short">
@@ -231,6 +231,8 @@
     <string name="help_email_text">By far, this is the greatest app I’ve ever used!</string>
     <string name="add_to_fav">Add to favorites</string>
     <string name="remove_from_fav">Remove from favorites</string>
+    <string name="added_to_fav">Added to favorites</string>
+    <string name="removed_from_fav">Removed from favorites</string>
     <string name="contact_me">Contact me (e-mail)</string>
     <string name="error_unknown">Unknown error</string>
     <string name="frame">Frame</string>

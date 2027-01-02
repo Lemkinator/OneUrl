@@ -468,11 +468,11 @@ class MainActivity : AbsFloatingScrollActivity() {
             onSwiped = { position, swipeDirection, _ ->
                 val url = urlAdapter.getItemByPosition(position)
                 if (swipeDirection == START) {
-                    toast(R.string.add_to_fav)
+                    toast(R.string.added_to_fav)
                     viewModel.setFavorite(url, true)
                 }
                 if (swipeDirection == END) {
-                    toast(R.string.remove_from_fav)
+                    toast(R.string.removed_from_fav)
                     viewModel.setFavorite(url, false)
                 }
                 true

@@ -299,8 +299,7 @@ class AddURLActivity : AbsFloatingScrollActivity() {
     private fun showAlreadyShortenedDialog(shortURL: String) {
         AlertDialog
             .Builder(this)
-            .setTitle(commonutilsAndroidR.string.commonutils_error)
-            .setMessage(R.string.error_url_already_exists)
+            .setTitle(R.string.error_url_already_exists)
             .setNeutralButton(commonutilsAndroidR.string.commonutils_ok, null)
             .setPositiveButton(R.string.to_url) { _, _ ->
                 singleLaunchActivity(Intent(this, URLActivity::class.java).putExtra(KEY_SHORT_URL, shortURL))
