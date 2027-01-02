@@ -34,6 +34,8 @@ import com.android.volley.toolbox.StringRequest
 import de.lemke.oneurl.di.NetworkModule
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import java.net.InetAddress
+import java.net.ServerSocket
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -98,6 +100,31 @@ class DefaultVolleyQueueTest {
 
         (dispatcherThreads() - dispatchersBefore).size shouldBe 5
         moduleQueue.cache.shouldBeInstanceOf<NoCache>()
+    }
+
+    @Test
+    fun `the request queue asks the server to close the connection after each request`() {
+        val moduleQueue = NetworkModule.provideRequestQueue().also(createdQueues::add)
+        val queue = DefaultVolleyQueue(Provider { moduleQueue })
+
+        ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+            server.soTimeout = TimeUnit.SECONDS.toMillis(DELIVERY_TIMEOUT_SECONDS).toInt()
+            listOf(Request.Method.GET, Request.Method.POST).forEach { method ->
+                queue.add(StringRequest(method, "http://127.0.0.1:${server.localPort}/", {}, {}))
+
+                val headers =
+                    server.accept().use { connection ->
+                        connection
+                            .getInputStream()
+                            .bufferedReader()
+                            .lineSequence()
+                            .takeWhile(String::isNotEmpty)
+                            .toList()
+                    }
+
+                headers.filter { it.startsWith("Connection:", ignoreCase = true) } shouldBe listOf("Connection: close")
+            }
+        }
     }
 
     @Test
