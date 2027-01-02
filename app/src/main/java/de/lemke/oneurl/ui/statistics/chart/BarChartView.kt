@@ -115,7 +115,11 @@ class BarChartView @JvmOverloads constructor(
             }
 
             MotionEvent.ACTION_UP -> {
-                if (touchedBar >= 0 && touchedBar == barAt(event.x)) performClick()
+                if (touchedBar >= 0 && touchedBar == barAt(event.x)) performClick() else touchedBar = -1
+            }
+
+            MotionEvent.ACTION_CANCEL -> {
+                touchedBar = -1
             }
         }
         return true

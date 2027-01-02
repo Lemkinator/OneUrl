@@ -185,14 +185,28 @@ class BarChartViewTest {
     }
 
     @Test
-    fun `a tap that leaves its bar, misses all or gets canceled clicks none`() {
+    fun `a tap beside the bars clicks none`() {
         clicksOf {
-            touch(MotionEvent.ACTION_DOWN, 1f)
-            touch(MotionEvent.ACTION_UP, WIDTH / 2f)
             touch(MotionEvent.ACTION_DOWN, WIDTH - 1f)
             touch(MotionEvent.ACTION_UP, WIDTH - 1f)
-            touch(MotionEvent.ACTION_DOWN, -1f)
-            touch(MotionEvent.ACTION_CANCEL, -1f)
+        } shouldBe emptyList()
+    }
+
+    @Test
+    fun `a press that ends on another bar clicks none, also not with a later key press`() {
+        clicksOf {
+            touch(MotionEvent.ACTION_DOWN, 1f)
+            touch(MotionEvent.ACTION_MOVE, WIDTH / 2f)
+            touch(MotionEvent.ACTION_UP, WIDTH / 2f)
+            performClick()
+        } shouldBe emptyList()
+    }
+
+    @Test
+    fun `a canceled press clicks none, also not with a later key press`() {
+        clicksOf {
+            touch(MotionEvent.ACTION_DOWN, 1f)
+            touch(MotionEvent.ACTION_CANCEL, 1f)
             performClick()
         } shouldBe emptyList()
     }
