@@ -116,7 +116,10 @@
     </plurals>
     <string name="error_alias_too_long">Alias exceeds the %1$d-character limit.</string>
     <string name="error_invalid_url">Invalid URL.</string>
-    <string name="error_url_too_long">This link is too long. %1$s accepts up to %2$d characters.</string>
+    <plurals name="error_url_too_long">
+        <item quantity="one">This link is too long. %1$s accepts up to %2$d character.</item>
+        <item quantity="other">This link is too long. %1$s accepts up to %2$d characters.</item>
+    </plurals>
     <string name="error_invalid_alias">Invalid alias.</string>
     <string name="error_invalid_alias_allowed_characters">Invalid alias (allowed characters: %1$s).</string>
     <string name="error_invalid_url_or_alias">Invalid URL or alias.</string>

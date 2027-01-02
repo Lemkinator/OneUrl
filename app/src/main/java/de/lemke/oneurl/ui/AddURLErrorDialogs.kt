@@ -73,7 +73,9 @@ private fun AlertDialog.Builder.configureSimpleProviderError(
 
 private fun AlertDialog.Builder.configureURLTooLong(error: GenerateURLError.URLTooLong) {
     setTitle(commonutilsAndroidR.string.commonutils_error)
-    setMessage(this.context.getString(R.string.error_url_too_long, error.providerName, error.maxLength))
+    setMessage(
+        this.context.resources.getQuantityString(R.plurals.error_url_too_long, error.maxLength, error.providerName, error.maxLength),
+    )
 }
 
 private fun AlertDialog.Builder.configureTimeout(error: GenerateURLError.Timeout) {
