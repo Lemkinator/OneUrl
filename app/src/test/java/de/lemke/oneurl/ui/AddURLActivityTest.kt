@@ -330,6 +330,7 @@ class AddURLActivityTest {
     fun `a valid, a blank and an unsupported alias show no error`() {
         withAddURLActivity { activity, urlField, aliasField, submit ->
             shortURLClient.results[VgdIsgd.Vgd] = GenerateURLResult.Failure(GenerateURLError.RateLimitExceeded)
+            shortURLClient.results[Shareaholic] = GenerateURLResult.Failure(GenerateURLError.RateLimitExceeded)
             urlField.setText("https://example.com")
             listOf("valid_alias", "", "  ").forEach { alias ->
                 aliasField.setText(alias)
