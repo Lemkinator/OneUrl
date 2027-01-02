@@ -105,7 +105,6 @@
     <string name="error_key_unreadable">The saved key can’t be read. Enter it again.</string>
     <string name="error_key_not_removed">Not removed. Try again.</string>
     <string name="error_key_missing">%1$s creates new links only with your own key. Set up a key, or use another provider.</string>
-    <string name="other_provider">Other provider</string>
 
     <!--Settings-->
     <string name="auto_copy_on_create">Automatic copying</string>
@@ -167,12 +166,12 @@
     <string name="undo">Undo</string>
 
     <!--Error-->
-    <string name="no_internet">No internet connection available…</string>
-    <string name="no_internet_text">Please check your internet connection and try again.</string>
+    <string name="no_internet">No internet connection</string>
+    <string name="entries_kept">Your entries are kept.</string>
     <string name="error_url_not_found">Link not found</string>
     <string name="error_empty_url">Enter a link.</string>
     <string name="error_url_already_exists">Link already shortened</string>
-    <string name="error_alias_already_exists">Alias already exists. Try another one or leave it empty to generate a random one.</string>
+    <string name="error_alias_already_exists">Already taken. Try another one, or leave it empty.</string>
     <string name="error_no_link">This is not a link. Example: example.com/page</string>
     <plurals name="error_alias_too_short">
         <item quantity="one">At least %1$d character, only %2$s</item>
@@ -184,26 +183,33 @@
         <item quantity="one">At most %1$d character</item>
         <item quantity="other">At most %1$d characters</item>
     </plurals>
-    <string name="error_invalid_url">Invalid URL.</string>
     <plurals name="error_url_too_long">
         <item quantity="one">This link is too long. %1$s accepts up to %2$d character.</item>
         <item quantity="other">This link is too long. %1$s accepts up to %2$d characters.</item>
     </plurals>
-    <string name="error_invalid_alias">Invalid alias.</string>
-    <string name="error_invalid_url_or_alias">Invalid URL or alias.</string>
-    <string name="error_blacklisted_url">This URL is blacklisted. It may have been used abusively in the past, or it may link to another URL redirection service. If you continue trying to shorten blacklisted URLs, you may be blocked from using this service.</string>
-    <string name="error_rate_limit_exceeded">Rate limit exceeded. Please wait at least 5 minutes before making the next request. Otherwise, you may be blocked from using this service.</string>
-    <string name="error_service_unavailable">Service unavailable</string>
-    <string name="error_service_unavailable_text">Service currently unavailable. Please try again later.</string>
-    <string name="error_service_offline">The service of this provider is offline. Please use another provider.</string>
-    <string name="error_timeout">%1$s did not answer in time. The short link may exist anyway. Try again later.</string>
-    <string name="error_with_http_status">Error (HTTP %1$d)</string>
-    <string name="error_with_code">Error (code %1$d)</string>
-    <string name="error_request_rejected">The provider rejected the request.</string>
-    <string name="error_access_refused">The provider refused access.</string>
+    <string name="error_invalid_alias">%1$s does not accept this alias. Try another one.</string>
+    <string name="error_service_unavailable">%1$s is not available right now</string>
+    <string name="error_may_exist">The short link may exist anyway. Trying again can create a second one.</string>
+    <string name="error_not_responding">%1$s is not responding</string>
+    <string name="error_unreachable">Could not reach %1$s</string>
+    <string name="error_limit_reached">%1$s limit reached</string>
+    <string name="error_link_not_accepted">%1$s does not accept this link</string>
+    <string name="error_input_not_accepted">%1$s does not accept the link or the alias</string>
+    <string name="error_link_blocked">%1$s blocks this link</string>
+    <string name="error_not_shortened">%1$s did not shorten the link</string>
+    <string name="error_link_reported">Link reported as dangerous</string>
+    <string name="error_advice_try_again">Your entries are kept. Try again, or use another provider.</string>
+    <string name="error_advice_connection">Your entries are kept. Check the connection, or use another provider.</string>
+    <string name="error_advice_wait">Too many links in a short time. Your entries are kept. Wait a few minutes, or use another provider.</string>
+    <string name="error_advice_check_link">Your entries are kept. Check the link, or use another provider.</string>
+    <string name="error_advice_without_alias">Your entries are kept. Try it without an alias, or use another provider.</string>
+    <string name="error_advice_change_provider">Your entries are kept. Another provider may accept the link.</string>
+    <string name="error_reply">Reply from %1$s: %2$s</string>
+    <string name="error_http_status">(HTTP %1$d)</string>
+    <string name="error_code">(Code %1$d)</string>
+    <string name="change_provider">Change provider</string>
+    <string name="try_again">Try again</string>
     <string name="error_key_rejected">Your %1$s API key does not work. Check it or remove it.</string>
-    <string name="error_provider_cannot_handle_requests">This provider can\'t handle requests right now. It may be down or discontinued.</string>
-    <string name="error_try_another_provider">If this keeps happening, try another provider.</string>
 
     <string name="error_urlhaus_blacklisted">The link was not shortened. Reported by: %1$s.\n%2$s</string>
     <string name="error_urlhaus_default">It may have been abused in the past, or it may lead to another link shortener.</string>
@@ -237,7 +243,6 @@
     <string name="added_to_fav">Added to favorites</string>
     <string name="removed_from_fav">Removed from favorites</string>
     <string name="contact_me">Contact me (e-mail)</string>
-    <string name="error_unknown">Unknown error</string>
     <string name="frame">Frame</string>
     <string name="help">Help</string>
     <string name="icon">Icon</string>

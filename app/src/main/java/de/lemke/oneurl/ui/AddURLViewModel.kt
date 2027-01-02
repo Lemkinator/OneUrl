@@ -79,7 +79,13 @@ class AddURLViewModel @Inject constructor(
         viewModelScope.launch {
             userSettings.flow.selectedShortURLProvider.collectLatest { provider ->
                 if (provider != state.value.selectedProvider) {
-                    state.update { it.copy(selectedProvider = provider, aliasError = null) }
+                    state.update {
+                        it.copy(
+                            selectedProvider = provider,
+                            linkError = it.linkError.takeUnless { error -> error is LinkInputError.TooLong },
+                            aliasError = null,
+                        )
+                    }
                 }
             }
         }
@@ -126,15 +132,18 @@ class AddURLViewModel @Inject constructor(
         val typedAlias = alias.trim()
         val linkError = linkErrorOf(longURL)
         val aliasError = provider.aliasConfig?.errorOf(typedAlias)
-        state.update { it.copy(linkError = linkError, aliasError = aliasError) }
-        if (longURL == null || linkError != null || aliasError != null) return
+        if (longURL == null || linkError != null || aliasError != null) {
+            complete(rejectInput(linkError, aliasError))
+            return
+        }
+        state.update { it.copy(linkError = null, aliasError = null) }
         viewModelScope.launch {
             state.update { it.copy(isLoading = true, loadingMessageRes = de.lemke.oneurl.R.string.checking_duplicates) }
             val result =
                 shortenURL(provider, longURL, typedAlias, description) { messageRes ->
                     state.update { it.copy(loadingMessageRes = messageRes) }
                 }
-            complete(outcomeOf(result))
+            complete(outcomeOf(result, provider))
         }
     }
 
@@ -160,14 +169,25 @@ class AddURLViewModel @Inject constructor(
         userSettings.lastDescription = ""
     }
 
-    private fun outcomeOf(result: ShortenURLResult): AddUrlOutcome.Result =
+    private fun rejectInput(
+        linkError: LinkInputError?,
+        aliasError: AliasInputError?,
+    ): AddUrlOutcome.Result {
+        state.update { it.copy(linkError = linkError, aliasError = aliasError) }
+        return AddUrlOutcome.InputRejected
+    }
+
+    private fun outcomeOf(
+        result: ShortenURLResult,
+        provider: ShorteningProvider,
+    ): AddUrlOutcome.Result =
         when (result) {
             is ShortenURLResult.AlreadyShortened -> {
                 AddUrlOutcome.AlreadyShortened(result.shortURL)
             }
 
             is ShortenURLResult.Failed -> {
-                AddUrlOutcome.Failed(result.error)
+                outcomeOf(result.error, provider)
             }
 
             is ShortenURLResult.Added -> {
@@ -181,9 +201,21 @@ class AddURLViewModel @Inject constructor(
             }
         }
 
+    private fun outcomeOf(
+        error: GenerateURLError,
+        provider: ShorteningProvider,
+    ): AddUrlOutcome.Result =
+        when (error) {
+            is GenerateURLError.URLTooLong -> rejectInput(LinkInputError.TooLong(error.providerName, error.maxLength), aliasError = null)
+            GenerateURLError.AliasAlreadyExists -> rejectInput(linkError = null, AliasInputError.Taken)
+            GenerateURLError.InvalidAlias -> rejectInput(linkError = null, AliasInputError.NotAccepted(provider.name))
+            is GenerateURLError.ServiceError -> AddUrlOutcome.Failed(provider.name, error)
+        }
+
     private fun complete(result: AddUrlOutcome.Result) {
-        outcome.value = result
+        // The fields take the focus for a rejected input only after the loading state has enabled them.
         state.update { it.copy(isLoading = false) }
+        outcome.value = result
     }
 
     companion object {
@@ -220,7 +252,10 @@ sealed interface AddUrlOutcome {
 
     data class AlreadyShortened(val shortURL: String) : Result
 
-    data class Failed(val error: GenerateURLError) : Result
+    /** The state holds the reason as its `linkError` or `aliasError`. */
+    data object InputRejected : Result
+
+    data class Failed(val providerName: String, val error: GenerateURLError.ServiceError) : Result
 
     data class Copy(val shortURL: String, val title: String) : Result
 

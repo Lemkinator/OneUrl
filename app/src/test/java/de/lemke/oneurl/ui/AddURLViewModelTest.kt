@@ -201,6 +201,36 @@ class AddURLViewModelTest : ShouldSpec(
                 .shouldBeFalse()
         }
 
+        should("submit puts an alias the provider refuses under its field") {
+            val viewModel = newViewModel()
+            mapOf(
+                GenerateURLError.AliasAlreadyExists to AliasInputError.Taken,
+                GenerateURLError.InvalidAlias to AliasInputError.NotAccepted(provider.name),
+            ).forEach { (error, aliasError) ->
+                shortURLClient.results[provider] = GenerateURLResult.Failure(error)
+
+                viewModel.submit("https://example.com", "alias", "")
+
+                viewModel.outcome.value shouldBe AddUrlOutcome.InputRejected
+                viewModel.state.value.aliasError shouldBe aliasError
+                viewModel.state.value.linkError shouldBe null
+                viewModel.state.value.isLoading
+                    .shouldBeFalse()
+            }
+            repository.urls shouldBe emptyList()
+        }
+
+        should("submit puts a link that is too long for the provider under its field") {
+            userSettings.selectedShortURLProvider = Zwsim
+            val viewModel = newViewModel()
+
+            viewModel.submit("https://example.com/" + "a".repeat(481), "", "")
+
+            viewModel.outcome.value shouldBe AddUrlOutcome.InputRejected
+            viewModel.state.value.linkError shouldBe LinkInputError.TooLong("zws.im", 500)
+            shortURLClient.created shouldBe emptyList()
+        }
+
         should("selectedProvider updates reactively when selectedShortURLProvider changes") {
             val viewModel = newViewModel()
             val newProvider = ShortURLProviderCompanion.enabled.first { it != ShortURLProviderCompanion.default }
@@ -208,6 +238,25 @@ class AddURLViewModelTest : ShouldSpec(
             userSettings.selectedShortURLProvider = newProvider
 
             viewModel.state.value.selectedProvider shouldBe newProvider
+        }
+
+        should("another provider takes the reason away that names the last one") {
+            userSettings.selectedShortURLProvider = Zwsim
+            val viewModel = newViewModel()
+            viewModel.submit("https://example.com/" + "a".repeat(481), "", "")
+
+            userSettings.selectedShortURLProvider = VgdIsgd.Isgd
+
+            viewModel.state.value.linkError shouldBe null
+        }
+
+        should("another provider keeps the reason that holds for every provider") {
+            val viewModel = newViewModel()
+            viewModel.submit("hallo welt", "", "")
+
+            userSettings.selectedShortURLProvider = Zwsim
+
+            viewModel.state.value.linkError shouldBe LinkInputError.NoLink
         }
 
         should("onLongURLChanged writes lastURL") {
@@ -357,7 +406,7 @@ class AddURLViewModelTest : ShouldSpec(
 
                 viewModel.state.value.linkError shouldBe error
             }
-            viewModel.outcome.value shouldBe AddUrlOutcome.None
+            viewModel.outcome.value shouldBe AddUrlOutcome.InputRejected
             viewModel.state.value.isLoading
                 .shouldBeFalse()
             shortURLClient.created shouldBe emptyList()
@@ -462,7 +511,7 @@ class AddURLViewModelTest : ShouldSpec(
 
             viewModel.submit("https://example.com", "", "")
 
-            viewModel.outcome.value shouldBe AddUrlOutcome.Failed(GenerateURLError.NoInternet)
+            viewModel.outcome.value shouldBe AddUrlOutcome.Failed(provider.name, GenerateURLError.NoInternet)
             viewModel.state.value.isLoading
                 .shouldBeFalse()
             repository.urls shouldBe emptyList()
@@ -474,7 +523,8 @@ class AddURLViewModelTest : ShouldSpec(
 
             viewModel.submit("https://example.com", "", "")
 
-            viewModel.outcome.value shouldBe AddUrlOutcome.Failed(GenerateURLError.BlacklistedURL("listed", "urlhaus-link", null))
+            viewModel.outcome.value shouldBe
+                AddUrlOutcome.Failed(provider.name, GenerateURLError.BlacklistedURL("listed", "urlhaus-link", null))
             shortURLClient.created shouldBe emptyList()
         }
 
@@ -669,7 +719,8 @@ class AddURLViewModelTest : ShouldSpec(
 
             viewModel.submit("https://www.google.com/url?q=https%3A%2F%2Fexample.com%2Fa", "", "")
 
-            viewModel.outcome.value shouldBe AddUrlOutcome.Failed(GenerateURLError.BlacklistedURL("listed", "urlhaus-link", null))
+            viewModel.outcome.value shouldBe
+                AddUrlOutcome.Failed(provider.name, GenerateURLError.BlacklistedURL("listed", "urlhaus-link", null))
             shortURLClient.created shouldBe emptyList()
         }
 
@@ -707,7 +758,7 @@ class AddURLViewModelTest : ShouldSpec(
             viewModel.submit("https://example.com", "", "")
             viewModel.onOutcomeHandled(AddUrlOutcome.Saved)
 
-            viewModel.outcome.value shouldBe AddUrlOutcome.Failed(GenerateURLError.NoInternet)
+            viewModel.outcome.value shouldBe AddUrlOutcome.Failed(provider.name, GenerateURLError.NoInternet)
         }
 
         should("state names the service whose key is missing until its key is stored") {
@@ -744,7 +795,7 @@ class AddURLViewModelTest : ShouldSpec(
 
             viewModel.submit("https://example.com", "", "")
 
-            viewModel.outcome.value shouldBe AddUrlOutcome.Failed(GenerateURLError.KeyMissing(KeyService.Tly))
+            viewModel.outcome.value shouldBe AddUrlOutcome.Failed("t.ly", GenerateURLError.KeyMissing(KeyService.Tly))
             userSettings.selectedShortURLProvider shouldBe Tly.Default
             urlhausClient.checked shouldBe emptyList()
         }

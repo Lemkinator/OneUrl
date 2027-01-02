@@ -68,6 +68,7 @@ import de.lemke.oneurl.domain.model.Shareaholic
 import de.lemke.oneurl.domain.model.Spoome
 import de.lemke.oneurl.domain.model.Tly
 import de.lemke.oneurl.domain.model.VgdIsgd
+import de.lemke.oneurl.domain.model.Zwsim
 import de.lemke.oneurl.domain.testUrl
 import de.lemke.oneurl.ui.ProviderActivity.Companion.KEY_MODE
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
@@ -724,7 +725,88 @@ class AddURLActivityTest {
             dialog!!
                 .findViewById<TextView>(androidx.appcompat.R.id.alertTitle)
                 ?.text
-                .toString() shouldBe "No internet connection available…"
+                .toString() shouldBe "No internet connection"
+        }
+    }
+
+    @Test
+    fun `try again sends the kept entries once more`() {
+        userSettings.selectedShortURLProvider = VgdIsgd.Vgd
+        shortURLClient.results[VgdIsgd.Vgd] = GenerateURLResult.Failure(GenerateURLError.Timeout("v.gd"))
+
+        withAddURLActivity { activity, urlField, aliasField, submit ->
+            urlField.setText("https://example.com")
+            aliasField.setText("my_alias")
+            submit()
+            idleMainLooper()
+            val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+            dialog.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)?.text.toString() shouldBe "v.gd is not responding"
+            shortURLClient.results[VgdIsgd.Vgd] = GenerateURLResult.Success("https://v.gd/my_alias")
+
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+            idleMainLooper()
+
+            val create = FakeShortURLClient.Create(VgdIsgd.Vgd, "https://example.com", "my_alias")
+            shortURLClient.created shouldBe listOf(create, create)
+            activity.isFinishing.shouldBeTrue()
+        }
+    }
+
+    @Test
+    fun `change provider opens the list of providers and keeps the entries`() {
+        userSettings.selectedShortURLProvider = VgdIsgd.Vgd
+        shortURLClient.results[VgdIsgd.Vgd] = GenerateURLResult.Failure(GenerateURLError.ServiceOffline)
+
+        withAddURLActivity { activity, urlField, _, submit ->
+            urlField.setText("https://example.com")
+            submit()
+            idleMainLooper()
+
+            (ShadowDialog.getLatestDialog() as AlertDialog).getButton(DialogInterface.BUTTON_NEGATIVE).performClick()
+            idleMainLooper()
+
+            shadowOf(activity)
+                .nextStartedActivityForResult.intent.component
+                ?.className shouldBe ProviderActivity::class.java.name
+            urlField.text.toString() shouldBe "https://example.com"
+        }
+    }
+
+    @Test
+    fun `a taken alias is told under its field, which gets the focus`() {
+        userSettings.selectedShortURLProvider = VgdIsgd.Vgd
+        withAddURLActivity { activity, urlField, aliasField, submit ->
+            urlField.setText("https://example.com")
+            aliasField.setText("my_alias")
+            mapOf(
+                GenerateURLError.AliasAlreadyExists to "Already taken. Try another one, or leave it empty.",
+                GenerateURLError.InvalidAlias to "v.gd does not accept this alias. Try another one.",
+            ).forEach { (error, text) ->
+                urlField.requestFocus()
+                shortURLClient.results[VgdIsgd.Vgd] = GenerateURLResult.Failure(error)
+
+                submit()
+                idleMainLooper()
+
+                activity.errorBelow(R.id.textInputLayoutAlias) shouldBe text
+                aliasField.isFocused.shouldBeTrue()
+            }
+            ShadowDialog.getLatestDialog().shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `a link over the limit of the provider is told under its field`() {
+        userSettings.selectedShortURLProvider = Zwsim
+        withAddURLActivity { activity, urlField, _, submit ->
+            urlField.setText("https://example.com/" + "a".repeat(481))
+
+            submit()
+            idleMainLooper()
+
+            activity.errorBelow(R.id.textInputLayoutURL) shouldBe "This link is too long. zws.im accepts up to 500 characters."
+            urlField.isFocused.shouldBeTrue()
+            shortURLClient.created shouldBe emptyList()
         }
     }
 

@@ -101,7 +101,6 @@
     <string name="error_key_unreadable">Der gespeicherte Schlüssel ist nicht lesbar. Bitte neu eingeben.</string>
     <string name="error_key_not_removed">Nicht entfernt. Nochmal versuchen.</string>
     <string name="error_key_missing">%1$s erstellt neue Links nur mit eigenem Schlüssel. Schlüssel einrichten oder einen anderen Anbieter wählen.</string>
-    <string name="other_provider">Anderer Anbieter</string>
 
     <!--Settings-->
     <string name="auto_copy_on_create">Automatisch kopieren</string>
@@ -163,12 +162,12 @@
     <string name="undo">Rückgängig</string>
 
     <!--Error-->
-    <string name="no_internet">Keine Internetverbindung verfügbar…</string>
-    <string name="no_internet_text">Bitte überprüfe deine Internetverbindung und versuche es erneut.</string>
+    <string name="no_internet">Keine Internetverbindung</string>
+    <string name="entries_kept">Eingaben bleiben erhalten.</string>
     <string name="error_url_not_found">Link nicht gefunden</string>
     <string name="error_empty_url">Link eingeben.</string>
     <string name="error_url_already_exists">Link bereits gekürzt</string>
-    <string name="error_alias_already_exists">Kürzel existiert bereits. Bitte wähle ein anderes Kürzel oder lasse das Feld leer, um ein zufälliges Kürzel zu generieren.</string>
+    <string name="error_alias_already_exists">Schon vergeben. Ein anderes Kürzel wählen oder das Feld leer lassen.</string>
     <string name="error_no_link">Das ist kein Link. Beispiel: example.com/seite</string>
     <plurals name="error_alias_too_short">
         <item quantity="one">Mindestens %1$d Zeichen, nur %2$s</item>
@@ -180,26 +179,33 @@
         <item quantity="one">Höchstens %1$d Zeichen</item>
         <item quantity="other">Höchstens %1$d Zeichen</item>
     </plurals>
-    <string name="error_invalid_url">Ungültige URL.</string>
     <plurals name="error_url_too_long">
         <item quantity="one">Dieser Link ist zu lang. %1$s nimmt höchstens %2$d Zeichen an.</item>
         <item quantity="other">Dieser Link ist zu lang. %1$s nimmt höchstens %2$d Zeichen an.</item>
     </plurals>
-    <string name="error_invalid_alias">Ungültiges Kürzel.</string>
-    <string name="error_invalid_url_or_alias">Ungültige URL oder Kürzel.</string>
-    <string name="error_blacklisted_url">Diese URL ist auf der Blacklist. Sie wurde möglicherweise in der Vergangenheit missbräuchlich verwendet oder verweist auf einen anderen URL-Verkürzungsdienst. Wenn du weiterhin versuchst, URLs aus der Blacklist zu verkürzen, könntest du von der Nutzung dieses Dienstes ausgeschlossen werden.</string>
-    <string name="error_rate_limit_exceeded">Du hast zu viele Anfragen gestellt. Bitte warte mindestens 5 Minuten, bevor du eine weitere Anfrage stellst. Andernfalls könntest du für die Nutzung dieses Dienstes gesperrt werden.</string>
-    <string name="error_service_unavailable">Dienst nicht verfügbar.</string>
-    <string name="error_service_unavailable_text">Dienst aktuell nicht verfügbar. Bitte versuche es später erneut.</string>
-    <string name="error_service_offline">Der Dienst dieses Anbieters ist offline. Bitte wähle einen anderen Anbieter.</string>
-    <string name="error_timeout">%1$s hat nicht rechtzeitig geantwortet. Der verkürzte Link kann trotzdem entstanden sein. Später noch einmal versuchen.</string>
-    <string name="error_with_http_status">Fehler (HTTP %1$d)</string>
-    <string name="error_with_code">Fehler (Code %1$d)</string>
-    <string name="error_request_rejected">Der Anbieter hat die Anfrage abgelehnt.</string>
-    <string name="error_access_refused">Der Anbieter hat den Zugriff verweigert.</string>
+    <string name="error_invalid_alias">%1$s nimmt dieses Kürzel nicht an. Ein anderes wählen.</string>
+    <string name="error_service_unavailable">%1$s ist gerade nicht verfügbar</string>
+    <string name="error_may_exist">Der Kurzlink kann trotzdem entstanden sein. Ein neuer Versuch kann einen zweiten erstellen.</string>
+    <string name="error_not_responding">%1$s antwortet nicht</string>
+    <string name="error_unreachable">%1$s ist nicht erreichbar</string>
+    <string name="error_limit_reached">Limit von %1$s erreicht</string>
+    <string name="error_link_not_accepted">%1$s nimmt diesen Link nicht an</string>
+    <string name="error_input_not_accepted">%1$s nimmt den Link oder das Kürzel nicht an</string>
+    <string name="error_link_blocked">%1$s sperrt diesen Link</string>
+    <string name="error_not_shortened">%1$s hat den Link nicht gekürzt</string>
+    <string name="error_link_reported">Link gilt als gefährlich</string>
+    <string name="error_advice_try_again">Eingaben bleiben erhalten. Noch einmal versuchen oder einen anderen Anbieter wählen.</string>
+    <string name="error_advice_connection">Eingaben bleiben erhalten. Verbindung prüfen oder einen anderen Anbieter wählen.</string>
+    <string name="error_advice_wait">Zu viele Links in kurzer Zeit. Eingaben bleiben erhalten. Ein paar Minuten warten oder einen anderen Anbieter wählen.</string>
+    <string name="error_advice_check_link">Eingaben bleiben erhalten. Link prüfen oder einen anderen Anbieter wählen.</string>
+    <string name="error_advice_without_alias">Eingaben bleiben erhalten. Ohne Kürzel versuchen oder einen anderen Anbieter wählen.</string>
+    <string name="error_advice_change_provider">Eingaben bleiben erhalten. Ein anderer Anbieter nimmt den Link vielleicht an.</string>
+    <string name="error_reply">Antwort von %1$s: %2$s</string>
+    <string name="error_http_status">(HTTP %1$d)</string>
+    <string name="error_code">(Code %1$d)</string>
+    <string name="change_provider">Anbieter wechseln</string>
+    <string name="try_again">Nochmal</string>
     <string name="error_key_rejected">Der %1$s-API-Schlüssel funktioniert nicht. Prüfen oder entfernen.</string>
-    <string name="error_provider_cannot_handle_requests">Dieser Anbieter kann gerade keine Anfragen bearbeiten. Möglicherweise ist er offline oder wurde eingestellt.</string>
-    <string name="error_try_another_provider">Falls das Problem weiterhin besteht, wähle einen anderen Anbieter.</string>
 
     <string name="error_urlhaus_blacklisted">Der Link wurde nicht gekürzt. Gemeldet bei: %1$s.\n%2$s</string>
     <string name="error_urlhaus_default">Er wurde möglicherweise in der Vergangenheit missbraucht oder führt zu einem anderen Link-Kürzer.</string>
@@ -226,7 +232,6 @@
     <string name="added_to_fav">Zu Favoriten hinzugefügt</string>
     <string name="removed_from_fav">Aus Favoriten entfernt</string>
     <string name="contact_me">Kontakt (E-Mail)</string>
-    <string name="error_unknown">Unbekannter Fehler</string>
     <string name="frame">Rahmen</string>
     <string name="help">Hilfe</string>
     <string name="icon">Icon</string>

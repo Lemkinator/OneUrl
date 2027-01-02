@@ -22,7 +22,7 @@ import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+import android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST
 import android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
@@ -42,7 +42,6 @@ import de.lemke.commonutils.ui.utils.toast
 import de.lemke.oneurl.R
 import de.lemke.oneurl.databinding.ActivityAddUrlBinding
 import de.lemke.oneurl.domain.model.CleaningFeature
-import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.KeyService
 import de.lemke.oneurl.domain.model.ProcessedURL
 import de.lemke.oneurl.domain.model.RemovalReason
@@ -78,7 +77,7 @@ class AddURLActivity : AbsFloatingScrollActivity() {
         setContentView(binding.root)
         initFooterButton()
         if (intent.hasExtra(KEY_URL)) {
-            window.setSoftInputMode(SOFT_INPUT_STATE_HIDDEN or SOFT_INPUT_ADJUST_RESIZE)
+            window.setSoftInputMode(SOFT_INPUT_STATE_HIDDEN or (window.attributes.softInputMode and SOFT_INPUT_MASK_ADJUST))
         } else {
             focusAfterFirstLayout(binding.editTextURL, savedInstanceState)
         }
@@ -113,8 +112,12 @@ class AddURLActivity : AbsFloatingScrollActivity() {
                 showAlreadyShortenedDialog(result.shortURL)
             }
 
+            AddUrlOutcome.InputRejected -> {
+                focusRejectedField()
+            }
+
             is AddUrlOutcome.Failed -> {
-                showErrorDialog(result.error)
+                showErrorDialog(result)
             }
 
             is AddUrlOutcome.Copy -> {
@@ -143,7 +146,11 @@ class AddURLActivity : AbsFloatingScrollActivity() {
             if (bottom - top != oldBottom - oldTop) revealFocusedFieldAfterLayout()
         }
         initCleaningSwitches()
-        binding.providerSelection.onSingleLaunchClick { singleLaunchActivity(ProviderActivity.intent(this, ProviderScreenMode.Select)) }
+        binding.providerSelection.onSingleLaunchClick { selectProvider() }
+    }
+
+    private fun selectProvider() {
+        singleLaunchActivity(ProviderActivity.intent(this, ProviderScreenMode.Select))
     }
 
     private fun revealFocusedFieldAfterLayout() {
@@ -278,6 +285,9 @@ class AddURLActivity : AbsFloatingScrollActivity() {
             alias = binding.editTextAlias.text.toString(),
             description = binding.editTextDescription.text.toString(),
         )
+    }
+
+    private fun focusRejectedField() {
         val state = viewModel.state.value
         when {
             state.linkError != null -> binding.editTextURL.requestFocus()
@@ -306,11 +316,10 @@ class AddURLActivity : AbsFloatingScrollActivity() {
             }.showOnce(ALREADY_SHORTENED_DIALOG_TAG)
     }
 
-    private fun showErrorDialog(error: GenerateURLError) {
+    private fun showErrorDialog(failure: AddUrlOutcome.Failed) {
         AlertDialog
             .Builder(this)
-            .setNeutralButton(commonutilsAndroidR.string.commonutils_ok, null)
-            .apply { configureFor(error) }
+            .apply { configureFor(failure, onChangeProvider = ::selectProvider, onTryAgain = ::submit) }
             .showOnce(ERROR_DIALOG_TAG)
     }
 

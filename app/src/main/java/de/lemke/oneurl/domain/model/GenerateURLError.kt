@@ -17,41 +17,47 @@
 package de.lemke.oneurl.domain.model
 
 sealed interface GenerateURLError {
-    data class Unknown(val statusCode: Int? = null) : GenerateURLError
+    /** The provider does not take what the user typed into one field. */
+    sealed interface InputError : GenerateURLError
 
-    data class Custom(val statusCode: Int, val customMessage: String) : GenerateURLError
+    /** No short URL came back for a reason that no single field can show. */
+    sealed interface ServiceError : GenerateURLError
 
-    data class ServiceTemporarilyUnavailable(val providerBaseURL: String) : GenerateURLError
+    data class Unknown(val statusCode: Int? = null) : ServiceError
+
+    data class Custom(val statusCode: Int, val customMessage: String) : ServiceError
+
+    data class ServiceTemporarilyUnavailable(val providerBaseURL: String) : ServiceError
 
     data class BlacklistedURL(
         val message: String? = null,
         val urlhausLink: String? = null,
         val virustotalLink: String? = null,
-    ) : GenerateURLError
+    ) : ServiceError
 
-    data object NoInternet : GenerateURLError
+    data object NoInternet : ServiceError
 
-    data object RateLimitExceeded : GenerateURLError
+    data object RateLimitExceeded : ServiceError
 
-    data object AliasAlreadyExists : GenerateURLError
+    data object AliasAlreadyExists : InputError
 
-    data object InvalidURL : GenerateURLError
+    data object InvalidURL : ServiceError
 
-    data class URLTooLong(val providerName: String, val maxLength: Int) : GenerateURLError
+    data class URLTooLong(val providerName: String, val maxLength: Int) : InputError
 
-    data class Timeout(val providerName: String) : GenerateURLError
+    data class Timeout(val providerName: String) : ServiceError
 
-    data object InvalidAlias : GenerateURLError
+    data object InvalidAlias : InputError
 
-    data object InvalidURLOrAlias : GenerateURLError
+    data object InvalidURLOrAlias : ServiceError
 
-    data object ServiceOffline : GenerateURLError
+    data object ServiceOffline : ServiceError
 
     /** No API key is stored for the service, so nothing was sent to it. */
-    data class KeyMissing(val service: KeyService) : GenerateURLError
+    data class KeyMissing(val service: KeyService) : ServiceError
 
     /** The service does not accept the stored API key, or the key cannot be read. */
-    data class KeyRejected(val service: KeyService) : GenerateURLError
+    data class KeyRejected(val service: KeyService) : ServiceError
 }
 
 /** HTTP status codes returned by URL-shortener provider APIs, used to map responses to a [GenerateURLError]. */

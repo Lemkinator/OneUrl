@@ -20,16 +20,21 @@ import android.view.View
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import de.lemke.commonutils.HiltTestRule
+import de.lemke.commonutils.idleMainLooper
 import de.lemke.commonutils.startColorOnPrimaryCheck
 import de.lemke.oneurl.R
+import de.lemke.oneurl.data.FakeShortURLClient
 import de.lemke.oneurl.data.UserSettings
 import de.lemke.oneurl.domain.model.Dagd
+import de.lemke.oneurl.domain.model.GenerateURLError
+import de.lemke.oneurl.domain.model.GenerateURLResult
 import de.lemke.oneurl.domain.model.Tly
 import de.lemke.oneurl.domain.model.VgdIsgd
 import javax.inject.Inject
@@ -54,6 +59,9 @@ class AddURLActivityScreenshotTest {
 
     @Inject
     lateinit var userSettings: UserSettings
+
+    @Inject
+    lateinit var shortURLClient: FakeShortURLClient
 
     @Before
     fun setup() {
@@ -107,6 +115,28 @@ class AddURLActivityScreenshotTest {
     @Config(qualifiers = "+de-night")
     fun addUrl_errors_dark() {
         captureErrors("src/test/screenshots/add_url_errors_dark.png")
+    }
+
+    @Test
+    fun addUrl_failed() {
+        captureFailed("src/test/screenshots/add_url_failed.png")
+    }
+
+    @Test
+    @Config(qualifiers = "+de-night")
+    fun addUrl_failed_dark() {
+        captureFailed("src/test/screenshots/add_url_failed_dark.png")
+    }
+
+    private fun captureFailed(fileName: String) {
+        userSettings.selectedShortURLProvider = VgdIsgd.Isgd
+        userSettings.lastURL = "https://example.com"
+        shortURLClient.results[VgdIsgd.Isgd] = GenerateURLResult.Failure(GenerateURLError.Timeout("is.gd"))
+        ActivityScenario.launch(AddURLActivity::class.java).use { scenario ->
+            scenario.onActivity { it.findViewById<View>(R.id.addUrlFooterButton).performClick() }
+            idleMainLooper()
+            onView(isRoot()).inRoot(isDialog()).captureRoboImage(fileName)
+        }
     }
 
     private fun captureErrors(fileName: String) {

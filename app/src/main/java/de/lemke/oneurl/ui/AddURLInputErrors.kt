@@ -22,20 +22,28 @@ import de.lemke.oneurl.domain.model.AliasConfig
 
 private val CHARACTER_RANGE_HYPHEN = Regex("(?<=[A-Za-z0-9])-(?=[A-Za-z0-9])")
 
-/** Why the text of the link field is not sent. */
-enum class LinkInputError {
-    Empty,
-    NoLink,
-    ;
+/** Why the text of the link field gives no short link. */
+sealed interface LinkInputError {
+    fun text(resources: Resources): String
 
-    fun text(resources: Resources): String =
-        when (this) {
-            Empty -> resources.getString(R.string.error_empty_url)
-            NoLink -> resources.getString(R.string.error_no_link)
-        }
+    data object Empty : LinkInputError {
+        override fun text(resources: Resources): String = resources.getString(R.string.error_empty_url)
+    }
+
+    data object NoLink : LinkInputError {
+        override fun text(resources: Resources): String = resources.getString(R.string.error_no_link)
+    }
+
+    data class TooLong(
+        val providerName: String,
+        val maxLength: Int,
+    ) : LinkInputError {
+        override fun text(resources: Resources): String =
+            resources.getQuantityString(R.plurals.error_url_too_long, maxLength, providerName, maxLength)
+    }
 }
 
-/** Why the text of the alias field is not sent. */
+/** Why the text of the alias field gives no short link. */
 sealed interface AliasInputError {
     fun text(resources: Resources): String
 
@@ -58,6 +66,16 @@ sealed interface AliasInputError {
     ) : AliasInputError {
         override fun text(resources: Resources): String =
             resources.getString(R.string.error_alias_allowed_characters, resources.listCharacters(allowedCharacters))
+    }
+
+    data object Taken : AliasInputError {
+        override fun text(resources: Resources): String = resources.getString(R.string.error_alias_already_exists)
+    }
+
+    data class NotAccepted(
+        val providerName: String,
+    ) : AliasInputError {
+        override fun text(resources: Resources): String = resources.getString(R.string.error_invalid_alias, providerName)
     }
 }
 
