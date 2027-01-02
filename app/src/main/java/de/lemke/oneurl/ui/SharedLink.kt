@@ -24,7 +24,7 @@ import javax.inject.Singleton
 class SharedLink @Inject constructor() {
     private var text: String? = null
 
-    fun keep(text: String?) {
+    fun keep(text: String) {
         this.text = text
     }
 

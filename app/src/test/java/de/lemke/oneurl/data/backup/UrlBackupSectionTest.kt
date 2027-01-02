@@ -30,6 +30,7 @@ import de.lemke.commonutils.backup.core.EntryCheck
 import de.lemke.commonutils.backup.core.ImportMode
 import de.lemke.commonutils.backup.exportFiles
 import de.lemke.oneurl.data.database.AppDatabase
+import de.lemke.oneurl.data.database.MAX_LOOKUP_KEYS
 import de.lemke.oneurl.data.database.URLDb
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
@@ -119,7 +120,7 @@ class UrlBackupSectionTest : UrlBackupSectionContract() {
 
     @Test
     fun `a lookup chunk stays within the SQLite default variable limit`() {
-        (UrlBackupSection.LOOKUP_CHUNK_SIZE <= SQLITE_DEFAULT_VARIABLE_LIMIT) shouldBe true
+        (MAX_LOOKUP_KEYS <= SQLITE_DEFAULT_VARIABLE_LIMIT) shouldBe true
     }
 
     @Test

@@ -18,6 +18,7 @@ package de.lemke.oneurl.data.backup
 
 import de.lemke.commonutils.backup.core.EntryCheck
 import de.lemke.commonutils.backup.core.MergeableSection
+import de.lemke.oneurl.data.database.MAX_LOOKUP_KEYS
 import de.lemke.oneurl.data.database.URLDao
 import de.lemke.oneurl.data.database.URLDb
 import java.time.DateTimeException
@@ -61,7 +62,7 @@ class UrlBackupSection @Inject constructor(
 
     override suspend fun localEntries(keys: Set<String>): Map<String, UrlBackupEntry> =
         keys
-            .chunked(LOOKUP_CHUNK_SIZE)
+            .chunked(MAX_LOOKUP_KEYS)
             .flatMap { dao.getByShortURLs(it) }
             .associate { it.shortURL to it.toBackupEntry() }
 
@@ -72,7 +73,6 @@ class UrlBackupSection @Inject constructor(
 
     companion object {
         const val ID = "urls"
-        internal const val LOOKUP_CHUNK_SIZE = 500
     }
 }
 

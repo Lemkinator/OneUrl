@@ -266,6 +266,41 @@ class URLDaoTest {
         }
 
     @Test
+    fun `take reads only the given rows`() =
+        runTest {
+            val row = url("https://short.url/a")
+            dao.insertIfAbsent(row)
+            val lookupOnly =
+                object : URLDao by dao {
+                    override suspend fun getAllByInsert(): List<URLDb> = error("reads every row")
+
+                    override suspend fun take(shortURLs: List<String>): List<URLDb> = super<URLDao>.take(shortURLs)
+                }
+
+            lookupOnly.take(listOf("https://short.url/a")) shouldBe listOf(row)
+
+            dao.getAll() shouldBe emptyList()
+        }
+
+    @Test
+    fun `take of more rows than one lookup holds keeps the insert order and the variable limit`() =
+        runTest {
+            val a = url("https://short.url/a")
+            val b = url("https://short.url/b")
+            listOf(b, a).forEach { dao.insertIfAbsent(it) }
+            val limited =
+                object : URLDao by dao {
+                    override suspend fun getByShortURLs(shortURLs: List<String>): List<URLDb> = error("too many SQL variables")
+
+                    override suspend fun take(shortURLs: List<String>): List<URLDb> = super<URLDao>.take(shortURLs)
+                }
+
+            limited.take(listOf(a.shortURL) + List(500) { "https://short.url/missing$it" } + b.shortURL) shouldBe listOf(b, a)
+
+            dao.getAll() shouldBe emptyList()
+        }
+
+    @Test
     fun `insertAbsent adds only rows whose short url is not stored`() =
         runTest {
             val stored = url("https://short.url/a")
@@ -285,6 +320,8 @@ class URLDaoTest {
             val rows = mutableListOf(url("https://short.url/a"), url("https://short.url/b"), url("https://short.url/c"))
             val fakeDao =
                 object : URLDao by dao {
+                    override suspend fun getByShortURLs(shortURLs: List<String>): List<URLDb> = rows.filter { it.shortURL in shortURLs }
+
                     override suspend fun getAllByInsert(): List<URLDb> = rows.toList()
 
                     override suspend fun insertIfAbsent(url: URLDb): Long = if (rows.add(url)) 1 else -1

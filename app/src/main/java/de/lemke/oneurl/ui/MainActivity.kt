@@ -174,7 +174,7 @@ class MainActivity : AbsFloatingScrollActivity() {
                 allowSkip = BuildConfig.FIRST_RUN_SKIPPABLE,
             )
         if (appStart == null) {
-            sharedLink.keep(linkText(intent))
+            linkText(intent)?.let(sharedLink::keep)
             return
         }
         splashScreen.setKeepOnScreenCondition { !viewModel.state.value.isUIReady }

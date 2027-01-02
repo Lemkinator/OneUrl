@@ -16,6 +16,7 @@
 
 package de.lemke.oneurl.ui
 
+import android.app.Application
 import android.app.SearchManager
 import android.content.ClipData
 import android.content.ComponentName
@@ -343,6 +344,23 @@ class MainActivityTest {
             shadowOf(activity).nextStartedActivity shouldBe null
         }
         openInSenderTask(plainStart) { activity -> shadowOf(activity).nextStartedActivity shouldBe null }
+    }
+
+    @Test
+    fun `a plain start during the onboarding keeps the link shared before`() {
+        settings.lastVersionCode = -1
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val plainStart = Intent(context, MainActivity::class.java)
+        val shared = Intent(plainStart).setAction(ACTION_SEND).setType("text/plain").putExtra(EXTRA_TEXT, "https://example.com/first")
+        listOf(shared, plainStart).forEach { start ->
+            Robolectric.buildActivity(MainActivity::class.java, start).create().destroy()
+            shadowOf(context).clearNextStartedActivities()
+        }
+        settings.bypassOobe()
+
+        openInSenderTask(plainStart) { activity ->
+            shadowOf(activity).nextStartedActivity?.getStringExtra("url") shouldBe "https://example.com/first"
+        }
     }
 
     @Test

@@ -24,6 +24,9 @@ import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
+/** SQLite before Android 12 takes at most 999 variables in one statement. */
+internal const val MAX_LOOKUP_KEYS = 500
+
 @Dao
 interface URLDao {
     /** Returns the new row id, or -1 when a row with the same short URL is stored; that row stays untouched. */
@@ -46,7 +49,8 @@ interface URLDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(urls: List<URLDb>)
 
-    @Query("SELECT * FROM url WHERE shortURL IN (:shortURLs)")
+    /** The rows of at most [MAX_LOOKUP_KEYS] [shortURLs], the older insert first. */
+    @Query("SELECT * FROM url WHERE shortURL IN (:shortURLs) ORDER BY rowid")
     suspend fun getByShortURLs(shortURLs: List<String>): List<URLDb>
 
     @Query("SELECT * FROM url;")
@@ -77,7 +81,13 @@ interface URLDao {
     @Transaction
     suspend fun take(shortURLs: List<String>): List<URLDb> {
         val wanted = shortURLs.toSet()
-        return getAllByInsert().filter { it.shortURL in wanted }.onEach { delete(it.shortURL) }
+        val rows =
+            if (wanted.size <= MAX_LOOKUP_KEYS) {
+                getByShortURLs(wanted.toList())
+            } else {
+                getAllByInsert().filter { it.shortURL in wanted }
+            }
+        return rows.onEach { delete(it.shortURL) }
     }
 
     @Transaction
