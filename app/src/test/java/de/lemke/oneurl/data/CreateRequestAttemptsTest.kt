@@ -25,8 +25,10 @@ import com.android.volley.toolbox.BaseHttpStack
 import com.android.volley.toolbox.BasicNetwork
 import com.android.volley.toolbox.HttpResponse
 import com.android.volley.toolbox.NoCache
+import de.lemke.oneurl.domain.model.ApiKey
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
+import de.lemke.oneurl.domain.model.KeyService
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
 import de.lemke.oneurl.domain.model.targetURL
 import io.kotest.assertions.withClue
@@ -41,7 +43,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Creates a link with every provider through Volley's own network code over a fake HTTP stack that counts what goes out. */
+/** Creates links and checks a key through Volley's own network code over a fake HTTP stack that counts what goes out. */
 @RunWith(AndroidJUnit4::class)
 @Config(application = Application::class, sdk = [36])
 class CreateRequestAttemptsTest {
@@ -65,7 +67,8 @@ class CreateRequestAttemptsTest {
             1,
             ExecutorDelivery(Runnable::run),
         ).apply { start() }
-    private val client = DefaultShortURLClient(DefaultVolleyQueue(Provider { requestQueue }), FakeTlyKeyStore())
+    private val volleyQueue = DefaultVolleyQueue(Provider { requestQueue })
+    private val client = DefaultShortURLClient(volleyQueue, FakeApiKeyStore(ApiKey.ofOrNull("abc123")))
 
     @After
     fun stopRequestQueue() = requestQueue.stop()
@@ -101,5 +104,28 @@ class CreateRequestAttemptsTest {
                     withClue("${provider.name}, $status") { sent shouldBe listOf(15_000) }
                 }
             }
+        }
+
+    @Test
+    fun `a key check that is refused or times out goes out once`() =
+        runTest {
+            val apiKey = checkNotNull(ApiKey.ofOrNull("abc123"))
+            val client = DefaultKeyCheckClient(volleyQueue)
+
+            listOf(401 to KeyCheck.Unknown, 403 to KeyCheck.NoAccess).forEach { (status, expected) ->
+                sent.clear()
+                answer = { HttpResponse(status, emptyList(), "refused".toByteArray()) }
+
+                client.check(KeyService.Tly, apiKey) shouldBe expected
+
+                withClue(status) { sent shouldBe listOf(15_000) }
+            }
+
+            sent.clear()
+            answer = { throw SocketTimeoutException() }
+
+            client.check(KeyService.Tly, apiKey) shouldBe KeyCheck.NoAnswer
+
+            sent shouldBe listOf(15_000)
         }
 }

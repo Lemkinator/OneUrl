@@ -17,11 +17,17 @@
 package de.lemke.oneurl.ui
 
 import android.content.Intent
+import android.content.res.Configuration
+import android.os.Bundle
 import android.os.Parcel
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.RadioButton
 import android.widget.TextView
 import androidx.core.view.ViewCompat
+import androidx.core.view.children
+import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -35,33 +41,41 @@ import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.awaitMainLooperUntil
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.oneurl.R
+import de.lemke.oneurl.data.FakeApiKeyStore
 import de.lemke.oneurl.data.UserSettings
+import de.lemke.oneurl.domain.model.ApiKey
 import de.lemke.oneurl.domain.model.Dagd
 import de.lemke.oneurl.domain.model.Spoome
-import de.lemke.oneurl.domain.model.VgdIsgd
-import de.lemke.oneurl.domain.model.Zwsim
+import de.lemke.oneurl.domain.model.Tly
 import dev.oneuiproject.oneui.layout.ToolbarLayout
+import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import javax.inject.Inject
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
-@Config(application = HiltTestApplication::class, sdk = [36])
+@Config(application = HiltTestApplication::class, sdk = [36], qualifiers = "w360dp-h1600dp")
 class ProviderActivityTest {
     @get:Rule(order = 0)
     val hiltRule = HiltTestRule(this)
 
     @Inject
     lateinit var userSettings: UserSettings
+
+    @Inject
+    lateinit var apiKeys: FakeApiKeyStore
 
     @Before
     fun setup() {
@@ -94,7 +108,7 @@ class ProviderActivityTest {
                 idleMainLooper()
                 activity
                     .findViewById<RecyclerView>(R.id.provider_list)
-                    .findViewHolderForAdapterPosition(0)!!
+                    .findViewHolderForAdapterPosition(1)!!
                     .itemView
                     .performClick()
             }
@@ -118,7 +132,7 @@ class ProviderActivityTest {
                 idleMainLooper()
                 activity
                     .findViewById<RecyclerView>(R.id.provider_list)
-                    .findViewHolderForAdapterPosition(0)!!
+                    .findViewHolderForAdapterPosition(1)!!
                     .itemView
                     .performClick()
                 idleMainLooper()
@@ -135,7 +149,7 @@ class ProviderActivityTest {
                 val handled =
                     activity
                         .findViewById<RecyclerView>(R.id.provider_list)
-                        .findViewHolderForAdapterPosition(0)!!
+                        .findViewHolderForAdapterPosition(1)!!
                         .itemView
                         .performLongClick()
                 idleMainLooper()
@@ -154,7 +168,7 @@ class ProviderActivityTest {
                 val itemView =
                     activity
                         .findViewById<RecyclerView>(R.id.provider_list)
-                        .findViewHolderForAdapterPosition(0)!!
+                        .findViewHolderForAdapterPosition(1)!!
                         .itemView
                 itemView.performClick()
                 itemView.performClick()
@@ -173,7 +187,7 @@ class ProviderActivityTest {
             scenario.onActivity { activity ->
                 activity
                     .findViewById<RecyclerView>(R.id.provider_list)
-                    .findViewHolderForAdapterPosition(0)!!
+                    .findViewHolderForAdapterPosition(1)!!
                     .itemView
                     .performClick()
             }
@@ -196,7 +210,8 @@ class ProviderActivityTest {
             scenario.onActivity { activity ->
                 val layoutManager = activity.findViewById<RecyclerView>(R.id.provider_list).layoutManager as LinearLayoutManager
                 layoutManager.findFirstVisibleItemPosition() shouldBeGreaterThan 0
-                layoutManager.findLastVisibleItemPosition() shouldBe 5
+                (6 in layoutManager.findFirstCompletelyVisibleItemPosition()..layoutManager.findLastCompletelyVisibleItemPosition())
+                    .shouldBeTrue()
                 ViewModelProvider(activity)[ProviderViewModel::class.java].state.value.scrollToPosition shouldBe null
             }
         }
@@ -216,12 +231,12 @@ class ProviderActivityTest {
     }
 
     @Test
-    fun `select mode titles the screen Select provider and marks only the current provider`() {
+    fun `select mode titles the screen Providers and marks only the current provider`() {
         userSettings.selectedShortURLProvider = Spoome.Emoji
         launchProviderActivity(ProviderScreenMode.Select).use { scenario ->
             idleMainLooper()
             scenario.onActivity { activity ->
-                activity.screenTitle() shouldBe "Select provider"
+                activity.screenTitle() shouldBe "Providers"
                 activity.markedProviderTitles() shouldBe listOf(Spoome.Emoji.name)
             }
         }
@@ -243,7 +258,7 @@ class ProviderActivityTest {
     @Config(application = HiltTestApplication::class, sdk = [36], qualifiers = "de")
     fun `the screen title is localized in German per mode`() {
         launchProviderActivity(ProviderScreenMode.Select).use { scenario ->
-            scenario.onActivity { activity -> activity.screenTitle() shouldBe "Anbieter auswählen" }
+            scenario.onActivity { activity -> activity.screenTitle() shouldBe "Anbieter" }
         }
         launchProviderActivity(ProviderScreenMode.Info).use { scenario ->
             scenario.onActivity { activity -> activity.screenTitle() shouldBe "Anbieter-Info" }
@@ -258,7 +273,7 @@ class ProviderActivityTest {
             scenario.recreate()
             idleMainLooper()
             scenario.onActivity { activity ->
-                activity.screenTitle() shouldBe "Select provider"
+                activity.screenTitle() shouldBe "Providers"
                 activity.markedProviderTitles() shouldBe listOf("da.gd")
             }
         }
@@ -293,74 +308,74 @@ class ProviderActivityTest {
             }
         ActivityScenario.launch<ProviderActivity>(restored).use { scenario ->
             idleMainLooper()
-            scenario.onActivity { activity -> activity.screenTitle() shouldBe "Select provider" }
+            scenario.onActivity { activity -> activity.screenTitle() shouldBe "Providers" }
         }
     }
 
     @Test
-    fun `the selected provider row describes itself for accessibility`() {
+    fun `a row reads as one sentence with its state and keeps its info button apart`() {
         userSettings.selectedShortURLProvider = Dagd
         launchProviderActivity(ProviderScreenMode.Select).use { scenario ->
             idleMainLooper()
             scenario.onActivity { activity ->
-                val row = activity.rowTitled("da.gd").itemRow()
+                val row = activity.rowTitled("da.gd")
+                row.contentDescription shouldBe "da.gd. Shows a preview page first. Own alias possible. Statistics."
                 ViewCompat.getStateDescription(row) shouldBe "Selected"
-                activity.rowTitled("da.gd").contentDescription shouldBe null
+                ViewCompat.getStateDescription(activity.rowTitled("is.gd")) shouldBe "Not selected"
+                activity.rowTitled("t.ly").contentDescription shouldBe "t.ly. API key missing."
+                row.findViewById<View>(R.id.providerInfo).contentDescription shouldBe "Provider info for da.gd"
+                (row as ViewGroup).getChildAt(1).importantForAccessibility shouldBe View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
             }
         }
     }
 
     @Test
     @Config(application = HiltTestApplication::class, sdk = [36], qualifiers = "de")
-    fun `the selected provider row state description is localized in German`() {
+    fun `a row reads as one sentence in German`() {
         userSettings.selectedShortURLProvider = Dagd
         launchProviderActivity(ProviderScreenMode.Select).use { scenario ->
             idleMainLooper()
             scenario.onActivity { activity ->
-                ViewCompat.getStateDescription(activity.rowTitled("da.gd").itemRow()) shouldBe "Ausgewählt"
+                val row = activity.rowTitled("da.gd")
+                row.contentDescription shouldBe "da.gd. Zeigt erst eine Zwischenseite. Eigenes Kürzel möglich. Statistik."
+                ViewCompat.getStateDescription(row) shouldBe "Ausgewählt"
+                row.findViewById<View>(R.id.providerInfo).contentDescription shouldBe "Anbieter-Info zu da.gd"
             }
         }
     }
 
     @Test
-    fun `a row that loses its selection drops the check and the state description`() {
-        userSettings.selectedShortURLProvider = Dagd
-        launchProviderActivity(ProviderScreenMode.Select).use { scenario ->
-            idleMainLooper()
-            scenario.onActivity { activity ->
-                val adapter = activity.findViewById<RecyclerView>(R.id.provider_list).adapter as ProviderActivity.ProviderAdapter
-                val unmarked = adapter.currentList.map { it.copy(marked = false) }
-                adapter.submitList(unmarked)
-                awaitCurrentList(adapter, unmarked)
-                idleMainLooper()
-
-                val title = activity.rowTitled("da.gd")
-                title.compoundDrawablesRelative[2] shouldBe null
-                ViewCompat.getStateDescription(title.itemRow()) shouldBe null
-                activity.markedProviderTitles() shouldBe emptyList()
-            }
-        }
-    }
-
-    @Test
-    fun `provider info button lists the shown feature titles`() {
-        assertFirstRowInfoDescription("Provider info for da.gd: Hint before redirecting, Custom alias, Analytics")
-    }
-
-    @Test
-    @Config(application = HiltTestApplication::class, sdk = [36], qualifiers = "de")
-    fun `provider info button description is localized in German`() {
-        assertFirstRowInfoDescription("Anbieter-Info zu da.gd: Hinweis vor Weiterleitung, Benutzerdefiniertes Kürzel, Analytics")
-    }
-
-    @Test
-    fun `submitting the list without is gd removes its row and changes no other row`() {
+    fun `info mode shows no radio button and no selection state`() {
         launchProviderActivity(ProviderScreenMode.Info).use { scenario ->
+            idleMainLooper()
             scenario.onActivity { activity ->
-                idleMainLooper()
-                val recycler = activity.findViewById<RecyclerView>(R.id.provider_list)
-                val adapter = recycler.adapter as ProviderActivity.ProviderAdapter
-                val events = mutableListOf<String>()
+                val row = activity.rowTitled("da.gd")
+                row.findViewById<View>(R.id.providerRadio).isVisible.shouldBeFalse()
+                ViewCompat.getStateDescription(row) shouldBe null
+            }
+        }
+    }
+
+    @Test
+    fun `the info button shows the provider info and selects nothing`() {
+        launchProviderActivity(ProviderScreenMode.Select).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { it.rowTitled("da.gd").findViewById<View>(R.id.providerInfo).performClick() }
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.supportFragmentManager.fragments.count { it is ProviderInfoBottomSheet } shouldBe 1
+                activity.isFinishing shouldBe false
+            }
+        }
+    }
+
+    @Test
+    fun `a saved key changes only the rows of its service`() {
+        launchProviderActivity(ProviderScreenMode.Select).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                val adapter = activity.findViewById<RecyclerView>(R.id.provider_list).adapter as ProviderAdapter
+                val changed = mutableListOf<Int>()
                 adapter.registerAdapterDataObserver(
                     object : RecyclerView.AdapterDataObserver() {
                         override fun onItemRangeChanged(
@@ -368,77 +383,200 @@ class ProviderActivityTest {
                             itemCount: Int,
                             payload: Any?,
                         ) {
-                            events += "changed $positionStart $itemCount"
-                        }
-
-                        override fun onItemRangeRemoved(
-                            positionStart: Int,
-                            itemCount: Int,
-                        ) {
-                            events += "removed $positionStart $itemCount"
+                            changed += positionStart until positionStart + itemCount
                         }
                     },
                 )
-                val updated = listOf(Dagd, VgdIsgd.Vgd, Zwsim, Spoome.Default, Spoome.Emoji).map { ProviderItem(it, marked = false) }
 
-                adapter.submitList(updated)
-                awaitCurrentList(adapter, updated)
+                apiKeys.apiKey = ApiKey.ofOrNull("abc123")
+                awaitMainLooperUntil { changed.isNotEmpty() }
                 idleMainLooper()
 
-                events shouldBe listOf("removed 1 1")
-                recycler
-                    .findViewHolderForAdapterPosition(1)!!
-                    .itemView
-                    .findViewById<TextView>(R.id.providerTitle)
-                    .text
-                    .toString() shouldBe
-                    "v.gd"
+                changed shouldBe listOf(8, 9)
+                activity.rowTitled("t.ly").contentDescription shouldBe "t.ly. API key saved."
             }
         }
     }
 
-    private fun ProviderActivity.rowTitled(title: String): TextView {
-        val recycler = findViewById<RecyclerView>(R.id.provider_list)
-        return (0 until recycler.childCount)
-            .map { recycler.getChildAt(it).findViewById<TextView>(R.id.providerTitle) }
-            .first { it.text.toString() == title }
+    @Test
+    fun `the list shows no row until the stored keys are read`() {
+        val read = CompletableDeferred<Unit>()
+        apiKeys.gate = read
+        launchProviderActivity(ProviderScreenMode.Select).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.rows() shouldBe emptyList()
+
+                read.complete(Unit)
+                idleMainLooper()
+
+                activity.rowTitled("t.ly").contentDescription shouldBe "t.ly. API key missing."
+            }
+        }
     }
 
-    private fun TextView.itemRow(): View = parent.parent as View
+    @Test
+    fun `a provider without its key opens the key page and keeps the list`() {
+        launchProviderActivity(ProviderScreenMode.Select).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.rowTitled("t.ly").performClick()
+                idleMainLooper()
+
+                val started = shadowOf(activity).nextStartedActivity
+                started.component?.className shouldBe KeyActivity::class.java.name
+                started.getStringExtra("keyService") shouldBe "Tly"
+                activity.isFinishing shouldBe false
+                activity.findViewById<View>(R.id.key_pane).isVisible shouldBe false
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+    fun `a wide screen shows the key page beside the list`() {
+        launchProviderActivity(ProviderScreenMode.Select).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.key_pane).isVisible shouldBe false
+
+                repeat(2) {
+                    activity.rowTitled("t.ly").performClick()
+                    idleMainLooper()
+                }
+
+                shadowOf(activity).nextStartedActivity shouldBe null
+                activity.findViewById<View>(R.id.key_pane).isVisible shouldBe true
+                activity.findViewById<TextView>(R.id.key_pane_title).text.toString() shouldBe "Set up T.LY"
+                activity.supportFragmentManager.fragments.count { it is KeyFragment } shouldBe 1
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+    fun `the key page beside the list hides when the screen gets narrow and returns with the width`() {
+        userSettings.selectedShortURLProvider = Tly.Default
+        launchProviderActivity(ProviderScreenMode.Select).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                val pane = activity.findViewById<View>(R.id.key_pane)
+                pane.isVisible shouldBe true
+                activity.blocksScreenshots() shouldBe true
+                activity.findViewById<EditText>(R.id.keyInput).setText("abc123")
+
+                listOf(800 to false, 1280 to true).forEach { (width, shown) ->
+                    activity.changeWidth(width)
+
+                    idleMainLooper()
+
+                    pane.isVisible shouldBe shown
+                    activity.blocksScreenshots() shouldBe shown
+                }
+                activity.findViewById<EditText>(R.id.keyInput).text.toString() shouldBe "abc123"
+
+                apiKeys.apiKey = ApiKey.ofOrNull("abc123")
+                idleMainLooper()
+                activity.blocksScreenshots() shouldBe false
+                activity.findViewById<View>(R.id.replaceKey).performClick()
+                idleMainLooper()
+                activity.blocksScreenshots() shouldBe true
+                activity.findViewById<View>(R.id.cancelReplace).performClick()
+                idleMainLooper()
+                activity.findViewById<View>(R.id.savedKey).isVisible shouldBe true
+                activity.blocksScreenshots() shouldBe false
+            }
+        }
+    }
+
+    @Test
+    fun `a narrow screen that opens at a provider without its key builds no key page`() {
+        userSettings.selectedShortURLProvider = Tly.Default
+        launchProviderActivity(ProviderScreenMode.Select).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.key_pane).isVisible shouldBe false
+                activity.supportFragmentManager.fragments.count { it is KeyFragment } shouldBe 0
+                activity.blocksScreenshots() shouldBe false
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+    fun `a stopped screen takes a width change`() {
+        userSettings.selectedShortURLProvider = Tly.Default
+        launchProviderActivity(ProviderScreenMode.Select).use { scenario ->
+            idleMainLooper()
+            scenario.moveToState(Lifecycle.State.CREATED)
+            scenario.onActivity { it.changeWidth(800) }
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.key_pane).isVisible shouldBe false
+                activity.blocksScreenshots() shouldBe false
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+    fun `the key page beside the list returns after a process death`() {
+        ProviderScreenMode.entries.forEach(::restoresKeyPane)
+    }
+
+    private fun restoresKeyPane(mode: ProviderScreenMode) {
+        val intent = ProviderActivity.intent(ApplicationProvider.getApplicationContext(), mode)
+        val saved = Bundle()
+        Robolectric.buildActivity(ProviderActivity::class.java, intent).setup().let { killed ->
+            idleMainLooper()
+            killed.get().rowTitled("t.ly").performClick()
+            idleMainLooper()
+            killed
+                .pause()
+                .stop()
+                .saveInstanceState(saved)
+                .destroy()
+        }
+
+        val restored = Robolectric.buildActivity(ProviderActivity::class.java, intent).setup(saved.copyThroughParcel())
+        try {
+            idleMainLooper()
+            val activity = restored.get()
+            activity.findViewById<View>(R.id.key_pane).isVisible shouldBe true
+            activity.findViewById<View>(R.id.keyEditor).isShown shouldBe true
+            activity.blocksScreenshots() shouldBe true
+            activity.supportFragmentManager.fragments.count { it is KeyFragment } shouldBe 1
+        } finally {
+            restored.close()
+        }
+    }
+
+    /** A new process gets only what the parcel holds. */
+    private fun Bundle.copyThroughParcel(): Bundle {
+        val parcel = Parcel.obtain()
+        parcel.writeBundle(this)
+        parcel.setDataPosition(0)
+        return checkNotNull(parcel.readBundle(ProviderActivity::class.java.classLoader)).also { parcel.recycle() }
+    }
+
+    private fun ProviderActivity.changeWidth(widthDp: Int) {
+        val configuration = Configuration(resources.configuration).apply { screenWidthDp = widthDp }
+        @Suppress("DEPRECATION")
+        resources.updateConfiguration(configuration, resources.displayMetrics)
+        onConfigurationChanged(configuration)
+    }
+
+    private fun ProviderActivity.rows(): List<View> =
+        findViewById<RecyclerView>(R.id.provider_list).children.filter { it.findViewById<View>(R.id.providerTitle) != null }.toList()
+
+    private fun View.providerName(): String = findViewById<TextView>(R.id.providerTitle).text.toString()
+
+    private fun ProviderActivity.rowTitled(title: String): View = rows().first { it.providerName() == title }
 
     private fun ProviderActivity.screenTitle(): String =
         (findViewById<ViewGroup>(android.R.id.content).getChildAt(0) as ToolbarLayout).expandedTitle.toString()
 
-    private fun ProviderActivity.markedProviderTitles(): List<String> {
-        val recycler = findViewById<RecyclerView>(R.id.provider_list)
-        return (0 until recycler.childCount)
-            .map { recycler.getChildAt(it) }
-            .map { it.findViewById<TextView>(R.id.providerTitle) }
-            .filter { it.compoundDrawablesRelative[2] != null }
-            .map { it.text.toString() }
-    }
-
-    private fun awaitCurrentList(
-        adapter: ProviderActivity.ProviderAdapter,
-        expected: List<ProviderItem>,
-    ) {
-        awaitMainLooperUntil { adapter.currentList == expected }
-    }
-
-    private fun assertFirstRowInfoDescription(expected: String) {
-        launchProviderActivity(ProviderScreenMode.Info).use { scenario ->
-            scenario.onActivity { activity ->
-                idleMainLooper()
-                val row =
-                    activity
-                        .findViewById<RecyclerView>(R.id.provider_list)
-                        .findViewHolderForAdapterPosition(0)!!
-                        .itemView
-                row.findViewById<TextView>(R.id.providerTitle).text.toString() shouldBe "da.gd"
-                row.findViewById<View>(R.id.providerIconLayout).contentDescription shouldBe expected
-                row.findViewById<View>(R.id.providerIcon1).importantForAccessibility shouldBe View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                row.findViewById<View>(R.id.providerIcon2).importantForAccessibility shouldBe View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }
-        }
-    }
+    private fun ProviderActivity.markedProviderTitles(): List<String> =
+        rows().filter { it.findViewById<RadioButton>(R.id.providerRadio).isChecked }.map { it.providerName() }
 }

@@ -27,12 +27,14 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import de.lemke.oneurl.data.DefaultKeyCheckClient
 import de.lemke.oneurl.data.DefaultNetworkMonitor
 import de.lemke.oneurl.data.DefaultPageTitleFetcher
 import de.lemke.oneurl.data.DefaultShortURLClient
 import de.lemke.oneurl.data.DefaultUrlhausClient
 import de.lemke.oneurl.data.DefaultVolleyQueue
 import de.lemke.oneurl.data.GuardedDelivery
+import de.lemke.oneurl.data.KeyCheckClient
 import de.lemke.oneurl.data.NetworkMonitor
 import de.lemke.oneurl.data.PageTitleFetcher
 import de.lemke.oneurl.data.ShortURLClient
@@ -59,6 +61,9 @@ interface NetworkModule {
 
     @Binds
     fun bindShortURLClient(client: DefaultShortURLClient): ShortURLClient
+
+    @Binds
+    fun bindKeyCheckClient(client: DefaultKeyCheckClient): KeyCheckClient
 
     companion object {
         private const val NETWORK_THREADS = 4

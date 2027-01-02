@@ -14,15 +14,18 @@
  * limitations under the License.
  */
 
-package de.lemke.oneurl.domain.model
+package de.lemke.oneurl.ui
 
-/** A T.LY API key, trimmed and never blank. */
-@JvmInline
-value class TlyApiKey private constructor(val token: String) {
-    override fun toString() = "TlyApiKey(****)"
+import android.content.ClipboardManager
+import android.content.Context
+import android.util.Log
 
-    companion object {
-        /** The key for [text], or null when [text] is blank. */
-        fun ofOrNull(text: String): TlyApiKey? = text.trim().takeIf { it.isNotEmpty() }?.let(::TlyApiKey)
+/** The text of the first clip, or null when the clipboard is empty or cannot be read. */
+@Suppress("TooGenericExceptionCaught")
+internal fun Context.clipboardText(): String? =
+    try {
+        getSystemService(ClipboardManager::class.java).primaryClip?.run { getItemAt(0).coerceToText(this@clipboardText).toString() }
+    } catch (e: Exception) {
+        Log.e("ClipboardText", "could not read the clipboard: ${e.javaClass.simpleName}")
+        null
     }
-}

@@ -17,7 +17,9 @@
 package de.lemke.oneurl.ui
 
 import android.view.View
+import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.view.children
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.onView
@@ -27,12 +29,17 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import de.lemke.commonutils.HiltTestRule
+import de.lemke.commonutils.idleMainLooper
 import de.lemke.commonutils.startColorOnPrimaryCheck
 import de.lemke.oneurl.R
+import de.lemke.oneurl.data.FakeApiKeyStore
+import de.lemke.oneurl.data.UserSettings
+import de.lemke.oneurl.domain.model.ApiKey
+import de.lemke.oneurl.domain.model.Tly
 import io.kotest.matchers.booleans.shouldBeTrue
-import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
+import javax.inject.Inject
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -43,11 +50,17 @@ import org.robolectric.annotation.GraphicsMode
 
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
-@Config(application = HiltTestApplication::class, sdk = [36])
+@Config(application = HiltTestApplication::class, sdk = [36], qualifiers = "w412dp-h915dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ProviderActivityScreenshotTest {
     @get:Rule(order = 0)
     val hiltRule = HiltTestRule(this)
+
+    @Inject
+    lateinit var userSettings: UserSettings
+
+    @Inject
+    lateinit var apiKeys: FakeApiKeyStore
 
     @Before
     fun setup() {
@@ -70,21 +83,51 @@ class ProviderActivityScreenshotTest {
     fun provider_info_dark() = capture(ProviderScreenMode.Info, "provider_info_dark")
 
     @Test
-    @Config(qualifiers = "w320dp-h1400dp")
+    @Config(qualifiers = "+de")
+    fun provider_select_german() = capture(ProviderScreenMode.Select, "provider_select_german")
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+    fun provider_select_tablet() {
+        userSettings.selectedShortURLProvider = Tly.Default
+        capture(ProviderScreenMode.Select, "provider_select_tablet")
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land-night-xhdpi")
+    fun provider_select_tablet_dark() {
+        userSettings.selectedShortURLProvider = Tly.Default
+        capture(ProviderScreenMode.Select, "provider_select_tablet_dark")
+    }
+
+    @Test
+    fun provider_select_key_ready() {
+        apiKeys.apiKey = ApiKey.ofOrNull("0123456789ab3f9a")
+        capture(ProviderScreenMode.Select, "provider_select_key_ready")
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h1800dp")
     fun provider_select_large_font() {
         RuntimeEnvironment.setFontScale(2f)
         launchProviderActivity(ProviderScreenMode.Select).use { scenario ->
+            idleMainLooper()
             scenario.onActivity { activity ->
-                val recycler = activity.findViewById<RecyclerView>(R.id.provider_list)
-                val rows = (0 until recycler.childCount).map { recycler.getChildAt(it) }
+                val rows =
+                    activity
+                        .findViewById<RecyclerView>(R.id.provider_list)
+                        .children
+                        .filterIsInstance<ViewGroup>()
+                        .toList()
+                rows.isNotEmpty().shouldBeTrue()
                 rows.forEach { row ->
-                    val title = row.findViewById<TextView>(R.id.providerTitle)
-                    val icons = row.findViewById<View>(R.id.providerIconLayout)
-                    icons.right shouldBe row.width
-                    icons.width shouldBeGreaterThan 0
-                    title.right shouldBeLessThanOrEqual icons.left
+                    val tags = row.findViewById<ViewGroup>(R.id.providerTags)
+                    tags.children.forEach { tag ->
+                        tag.right shouldBeLessThanOrEqual tags.width
+                        (tag as TextView).lineCount shouldBe 1
+                    }
+                    row.findViewById<View>(R.id.providerInfo).right shouldBeLessThanOrEqual row.width
                 }
-                rows.any { it.findViewById<TextView>(R.id.providerTitle).layout.getEllipsisCount(0) > 0 }.shouldBeTrue()
             }
             onView(isRoot()).captureRoboImage("src/test/screenshots/provider_select_large_font.png")
         }
@@ -95,6 +138,7 @@ class ProviderActivityScreenshotTest {
         name: String,
     ) {
         launchProviderActivity(mode).use {
+            idleMainLooper()
             onView(isRoot()).captureRoboImage("src/test/screenshots/$name.png")
         }
     }

@@ -19,29 +19,39 @@ package de.lemke.oneurl.domain.model
 import io.kotest.matchers.shouldBe
 import org.junit.Test
 
-class TlyApiKeyTest {
+class ApiKeyTest {
     @Test
     fun `ofOrNull keeps the token of a plain key`() {
-        TlyApiKey.ofOrNull("abc123")?.token shouldBe "abc123"
+        ApiKey.ofOrNull("abc123")?.token shouldBe "abc123"
     }
 
     @Test
     fun `ofOrNull trims surrounding whitespace`() {
-        TlyApiKey.ofOrNull("  abc123\n")?.token shouldBe "abc123"
+        ApiKey.ofOrNull("  abc123\n")?.token shouldBe "abc123"
     }
 
     @Test
     fun `ofOrNull returns null for an empty text`() {
-        TlyApiKey.ofOrNull("") shouldBe null
+        ApiKey.ofOrNull("") shouldBe null
     }
 
     @Test
     fun `ofOrNull returns null for a blank text`() {
-        TlyApiKey.ofOrNull(" \t\n") shouldBe null
+        ApiKey.ofOrNull(" \t\n") shouldBe null
     }
 
     @Test
     fun `toString hides the token`() {
-        TlyApiKey.ofOrNull("abc123").toString() shouldBe "TlyApiKey(****)"
+        ApiKey.ofOrNull("abc123").toString() shouldBe "ApiKey(****)"
+    }
+
+    @Test
+    fun `ending shows the last four characters of a long key`() {
+        ApiKey.ofOrNull("0123456789ab3f9a")?.ending shouldBe "3f9a"
+    }
+
+    @Test
+    fun `ending shows nothing of a short key`() {
+        ApiKey.ofOrNull("0123456789a3f9a")?.ending shouldBe ""
     }
 }

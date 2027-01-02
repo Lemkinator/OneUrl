@@ -23,51 +23,19 @@ import com.android.volley.ParseError
 import com.android.volley.VolleyError
 import com.android.volley.toolbox.JsonObjectRequest
 import de.lemke.oneurl.R
-import de.lemke.oneurl.data.VolleyQueue
 import org.json.JSONObject
 
 /*
-login required (also for alias), but:
-https://t.ly/api/v1/link/shorten
-https://t.ly/api/v1/link/providers
-t.ly, shorturl.ly, ibit.ly, jpeg.ly, is.gd, rebrand.ly, bit.ly
-t.ly: shows t.ly for valid links (example.com), works also when bit.ly asks for t.ly api key?
-ibit.ly: responds ibit.ly for valid links (example.com)
-jpeg.ly: responds jpeg.ly for valid links (example.com)
-is.gd: responds is.gd for valid links (example.com)
-rebrand.ly: responds t.ly for valid links (example.com)
-bit.ly: responds t.ly for valid links (example.com), some requests:
-T.LY account and API key required to create additional short links.
-wtf? :D anyway...
-
-json:
+https://t.ly/docs
+POST https://api.t.ly/api/v1/link/shorten
 {
   "long_url":"https://example.com",
-  "provider":"ibit.ly"
+  "domain":"https://ibit.ly/"
 }
-header:
-accept:application/json
-content-type:application/json;charset=UTF-8
-origin:chrome-extension://oodfdmglhbbkkcngodjjagblikmoegpa
-
-responds:
-{
-    "short_url": "https:\/\/t.ly\/xqZ7s",
-    "provider_success": true,
-    "info": {
-        "description": null,
-        "redirect_url": "https:\/\/example.com",
-        "title": "https:\/\/example.com",
-        "url": "https:\/\/example.com",
-        "twitter_url": "https:\/\/twitter.com\/intent\/tweet?text=-&url=https:\/\/t.ly\/xqZ7s&related=Weatherext,tim_leland",
-        "facebook_url": "https:\/\/www.facebook.com\/sharer\/sharer.php?u=https:\/\/t.ly\/xqZ7s",
-        "can_update": true
-    },
-    "domain": "t.ly",
-    "short_id": "xqZ7s"
-}
+A key works with t.ly, shorturl.ly, ibit.ly, jpeg.ly and the own domains of the account.
 
 errors:
+401 { "message": "API key is not valid." }
 422 {
   "message": "The long url field is required.",
   "errors": {
@@ -76,20 +44,16 @@ errors:
     ]
   }
 }
-422 {
-  "message": "T.LY account and API key required to create additional short links."
-}
+429 { "message": "Your account has reached its monthly short link limit. Upgrade your plan to create more short links." }
  */
-private const val KEYED_API_URL = "https://api.t.ly/api/v1/link/shorten"
-
-sealed class Tly : ShorteningProvider {
+sealed class Tly : KeyedProvider {
     abstract val domain: String
     final override val group = "t.ly"
     final override val baseURL = "https://t.ly"
-    final override val apiURL = "$baseURL/api/v1/link/shorten"
+    final override val apiURL = "https://api.t.ly/api/v1/link/shorten"
     final override val privacyURL = "$baseURL/privacy"
     final override val termsURL = "$baseURL/terms"
-    val keySettingsURL = "$baseURL/settings#/api"
+    final override val keyService = KeyService.Tly
 
     override fun getInfoContents(context: Context): List<ProviderInfo> =
         listOf(
@@ -101,33 +65,18 @@ sealed class Tly : ShorteningProvider {
         )
 
     final override fun getCreateRequest(
-        queue: VolleyQueue,
+        apiKey: ApiKey,
         longURL: TargetURL,
         alias: String,
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
-    ): JsonObjectRequest = getTlyCreateRequest(null, longURL, successCallback, errorCallback)
-
-    /** Creates under the account of [apiKey] through the documented API, or without an account when it is null. */
-    fun getTlyCreateRequest(
-        apiKey: TlyApiKey?,
-        longURL: TargetURL,
-        successCallback: (shortURL: String) -> Unit,
-        errorCallback: (error: GenerateURLError) -> Unit,
     ): JsonObjectRequest {
         val tag = "CreateRequest_$name"
-        val url = if (apiKey == null) apiURL else KEYED_API_URL
-        val body =
-            if (apiKey == null) {
-                mapOf("long_url" to longURL.value, "provider" to domain)
-            } else {
-                mapOf("long_url" to longURL.value, "domain" to "https://$domain/")
-            }
         Log.d(tag, "start request")
         return object : JsonObjectRequest(
             Method.POST,
-            url,
-            JSONObject(body),
+            apiURL,
+            JSONObject(mapOf("long_url" to longURL.value, "domain" to "https://$domain/")),
             { response ->
                 val shortURL = response.optStringOrNull("short_url")?.trim()
                 if (shortURL != null) {
@@ -137,38 +86,20 @@ sealed class Tly : ShorteningProvider {
                     errorCallback(GenerateURLError.Unknown(HttpStatusCode.OK))
                 }
             },
-            { error -> handleTlyError(tag, error, apiKey != null, errorCallback) },
+            { error -> errorCallback(toGenerateURLError(tag, error)) },
         ) {
             override fun getHeaders() =
-                if (apiKey == null) {
-                    mapOf(
-                        "accept" to "application/json",
-                        "content-type" to "application/json;charset=UTF-8",
-                        "origin" to "chrome-extension://oodfdmglhbbkkcngodjjagblikmoegpa",
-                    )
-                } else {
-                    mapOf(
-                        "accept" to "application/json",
-                        "content-type" to "application/json;charset=UTF-8",
-                        "authorization" to "Bearer ${apiKey.token}",
-                    )
-                }
+                mapOf(
+                    "accept" to "application/json",
+                    "content-type" to "application/json;charset=UTF-8",
+                    "authorization" to "Bearer ${apiKey.token}",
+                )
         }
-    }
-
-    private fun handleTlyError(
-        tag: String,
-        error: VolleyError,
-        keyed: Boolean,
-        errorCallback: (error: GenerateURLError) -> Unit,
-    ) {
-        errorCallback(toGenerateURLError(tag, error, keyed))
     }
 
     private fun toGenerateURLError(
         tag: String,
         error: VolleyError,
-        keyed: Boolean,
     ): GenerateURLError {
         val networkResponse = error.networkResponse
         val statusCode = networkResponse?.statusCode
@@ -179,11 +110,10 @@ sealed class Tly : ShorteningProvider {
             error is NoConnectionError -> GenerateURLError.ServiceOffline
             error is ParseError -> GenerateURLError.ServiceTemporarilyUnavailable(baseURL)
             statusCode == null -> error.errorWithoutResponse(name)
-            keyed && statusCode == HttpStatusCode.UNAUTHORIZED -> GenerateURLError.TlyKeyRejected
+            statusCode == HttpStatusCode.UNAUTHORIZED -> GenerateURLError.KeyRejected(keyService)
             statusCode == HttpStatusCode.SERVICE_UNAVAILABLE -> GenerateURLError.ServiceTemporarilyUnavailable(baseURL)
             data.isBlank() || message.isNullOrBlank() -> GenerateURLError.Unknown(statusCode)
             message.contains("long url field is required", true) -> GenerateURLError.InvalidURL
-            !keyed && message.contains("T.LY account and API key", true) -> GenerateURLError.RateLimitExceeded
             else -> GenerateURLError.Custom(statusCode, message)
         }
     }

@@ -29,6 +29,7 @@ import de.lemke.commonutils.backup.core.ImportMode
 import de.lemke.commonutils.backup.exportFiles
 import de.lemke.commonutils.data.FakeSharedPreferences
 import de.lemke.oneurl.data.DefaultURLRepository
+import de.lemke.oneurl.data.FakeApiKeyStore
 import de.lemke.oneurl.data.FakeNetworkMonitor
 import de.lemke.oneurl.data.FakePageTitleFetcher
 import de.lemke.oneurl.data.FakeShortURLClient
@@ -42,6 +43,7 @@ import de.lemke.oneurl.domain.AddURLUseCase
 import de.lemke.oneurl.domain.CheckURLSafetyUseCase
 import de.lemke.oneurl.domain.GetURLTitleUseCase
 import de.lemke.oneurl.domain.GetURLUseCase
+import de.lemke.oneurl.domain.ObserveServicesWithKeyUseCase
 import de.lemke.oneurl.domain.ProcessLongURLUseCase
 import de.lemke.oneurl.domain.ShortenURLUseCase
 import de.lemke.oneurl.domain.generateURL.GenerateURLUseCase
@@ -206,9 +208,10 @@ class LongURLIdentityTest {
             .map { it.copy(added = it.added.withZoneSameInstant(ZoneOffset.UTC)) }
 
     private fun newViewModel(): AddURLViewModel {
+        val apiKeys = FakeApiKeyStore()
         val pageTitleFetcher = FakePageTitleFetcher()
         val generateURL =
-            GenerateURLUseCase(FakeNetworkMonitor(), CheckURLSafetyUseCase(FakeUrlhausClient()), shortURLClient, testDispatcher)
+            GenerateURLUseCase(FakeNetworkMonitor(), CheckURLSafetyUseCase(FakeUrlhausClient()), shortURLClient, apiKeys, testDispatcher)
         val userSettings = UserSettings(FakeSharedPreferences(), scope)
         return AddURLViewModel(
             SavedStateHandle(),
@@ -220,6 +223,7 @@ class LongURLIdentityTest {
                 AddURLUseCase(repository, testDispatcher),
             ),
             ProcessLongURLUseCase(userSettings),
+            ObserveServicesWithKeyUseCase(apiKeys),
         )
     }
 }

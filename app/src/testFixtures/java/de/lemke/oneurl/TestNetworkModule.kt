@@ -20,10 +20,12 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.components.SingletonComponent
 import dagger.hilt.testing.TestInstallIn
+import de.lemke.oneurl.data.FakeKeyCheckClient
 import de.lemke.oneurl.data.FakeNetworkMonitor
 import de.lemke.oneurl.data.FakePageTitleFetcher
 import de.lemke.oneurl.data.FakeShortURLClient
 import de.lemke.oneurl.data.FakeUrlhausClient
+import de.lemke.oneurl.data.KeyCheckClient
 import de.lemke.oneurl.data.NetworkMonitor
 import de.lemke.oneurl.data.PageTitleFetcher
 import de.lemke.oneurl.data.ShortURLClient
@@ -61,4 +63,11 @@ object TestNetworkModule {
 
     @Provides
     fun provideShortURLClient(fake: FakeShortURLClient): ShortURLClient = fake
+
+    @Provides
+    @Singleton
+    fun provideFakeKeyCheckClient(): FakeKeyCheckClient = FakeKeyCheckClient()
+
+    @Provides
+    fun provideKeyCheckClient(fake: FakeKeyCheckClient): KeyCheckClient = fake
 }

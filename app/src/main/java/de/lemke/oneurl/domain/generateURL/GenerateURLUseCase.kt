@@ -18,11 +18,14 @@ package de.lemke.oneurl.domain.generateURL
 
 import de.lemke.commonutils.di.DefaultDispatcher
 import de.lemke.oneurl.R
+import de.lemke.oneurl.data.ApiKeyStore
 import de.lemke.oneurl.data.NetworkMonitor
 import de.lemke.oneurl.data.ShortURLClient
+import de.lemke.oneurl.data.StoredKey
 import de.lemke.oneurl.domain.CheckURLSafetyUseCase
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
+import de.lemke.oneurl.domain.model.KeyedProvider
 import de.lemke.oneurl.domain.model.ShorteningProvider
 import de.lemke.oneurl.domain.model.TargetURL
 import de.lemke.oneurl.domain.model.UrlhausResult
@@ -34,6 +37,7 @@ class GenerateURLUseCase @Inject constructor(
     private val networkMonitor: NetworkMonitor,
     private val checkURLSafety: CheckURLSafetyUseCase,
     private val shortURLClient: ShortURLClient,
+    private val apiKeys: ApiKeyStore,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) {
     // Guard clauses are interleaved with onProgress() calls that must fire in order; collapsing
@@ -49,6 +53,9 @@ class GenerateURLUseCase @Inject constructor(
         val maxLength = provider.maxLongURLLength
         if (maxLength != null && longURL.value.length > maxLength) {
             return GenerateURLResult.Failure(GenerateURLError.URLTooLong(provider.name, maxLength))
+        }
+        if (provider is KeyedProvider && apiKeys.get(provider.keyService) == StoredKey.None) {
+            return GenerateURLResult.Failure(GenerateURLError.KeyMissing(provider.keyService))
         }
         onProgress(R.string.checking_internet)
         if (!withContext(defaultDispatcher) { networkMonitor.hasValidatedInternet() }) {

@@ -18,7 +18,6 @@ package de.lemke.oneurl.domain.model
 
 import android.app.Application
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import de.lemke.oneurl.data.FakeVolleyQueue
 import de.lemke.oneurl.data.deliverResponse
 import io.kotest.matchers.shouldBe
 import org.json.JSONObject
@@ -32,7 +31,7 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(application = Application::class, sdk = [36])
 class TlyIbitlyTest {
-    private val queue = FakeVolleyQueue()
+    private val apiKey = checkNotNull(ApiKey.ofOrNull("secret"))
     private val longURL = "https://example.com"
 
     @Test
@@ -43,15 +42,15 @@ class TlyIbitlyTest {
 
     @Test
     fun `request body targets the ibit_ly provider`() {
-        val req = Tly.Ibitly.getCreateRequest(queue, targetURL(longURL), "", { }, { fail("unexpected error") })
+        val req = Tly.Ibitly.getCreateRequest(apiKey, targetURL(longURL), "", { }, { fail("unexpected error") })
 
-        JSONObject(String(req.body!!, Charsets.UTF_8)).getString("provider") shouldBe "ibit.ly"
+        JSONObject(String(req.body!!, Charsets.UTF_8)).getString("domain") shouldBe "https://ibit.ly/"
     }
 
     @Test
     fun `succeeds when the response contains a short_url`() {
         var result: String? = null
-        val req = Tly.Ibitly.getCreateRequest(queue, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
+        val req = Tly.Ibitly.getCreateRequest(apiKey, targetURL(longURL), "", { result = it }, { fail("unexpected error: $it") })
 
         req.deliverResponse(JSONObject("""{"short_url":"https://t.ly/abc"}"""))
 

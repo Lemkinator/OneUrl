@@ -31,6 +31,8 @@
             android:title="@string/auto_copy_on_create"
             android:summary="@string/auto_copy_on_create_summary" />
 
+        <de.lemke.oneurl.ui.KeyPreference android:key="openKeyPage" />
+
         <DropDownPreference
             android:key="@string/commonutils_preference_key_image_save_location"
             android:defaultValue="CUSTOM"

@@ -165,7 +165,7 @@ sealed interface ShortURLProvider {
 }
 
 /** A service that can create new links. */
-interface ShorteningProvider : ShortURLProvider {
+sealed interface ShorteningProvider : ShortURLProvider {
     val enabled: Boolean
         get() = true
     val apiURL: String
@@ -177,8 +177,15 @@ interface ShorteningProvider : ShortURLProvider {
     val maxLongURLLength: Int?
         get() = null
 
-    fun getTipsCardTitleAndInfo(context: Context): Pair<String, String>? = null
+    /** What sets the service apart, besides an own alias ([aliasConfig]) and a key ([KeyedProvider]). */
+    val features: Set<ProviderFeature>
+        get() = emptySet()
 
+    fun getTipsCardTitleAndInfo(context: Context): Pair<String, String>? = null
+}
+
+/** A service that creates links for everyone. */
+interface OpenProvider : ShorteningProvider {
     fun getCreateRequest(
         queue: VolleyQueue,
         longURL: TargetURL,
@@ -186,6 +193,34 @@ interface ShorteningProvider : ShortURLProvider {
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
     ): Request<*>
+}
+
+/** A service that creates links only under the user's own API key. */
+interface KeyedProvider : ShorteningProvider {
+    val keyService: KeyService
+
+    fun getCreateRequest(
+        apiKey: ApiKey,
+        longURL: TargetURL,
+        alias: String,
+        successCallback: (shortURL: String) -> Unit,
+        errorCallback: (error: GenerateURLError) -> Unit,
+    ): Request<*>
+}
+
+/** The service whose key this provider lacks when only [servicesWithKey] have one, or null when it can create links. */
+fun ShorteningProvider.missingKey(servicesWithKey: Set<KeyService>): KeyService? =
+    if (this is KeyedProvider && keyService !in servicesWithKey) keyService else null
+
+enum class ProviderFeature {
+    /** The browser shows a page of the service before the target. */
+    PreviewPage,
+
+    /** An alias holds emojis only. */
+    EmojisOnly,
+
+    /** The app or a web page of the service tells how often a link was opened. */
+    Statistics,
 }
 
 class ProviderInfo(

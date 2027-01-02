@@ -18,39 +18,38 @@ package de.lemke.oneurl.ui
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.util.Log
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.widget.TextView
 import androidx.activity.viewModels
 import androidx.core.view.ViewCompat
+import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.core.widget.SeslScrollable
+import androidx.fragment.app.commitNow
 import androidx.lifecycle.Lifecycle.State.RESUMED
-import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.ListAdapter
-import androidx.recyclerview.widget.RecyclerView
 import dagger.hilt.android.AndroidEntryPoint
 import de.lemke.commonutils.ui.utils.collectState
-import de.lemke.commonutils.ui.utils.onSingleLaunchClick
+import de.lemke.commonutils.ui.utils.singleLaunchActivity
 import de.lemke.oneurl.R
 import de.lemke.oneurl.databinding.ActivityProviderBinding
+import de.lemke.oneurl.domain.model.KeyService
 import de.lemke.oneurl.ui.ProviderInfoBottomSheet.Companion.showProviderInfoBottomSheet
 import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
 import dev.oneuiproject.oneui.layout.ToolbarLayout
 import dev.oneuiproject.oneui.recyclerview.ktx.enableCoreSeslFeatures
-import dev.oneuiproject.oneui.utils.ItemDecorRule.ALL
-import dev.oneuiproject.oneui.utils.ItemDecorRule.NONE
+import dev.oneuiproject.oneui.utils.ItemDecorRule.SELECTED
 import dev.oneuiproject.oneui.utils.SemItemDecoration
-import dev.oneuiproject.oneui.R as oneuiR
+import dev.oneuiproject.oneui.utils.SubheaderCorners
 
 @AndroidEntryPoint
 class ProviderActivity : AbsFloatingScrollActivity() {
     private lateinit var binding: ActivityProviderBinding
     private val viewModel: ProviderViewModel by viewModels()
-    private val providerAdapter = ProviderAdapter()
+    private val providerAdapter by lazy { ProviderAdapter(viewModel::onProviderClick, viewModel::onProviderInfoClick) }
+    private val hasRoomForKeyPane: Boolean
+        get() = resources.configuration.screenWidthDp >= TWO_PANE_WIDTH_DP
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,8 +61,15 @@ class ProviderActivity : AbsFloatingScrollActivity() {
         binding = ActivityProviderBinding.inflate(layoutInflater)
         setContentView(binding.root)
         initRecycler()
+        ViewCompat.setAccessibilityHeading(binding.keyPaneTitle, true)
+        binding.root.addOnBottomOcclusionChangedListener(this) { occlusion, _, _ -> binding.keyPane.updatePadding(bottom = occlusion) }
         collectState(viewModel.state) { render(it) }
         collectState(viewModel.navigation, minActiveState = RESUMED) { if (it is ProviderNavigation.Request) navigate(it) }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        renderKeyPane(viewModel.state.value.keyPane)
     }
 
     override fun getLayout(): ToolbarLayout = binding.root
@@ -74,7 +80,8 @@ class ProviderActivity : AbsFloatingScrollActivity() {
 
     private fun render(state: ProviderUiState) {
         binding.root.setTitle(getString(state.mode.title))
-        providerAdapter.submitList(state.items)
+        if (state.servicesWithKey != null) providerAdapter.submitList(state.entries)
+        renderKeyPane(state.keyPane)
         state.scrollToPosition?.let {
             binding.providerList.scrollToPosition(it)
             // The list gets its bottom padding after the first layout, which can push the row behind the navigation bar.
@@ -83,12 +90,35 @@ class ProviderActivity : AbsFloatingScrollActivity() {
         }
     }
 
+    private fun renderKeyPane(service: KeyService?) {
+        binding.keyPane.isVisible = service != null && hasRoomForKeyPane
+        if (service == null) return
+        binding.keyPaneTitle.text = getString(R.string.set_up_service, service.title)
+        val page = supportFragmentManager.findFragmentByTag(service.name)
+        when {
+            // Now, because a second render before a posted commit would add a second page.
+            page == null && hasRoomForKeyPane -> {
+                supportFragmentManager.commitNow { replace(R.id.key_content, KeyFragment.newInstance(service), service.name) }
+            }
+
+            page != null && page.isDetached == hasRoomForKeyPane -> {
+                // A page without room gives up its view, and with it the ban on screenshots; its typed key stays.
+                supportFragmentManager.commitNow { if (hasRoomForKeyPane) attach(page) else detach(page) }
+            }
+        }
+    }
+
     private fun navigate(request: ProviderNavigation.Request) {
         when (request) {
             is ProviderNavigation.ShowInfo -> showProviderInfoBottomSheet(request.provider)
+            is ProviderNavigation.ShowKeyPage -> showKeyPage(request.service)
             ProviderNavigation.Finish -> finishAfterTransition()
         }
         viewModel.onNavigationHandled(request)
+    }
+
+    private fun showKeyPage(service: KeyService) {
+        if (hasRoomForKeyPane) viewModel.onKeyPaneOpened(service) else singleLaunchActivity(KeyActivity.intent(this, service))
     }
 
     private fun initRecycler() {
@@ -96,7 +126,14 @@ class ProviderActivity : AbsFloatingScrollActivity() {
             layoutManager = LinearLayoutManager(this@ProviderActivity)
             adapter = providerAdapter
             itemAnimator = null
-            addItemDecoration(SemItemDecoration(this@ProviderActivity, dividerRule = ALL, subHeaderRule = NONE))
+            addItemDecoration(
+                SemItemDecoration(
+                    this@ProviderActivity,
+                    dividerRule = SELECTED { it is ProviderAdapter.ServiceViewHolder },
+                    subHeaderRule = SELECTED { it is ProviderAdapter.HeaderViewHolder },
+                    subHeaderCorners = { if (it.bindingAdapterPosition == 0) SubheaderCorners.BOTTOM else SubheaderCorners.BOTH },
+                ),
+            )
             enableCoreSeslFeatures()
         }
     }
@@ -104,55 +141,11 @@ class ProviderActivity : AbsFloatingScrollActivity() {
     companion object {
         const val KEY_MODE = "providerScreenMode"
         private const val TAG = "ProviderActivity"
+        private const val TWO_PANE_WIDTH_DP = 840
 
         fun intent(
             context: Context,
             mode: ProviderScreenMode,
         ): Intent = Intent(context, ProviderActivity::class.java).putExtra(KEY_MODE, mode.name)
-    }
-
-    private object ProviderDiffCallback : DiffUtil.ItemCallback<ProviderItem>() {
-        override fun areItemsTheSame(
-            oldItem: ProviderItem,
-            newItem: ProviderItem,
-        ): Boolean = oldItem.provider.name == newItem.provider.name
-
-        override fun areContentsTheSame(
-            oldItem: ProviderItem,
-            newItem: ProviderItem,
-        ): Boolean = oldItem == newItem
-    }
-
-    inner class ProviderAdapter : ListAdapter<ProviderItem, ProviderAdapter.ViewHolder>(ProviderDiffCallback) {
-        override fun getItemViewType(position: Int): Int = 0
-
-        override fun onCreateViewHolder(
-            parent: ViewGroup,
-            viewType: Int,
-        ): ViewHolder = ViewHolder(LayoutInflater.from(this@ProviderActivity).inflate(R.layout.listview_item_provider, parent, false))
-
-        override fun onBindViewHolder(
-            holder: ViewHolder,
-            position: Int,
-        ) {
-            val (provider, marked) = getItem(position)
-            holder.row.bind(provider) { viewModel.onProviderInfoClick(provider) }
-            holder.markSelected(marked)
-            holder.itemView.onSingleLaunchClick { viewModel.onProviderClick(provider) }
-            holder.itemView.setOnLongClickListener {
-                viewModel.onProviderInfoClick(provider)
-                true
-            }
-        }
-
-        inner class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-            val row = ProviderRow(itemView)
-            private val title: TextView = itemView.findViewById(R.id.providerTitle)
-
-            fun markSelected(marked: Boolean) {
-                title.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, if (marked) oneuiR.drawable.ic_oui_checkbox_checked else 0, 0)
-                ViewCompat.setStateDescription(itemView, if (marked) getString(R.string.provider_state_selected) else null)
-            }
-        }
     }
 }

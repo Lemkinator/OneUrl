@@ -22,6 +22,7 @@ import android.graphics.Rect
 import android.view.View
 import android.view.View.OnLayoutChangeListener
 import android.view.WindowInsets
+import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import android.view.inputmethod.InputMethodManager
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.view.ancestors
@@ -92,3 +93,6 @@ class ShadowActiveInputMethod : ShadowInputMethodManager() {
     @Implementation
     override fun isActive(view: View?): Boolean = true
 }
+
+/** The system leaves the window out of screenshots and the picture in the recent apps. */
+internal fun Activity.blocksScreenshots(): Boolean = window.attributes.flags and FLAG_SECURE != 0

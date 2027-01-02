@@ -16,36 +16,27 @@
 
 package de.lemke.oneurl.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.os.Bundle
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.UnderlineSpan
 import android.view.View
-import android.view.inputmethod.BaseInputConnection
 import android.widget.TextView
 import androidx.appcompat.widget.AppCompatButton
 import androidx.core.view.isVisible
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.google.android.material.textfield.TextInputEditText
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.commonutils.returnFromLaunchedScreen
 import de.lemke.oneurl.R
-import de.lemke.oneurl.data.FakeTlyKeyStore
 import de.lemke.oneurl.domain.model.Dagd
 import de.lemke.oneurl.domain.model.Shareaholic
 import de.lemke.oneurl.domain.model.ShortURLProvider
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
 import de.lemke.oneurl.domain.model.Tinyurl
 import de.lemke.oneurl.domain.model.Tly
-import de.lemke.oneurl.domain.model.TlyApiKey
 import de.lemke.oneurl.domain.model.VgdIsgd
 import de.lemke.oneurl.domain.model.retiredProviders
 import de.lemke.oneurl.ui.ProviderInfoBottomSheet.Companion.showProviderInfoBottomSheet
@@ -56,15 +47,12 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import java.util.Locale
-import javax.inject.Inject
-import kotlinx.coroutines.CompletableDeferred
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowToast
 
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -72,9 +60,6 @@ import org.robolectric.shadows.ShadowToast
 class ProviderInfoBottomSheetTest {
     @get:Rule(order = 0)
     val hiltRule = HiltTestRule(this)
-
-    @Inject
-    lateinit var tlyKeys: FakeTlyKeyStore
 
     @Before
     fun setup() {
@@ -239,19 +224,20 @@ class ProviderInfoBottomSheetTest {
     }
 
     @Test
-    fun `a T_LY provider shows the key entry below the API key info row`() {
+    fun `a T_LY provider shows the key button below the API key info row`() {
         withBottomSheet(Tly.Default) { fragment ->
-            viewOf<View>(fragment, R.id.providerBottomSheetTlyKey).isVisible.shouldBeTrue()
+            viewOf<View>(fragment, R.id.providerBottomSheetKey).isVisible.shouldBeTrue()
             infoButtonOf(fragment, 0).text.toString() shouldBe "API key"
-            infoTextOf(fragment, 0).text.toString() shouldBe "You can add your own API key. It needs a T.LY plan with API access."
+            infoTextOf(fragment, 0).text.toString() shouldBe
+                "Creates links only with your own API key. Your T.LY plan must include API access."
             infoButtonOf(fragment, 1).isVisible.shouldBeFalse()
         }
     }
 
     @Test
-    fun `a provider other than T_LY hides the key entry`() {
+    fun `a provider other than T_LY hides the key button`() {
         withBottomSheet(Dagd) { fragment ->
-            viewOf<View>(fragment, R.id.providerBottomSheetTlyKey).isVisible.shouldBeFalse()
+            viewOf<View>(fragment, R.id.providerBottomSheetKey).isVisible.shouldBeFalse()
         }
     }
 
@@ -270,154 +256,24 @@ class ProviderInfoBottomSheetTest {
     }
 
     @Test
-    fun `a retired T_LY provider hides the key entry and shows its three buttons`() {
+    fun `a retired T_LY provider hides the key button and shows its three buttons`() {
         withBottomSheet(ShortURLProviderCompanion.fromString("t.ly (bit.ly)")) { fragment ->
-            viewOf<View>(fragment, R.id.providerBottomSheetTlyKey).isVisible.shouldBeFalse()
+            viewOf<View>(fragment, R.id.providerBottomSheetKey).isVisible.shouldBeFalse()
             (0..2).map { infoButtonButtonOf(fragment, it).text.toString() } shouldBe
                 listOf("Privacy Policy", "Terms of Service", "More Information")
         }
     }
 
     @Test
-    fun `the key entry shows the stored key and takes input`() {
-        tlyKeys.apiKey = TlyApiKey.ofOrNull("abc123")
+    fun `the key button opens the key page of the service`() {
+        withActivityAndBottomSheet(Tly.Default) { activity, fragment ->
+            viewOf<View>(fragment, R.id.providerBottomSheetKey).performClick()
 
-        withBottomSheet(Tly.Default) { fragment ->
-            keyInputOf(fragment).text.toString() shouldBe "abc123"
-            keyInputOf(fragment).isEnabled.shouldBeTrue()
+            val started = shadowOf(activity).nextStartedActivity
+            started.component?.className shouldBe KeyActivity::class.java.name
+            started.getStringExtra("keyService") shouldBe "Tly"
         }
     }
-
-    @Test
-    fun `the key entry stays disabled and empty until the stored key is read`() {
-        val read = CompletableDeferred<Unit>()
-        tlyKeys.gate = read
-        tlyKeys.apiKey = TlyApiKey.ofOrNull("abc123")
-
-        withBottomSheet(Tly.Default) { fragment ->
-            keyInputOf(fragment).isEnabled.shouldBeFalse()
-            keyInputOf(fragment).text.toString() shouldBe ""
-
-            read.complete(Unit)
-            idleMainLooper()
-
-            keyInputOf(fragment).isEnabled.shouldBeTrue()
-            keyInputOf(fragment).text.toString() shouldBe "abc123"
-        }
-    }
-
-    @Test
-    fun `typing a key stores it and clearing the field removes it`() {
-        withBottomSheet(Tly.Default) { fragment ->
-            keyInputOf(fragment).setText("abc123")
-            idleMainLooper()
-            tlyKeys.apiKey shouldBe TlyApiKey.ofOrNull("abc123")
-
-            keyInputOf(fragment).setText("")
-            idleMainLooper()
-            tlyKeys.apiKey shouldBe null
-        }
-    }
-
-    @Test
-    fun `a pasted key with line breaks and tabs keeps only the key in the field and the store`() {
-        withBottomSheet(Tly.Default) { fragment ->
-            @Suppress("StringShouldBeRawString")
-            val pastedKey = "abc\n12\t3\r\n"
-            keyInputOf(fragment).setText(pastedKey)
-            idleMainLooper()
-
-            keyInputOf(fragment).text.toString() shouldBe "abc123"
-            tlyKeys.apiKey shouldBe TlyApiKey.ofOrNull("abc123")
-        }
-    }
-
-    @Test
-    fun `text inserted into a typed key drops its line break and keeps the cursor text`() {
-        withBottomSheet(Tly.Default) { fragment ->
-            val input = keyInputOf(fragment)
-            input.setText("abcd")
-            input.setSelection(2)
-
-            input.text!!.insert(2, "x\n")
-            idleMainLooper()
-
-            input.text.toString() shouldBe "abxcd"
-            input.selectionStart shouldBe 3
-            input.selectionEnd shouldBe 3
-            tlyKeys.apiKey shouldBe TlyApiKey.ofOrNull("abxcd")
-        }
-    }
-
-    @Test
-    fun `pasting a key with a trailing line break fills the field with the trimmed key`() {
-        withBottomSheet(Tly.Default) { fragment ->
-            val context = ApplicationProvider.getApplicationContext<Context>()
-            context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("key", "abc123\n"))
-            val input = keyInputOf(fragment)
-
-            input.onTextContextMenuItem(android.R.id.paste)
-            idleMainLooper()
-
-            input.text.toString() shouldBe "abc123"
-            tlyKeys.apiKey shouldBe TlyApiKey.ofOrNull("abc123")
-        }
-    }
-
-    @Test
-    fun `inserted text keeps its spans while whitespace is dropped`() {
-        withBottomSheet(Tly.Default) { fragment ->
-            val input = keyInputOf(fragment)
-            val underline = UnderlineSpan()
-            val inserted = SpannableString("ab\ncd").apply { setSpan(underline, 0, 5, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
-
-            input.text!!.insert(0, inserted)
-
-            input.text.toString() shouldBe "abcd"
-            input.text!!.getSpanStart(underline) shouldBe 0
-            input.text!!.getSpanEnd(underline) shouldBe 4
-        }
-    }
-
-    @Test
-    fun `inserted text keeps its composing range while whitespace is dropped`() {
-        withBottomSheet(Tly.Default) { fragment ->
-            val input = keyInputOf(fragment)
-            val inserted = SpannableString("ab\ncd")
-            BaseInputConnection.setComposingSpans(inserted)
-
-            input.text!!.insert(0, inserted)
-
-            input.text.toString() shouldBe "abcd"
-            BaseInputConnection.getComposingSpanStart(input.text!!) shouldBe 0
-            BaseInputConnection.getComposingSpanEnd(input.text!!) shouldBe 4
-        }
-    }
-
-    @Test
-    fun `a key the store cannot save shows the error toast and keeps the typed text`() {
-        withBottomSheet(Tly.Default) { fragment ->
-            tlyKeys.failing = true
-
-            keyInputOf(fragment).setText("abc123")
-            idleMainLooper()
-
-            ShadowToast.getTextOfLatestToast() shouldBe "Error"
-            keyInputOf(fragment).text.toString() shouldBe "abc123"
-        }
-    }
-
-    @Test
-    fun `the key link opens the T_LY key settings`() {
-        withScenarioAndBottomSheet(Tly.Default) { scenario ->
-            scenario.onActivity { activity ->
-                viewOf<View>(activity.providerInfoBottomSheet(), R.id.providerBottomSheetTlyKeyLink).performClick()
-                shadowOf(activity).nextStartedActivity.data.toString() shouldBe "https://t.ly/settings#/api"
-            }
-        }
-    }
-
-    private fun keyInputOf(fragment: ProviderInfoBottomSheet): TextInputEditText = viewOf(fragment, R.id.providerBottomSheetTlyKeyInput)
 
     private fun assertInfoContentsBound(
         fragment: ProviderInfoBottomSheet,

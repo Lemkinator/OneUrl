@@ -22,14 +22,15 @@ import com.android.volley.NetworkResponse
 import com.android.volley.Request
 import com.android.volley.VolleyError
 import com.android.volley.toolbox.StringRequest
+import de.lemke.oneurl.domain.model.ApiKey
 import de.lemke.oneurl.domain.model.Dagd
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
+import de.lemke.oneurl.domain.model.KeyService
+import de.lemke.oneurl.domain.model.OpenProvider
 import de.lemke.oneurl.domain.model.ShortURLProvider
-import de.lemke.oneurl.domain.model.ShorteningProvider
 import de.lemke.oneurl.domain.model.TargetURL
 import de.lemke.oneurl.domain.model.Tly
-import de.lemke.oneurl.domain.model.TlyApiKey
 import de.lemke.oneurl.domain.model.URL
 import de.lemke.oneurl.domain.model.targetURL
 import io.kotest.assertions.throwables.shouldThrow
@@ -50,14 +51,14 @@ import org.robolectric.annotation.Config
 @Config(application = Application::class, sdk = [36])
 class DefaultShortURLClientTest {
     private val queue = FakeVolleyQueue()
-    private val tlyKeys = FakeTlyKeyStore()
-    private val client = DefaultShortURLClient(queue, tlyKeys)
+    private val apiKeys = FakeApiKeyStore()
+    private val client = DefaultShortURLClient(queue, apiKeys)
 
     /** Answers each create request through [answer] and each visit count through [visitCount]. */
     private class TestProvider(
         private val answer: (success: (String) -> Unit, error: (GenerateURLError) -> Unit) -> Unit = { _, _ -> },
         private val visitCount: (VolleyQueue, (Int?) -> Unit) -> Unit = { _, _ -> },
-    ) : ShorteningProvider {
+    ) : OpenProvider {
         override val name = "test"
         override val baseURL = "https://test.example"
         val requests = mutableListOf<Pair<String, String>>()
@@ -159,19 +160,20 @@ class DefaultShortURLClientTest {
         }
 
     @Test
-    fun `create sends a t_ly link without an account while no key is stored`() =
+    fun `create sends nothing for a t_ly link while no key is stored`() =
         runTest {
             queue.onAdd = { it.deliverResponse(JSONObject("""{"short_url":"https://t.ly/abc"}""")) }
 
-            client.create(Tly.Default, targetURL("https://example.com"), "") shouldBe GenerateURLResult.Success("https://t.ly/abc")
+            client.create(Tly.Default, targetURL("https://example.com"), "") shouldBe
+                GenerateURLResult.Failure(GenerateURLError.KeyMissing(KeyService.Tly))
 
-            queue.added.single().url shouldBe "https://t.ly/api/v1/link/shorten"
+            queue.added shouldBe emptyList()
         }
 
     @Test
     fun `create sends a t_ly link under the stored key`() =
         runTest {
-            tlyKeys.apiKey = TlyApiKey.ofOrNull("secret")
+            apiKeys.apiKey = ApiKey.ofOrNull("secret")
             queue.onAdd = { it.deliverResponse(JSONObject("""{"short_url":"https://t.ly/abc"}""")) }
 
             client.create(Tly.Ibitly, targetURL("https://example.com"), "") shouldBe GenerateURLResult.Success("https://t.ly/abc")
@@ -183,11 +185,11 @@ class DefaultShortURLClientTest {
     @Test
     fun `create fails with a rejected key and sends nothing when the key store is unavailable`() =
         runTest {
-            tlyKeys.apiKey = TlyApiKey.ofOrNull("secret")
-            tlyKeys.failing = true
+            apiKeys.apiKey = ApiKey.ofOrNull("secret")
+            apiKeys.failing = true
 
             client.create(Tly.Default, targetURL("https://example.com"), "") shouldBe
-                GenerateURLResult.Failure(GenerateURLError.TlyKeyRejected)
+                GenerateURLResult.Failure(GenerateURLError.KeyRejected(KeyService.Tly))
 
             queue.added shouldBe emptyList()
         }
@@ -195,7 +197,7 @@ class DefaultShortURLClientTest {
     @Test
     fun `create sends no authorization with a stored key for a provider that is not T_LY`() =
         runTest {
-            tlyKeys.apiKey = TlyApiKey.ofOrNull("secret")
+            apiKeys.apiKey = ApiKey.ofOrNull("secret")
             val provider = TestProvider(answer = { success, _ -> success("https://test.example/abc") })
 
             client.create(provider, targetURL("https://example.com"), "")

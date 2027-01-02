@@ -83,14 +83,14 @@ Clean Architecture with three layers:
 bound as `SettingsRepository`. All DB entities live in `data/database/`; `DomainMapper.kt` converts between `URLDb` ↔ `URL` domain model.
 Framework and network work sits behind interfaces with a `Default*` implementation: `QRCodeRenderer` (OneUI `QrEncoder`),
 `VolleyQueue` (the app's one Volley `RequestQueue`), and the three network clients built on it: `UrlhausClient`,
-`PageTitleFetcher` and `ShortURLClient` (create a short URL, read its visit count). `NetworkMonitor` reads validated connectivity. `TlyKeyStore` keeps the user's optional T.LY API key (`DefaultTlyKeyStore` over the `SecretStore` interface, whose `KSafeSecretStore` (own file `data/KSafeSecretStore.kt`) is the only KSafe adapter, in `noBackupFilesDir`, so the key is not part of any backup; a failing store reads as `StoredTlyKey.Unavailable`, which fails the link with `TlyKeyRejected` and sends no request); `DefaultShortURLClient` hands it to the T.LY providers only. `DefaultShortURLClient.create` sends every request of a provider once, with 15 s to connect and 15 s per read, because a repeated create request can make a second link. Click counts come from the provider API only; never store them or derive them from local link data.
+`PageTitleFetcher` and `ShortURLClient` (create a short URL, read its visit count). `NetworkMonitor` reads validated connectivity. `ApiKeyStore` keeps the user's API key per `KeyService` (`DefaultApiKeyStore` over the `SecretStore` interface, whose `KSafeSecretStore` (own file `data/KSafeSecretStore.kt`) is the only KSafe adapter, in `noBackupFilesDir`, so no key is part of any backup or export; a failing store reads as `StoredKey.Unavailable`, which fails the link with `KeyRejected` and sends no request). `KeyCheckClient` asks a service about a key without creating anything; `CheckAndSaveKeyUseCase` stores a key only after the service accepted it. `DefaultShortURLClient` hands a key only to the `KeyedProvider`s of its service; without a key nothing is sent (`KeyMissing`). `DefaultShortURLClient.create` and the key check send every request once, with 15 s to connect and 15 s per read (`SingleAttemptQueue`), because a repeated create request can make a second link. Click counts come from the provider API only; never store them or derive them from local link data.
 
 **`domain/`** — Use cases (`*UseCase.kt`), each doing one thing, injected by Hilt. `GenerateURLUseCase` is the core flow: checks internet →
 checks URL against URLhaus → delegates to the selected provider's `getCreateRequest()`. It reads connectivity through `NetworkMonitor`, checks
 through `CheckURLSafetyUseCase` over `UrlhausClient`, and creates through `ShortURLClient`. `ShortenURLUseCase` is the add flow around it: it looks for a stored entry, runs `GenerateURLUseCase` and saves the result. It fetches the page title in the `onURLSafe` step of `GenerateURLUseCase`, so the link's own site gets no request before the URLhaus check passes. Every HTTP call goes through `VolleyQueue`. `UrlText.kt` holds the URL text helpers. `ProcessLongURLUseCase` cleans a long URL offline, one `UserSettings` switch per feature; its `ProcessedURL` holds the kept and removed parts in order, and the URL to send is the joined kept parts; the redirect hosts and parameter names it acts on are data in `domain/model/LongURLRules.kt`.
 
 **`ui/`** — Activities, adapters, and ViewModels. Activities interact with use cases through ViewModels (MainViewModel, AddURLViewModel,
-URLViewModel, GenerateQRCodeViewModel, ShortURLQRCodeViewModel, ProviderViewModel), observing their state via coroutines and StateFlow rather
+URLViewModel, GenerateQRCodeViewModel, ShortURLQRCodeViewModel, ProviderViewModel, KeyViewModel), observing their state via coroutines and StateFlow rather
 than calling use cases directly. `AddURLViewModel` shows what `ProcessLongURLUseCase` changes about the typed text as `cleaned`; its four switches write `UserSettings`, and the Add-URL screen is the only place that offers them.
 
 **QR code export** — `GenerateQRCodeViewModel` and `ShortURLQRCodeViewModel` each compose a common-utils
@@ -108,30 +108,31 @@ Import/Export category comes from `commonutilsR.xml.preferences_backup` in `sett
 `de.lemke.commonutils.android.R as commonutilsAndroidR` for the texts of `common-utils-android` (R classes are non-transitive).
 
 **`domain/model/`** — Each shortener service with request code is an `object` (or nested objects for grouped services like `Tly`,
-`Kurzelinks`) implementing `ShorteningProvider`; only this type creates links. `ShortURLProviderCompanion` holds the master list; providers
+`Kurzelinks`) implementing `OpenProvider` (usable at once) or `KeyedProvider` (only with the user's own key of its `KeyService`). Both are a `ShorteningProvider`; only this type creates links. `ProviderGroup.of` maps each of these types to its group on the provider page, and `ProviderTag` lists the flat tags in their order. `ShortURLProviderCompanion` holds the master list; providers
 with `enabled = false` are instantiated but filtered out of `enabled`. A retired service is one `RetiredProvider` line in
 `retiredProviders`. Its name must stay forever, because saved links and backups store it.
 
 **DI** — `di/` holds the `SingletonComponent` Hilt modules: `PersistenceModule` (Room DB, `URLDao`), `SettingsModule.kt`
 (`UserSettings`, bound as `SettingsRepository`), `DispatchersModule` (includes the common-utils `CommonUtilsCoroutinesModule`: `@DefaultDispatcher`, `@IoDispatcher`, `@MainDispatcher`, `@ApplicationScope`),
 `ProviderModule` (`@EnabledProviders`), `URLRepositoryModule` (binds `DefaultURLRepository`), `NetworkModule` (provides the singleton guarded `RequestQueue`, which closes each connection after its request, binds `VolleyQueue`,
-`NetworkMonitor`, `UrlhausClient`, `PageTitleFetcher` and `ShortURLClient`), `QRCodeRendererModule` (binds `DefaultQRCodeRenderer`), `SecretsModule` (provides `KSafe`, binds `TlyKeyStore`),
+`NetworkMonitor`, `UrlhausClient`, `PageTitleFetcher`, `ShortURLClient` and `KeyCheckClient`), `QRCodeRendererModule` (binds `DefaultQRCodeRenderer`), `SecretsModule` (provides `KSafe`, binds `ApiKeyStore`),
 `ClockModule` (provides the device `Clock` for the moving light on the start page; tests that need a fixed hour uninstall it),
 `BitmapExporterModule` (provides the common-utils `DefaultBitmapExporter`; screen tests uninstall it to bind an exporter on a pausable
 IO dispatcher), `InAppReviewModule` (includes the common-utils `CommonUtilsInAppReviewModule`, which binds `PlayInAppReview` as `InAppReview`)
 and `BackupModule` (includes the common-utils `CommonUtilsBackupModule`; binds `UrlBackupSection`, `RoomBackupTransaction`, the `urls` label and the `BackupApp` with the `.oneurl` extension).
 
 **Test doubles** — `testFixtures` holds the `@TestInstallIn` modules that every Hilt test, local or instrumented, loads:
-`TestPersistenceModule`, `TestSettingsModule`, `TestDispatchersModule`, `TestInAppReviewModule` (a singleton `FakeInAppReview`), `TestSecretsModule` (a singleton `FakeTlyKeyStore`, because the Android Keystore is missing under Robolectric) and `TestNetworkModule`. `TestNetworkModule` binds the singleton
-fakes `FakeNetworkMonitor`, `FakeUrlhausClient`, `FakePageTitleFetcher` and `FakeShortURLClient`, so no Hilt test reaches the network;
+`TestPersistenceModule`, `TestSettingsModule`, `TestDispatchersModule`, `TestInAppReviewModule` (a singleton `FakeInAppReview`), `TestSecretsModule` (a singleton `FakeApiKeyStore`, because the Android Keystore is missing under Robolectric) and `TestNetworkModule`. `TestNetworkModule` binds the singleton
+fakes `FakeNetworkMonitor`, `FakeUrlhausClient`, `FakePageTitleFetcher`, `FakeShortURLClient` and `FakeKeyCheckClient`, so no Hilt test reaches the network;
 a test injects a fake to set its answers. ViewModel and use-case tests run real use cases over fakes such as `FakeURLRepository`,
-`FakeQRCodeRenderer` and `FakeVolleyQueue`. `TlyKeyStoreContract` (testFixtures) runs against `DefaultTlyKeyStore` over a `FakeSecretStore`, over `KSafeSecretStore` on the JVM (`KSafeSecretStoreTest`, with a `FakeAndroidKeyStoreRule` that registers an in-memory `AndroidKeyStore` JCA provider for one test) and over `KSafeSecretStore` on a device (`DefaultTlyKeyStoreInstrumentedTest`, the only test on the real Keystore). `SecretStoreContract` (testFixtures) pins the `SecretStore` level (keys do not see each other's values, null before a put and after a delete) and runs against `FakeSecretStore` and `KSafeSecretStore`, on the JVM (`KSafeSecretStoreContractTest`) and on a device (`KSafeSecretStoreInstrumentedTest`). Both `KSafeSecretStore` tests of the key store extend `KSafeTlyKeyStoreContract`. Nothing is excluded from coverage. `URLRepositoryContract` runs against both `DefaultURLRepository` and `FakeURLRepository`.
+`FakeQRCodeRenderer` and `FakeVolleyQueue`. `ApiKeyStoreContract` (testFixtures) runs against `DefaultApiKeyStore` over a `FakeSecretStore`, over `KSafeSecretStore` on the JVM (`KSafeSecretStoreTest`, with a `FakeAndroidKeyStoreRule` that registers an in-memory `AndroidKeyStore` JCA provider for one test) and over `KSafeSecretStore` on a device (`DefaultApiKeyStoreInstrumentedTest`, the only test on the real Keystore). `SecretStoreContract` (testFixtures) pins the `SecretStore` level (keys do not see each other's values, null before a put and after a delete) and runs against `FakeSecretStore` and `KSafeSecretStore`, on the JVM (`KSafeSecretStoreContractTest`) and on a device (`KSafeSecretStoreInstrumentedTest`). Both `KSafeSecretStore` tests of the key store extend `KSafeApiKeyStoreContract`. Nothing is excluded from coverage. `URLRepositoryContract` runs against both `DefaultURLRepository` and `FakeURLRepository`.
 MockK stays only for framework values (`Bitmap`, `Uri`, `ClipData`) and `Log` in plain JVM Kotest specs, which cannot build them,
 and for the `mockkStatic(DeviceInfo::class)` One UI check.
 
 ## Adding a New URL Provider
 
-1. Create `app/src/main/java/de/lemke/oneurl/domain/model/ProviderName.kt` implementing `ShorteningProvider`.
+1. Create `app/src/main/java/de/lemke/oneurl/domain/model/ProviderName.kt` implementing `OpenProvider`, or `KeyedProvider` if it needs the user's own key.
+   A new key service is one `KeyService` entry (key page address, check address, reason, steps). Set `features` to what the app really does.
 2. Implement `getCreateRequest()` using Volley and send each request through the `queue` parameter — follow the pattern in `Dagd.kt`
    (parse error body strings for specific `GenerateURLError`
    subtypes). A provider maps a 2xx body that is not a JSON object to `ServiceTemporarilyUnavailable(baseURL)`: the `ParseError` of a

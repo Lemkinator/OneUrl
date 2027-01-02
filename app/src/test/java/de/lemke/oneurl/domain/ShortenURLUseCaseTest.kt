@@ -17,6 +17,7 @@
 package de.lemke.oneurl.domain
 
 import de.lemke.oneurl.R
+import de.lemke.oneurl.data.FakeApiKeyStore
 import de.lemke.oneurl.data.FakeNetworkMonitor
 import de.lemke.oneurl.data.FakePageTitleFetcher
 import de.lemke.oneurl.data.FakeShortURLClient
@@ -74,7 +75,13 @@ class ShortenURLUseCaseTest : ShouldSpec(
                 ShortenURLUseCase(
                     GetURLUseCase(repository, UnconfinedTestDispatcher()),
                     GetURLTitleUseCase(pageTitleFetcher),
-                    GenerateURLUseCase(networkMonitor, CheckURLSafetyUseCase(urlhausClient), shortURLClient, UnconfinedTestDispatcher()),
+                    GenerateURLUseCase(
+                        networkMonitor,
+                        CheckURLSafetyUseCase(urlhausClient),
+                        shortURLClient,
+                        FakeApiKeyStore(),
+                        UnconfinedTestDispatcher(),
+                    ),
                     AddURLUseCase(repository, UnconfinedTestDispatcher()),
                 )
         }

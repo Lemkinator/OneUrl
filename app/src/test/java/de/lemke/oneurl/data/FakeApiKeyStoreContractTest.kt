@@ -16,14 +16,6 @@
 
 package de.lemke.oneurl.data
 
-import android.content.Context
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.filters.LargeTest
-import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.runner.RunWith
-
-@LargeTest
-@RunWith(AndroidJUnit4::class)
-class DefaultTlyKeyStoreInstrumentedTest : KSafeTlyKeyStoreContract() {
-    override val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+class FakeApiKeyStoreContractTest : ApiKeyStoreContract() {
+    override fun createStore(): ApiKeyStore = FakeApiKeyStore()
 }

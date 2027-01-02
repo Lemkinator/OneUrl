@@ -31,6 +31,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.oneurl.R
 import de.lemke.oneurl.domain.model.GenerateURLError
+import de.lemke.oneurl.domain.model.KeyService
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.shouldBe
@@ -354,11 +355,42 @@ class AddURLErrorDialogsTest {
     }
 
     @Test
-    fun `configureFor a rejected T_LY key tells the user to check or remove it`() {
-        val dialog = dialogFor(themedActivity(), GenerateURLError.TlyKeyRejected)
+    fun `configureFor a rejected key offers the key page and another provider`() {
+        val activity = themedActivity()
+        val dialog = dialogFor(activity, GenerateURLError.KeyRejected(KeyService.Tly))
 
         dialog.titleText() shouldBe "Error"
         dialog.messageText() shouldBe "Your T.LY API key does not work. Check it or remove it."
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).text.toString() shouldBe "Manage API key"
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).text.toString() shouldBe "Other provider"
+    }
+
+    @Test
+    fun `configureFor a missing key opens the key page of the service`() {
+        val activity = themedActivity()
+        val dialog = dialogFor(activity, GenerateURLError.KeyMissing(KeyService.Tly))
+
+        dialog.messageText() shouldBe "T.LY creates new links only with your own key. Set up a key, or use another provider."
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).text.toString() shouldBe "Set up"
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        idleMainLooper()
+
+        val started = shadowOf(activity).nextStartedActivity
+        started.component?.className shouldBe KeyActivity::class.java.name
+        started.getStringExtra("keyService") shouldBe "Tly"
+    }
+
+    @Test
+    fun `configureFor a missing key opens the provider list for another service`() {
+        val activity = themedActivity()
+        val dialog = dialogFor(activity, GenerateURLError.KeyMissing(KeyService.Tly))
+
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
+        idleMainLooper()
+
+        val started = shadowOf(activity).nextStartedActivity
+        started.component?.className shouldBe ProviderActivity::class.java.name
+        started.getStringExtra(ProviderActivity.KEY_MODE) shouldBe "Select"
     }
 
     @Test

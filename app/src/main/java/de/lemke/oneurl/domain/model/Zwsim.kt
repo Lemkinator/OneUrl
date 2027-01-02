@@ -43,7 +43,7 @@ answer:
     "statusCode": 422
 }
  */
-object Zwsim : ShorteningProvider {
+object Zwsim : OpenProvider {
     private const val MAX_LONG_URL_LENGTH = 500
 
     override val name = "zws.im"

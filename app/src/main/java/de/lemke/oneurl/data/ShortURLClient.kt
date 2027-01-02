@@ -16,13 +16,13 @@
 
 package de.lemke.oneurl.data
 
-import com.android.volley.DefaultRetryPolicy
 import com.android.volley.Request
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
+import de.lemke.oneurl.domain.model.KeyedProvider
+import de.lemke.oneurl.domain.model.OpenProvider
 import de.lemke.oneurl.domain.model.ShorteningProvider
 import de.lemke.oneurl.domain.model.TargetURL
-import de.lemke.oneurl.domain.model.Tly
 import de.lemke.oneurl.domain.model.URL
 import java.util.concurrent.ConcurrentLinkedQueue
 import javax.inject.Inject
@@ -43,36 +43,22 @@ interface ShortURLClient {
 
 class DefaultShortURLClient @Inject constructor(
     private val queue: VolleyQueue,
-    private val tlyKeys: TlyKeyStore,
+    private val apiKeys: ApiKeyStore,
 ) : ShortURLClient {
     override suspend fun create(
         provider: ShorteningProvider,
         longURL: TargetURL,
         alias: String,
-    ): GenerateURLResult {
-        val tlyKey =
-            when (val stored = if (provider is Tly) tlyKeys.get() else StoredTlyKey.None) {
-                is StoredTlyKey.Key -> stored.apiKey
-                StoredTlyKey.None -> null
-                StoredTlyKey.Unavailable -> return GenerateURLResult.Failure(GenerateURLError.TlyKeyRejected)
+    ): GenerateURLResult =
+        when (provider) {
+            is OpenProvider -> {
+                send { requests, onSuccess, onError -> provider.getCreateRequest(requests, longURL, alias, onSuccess, onError) }
             }
-        return suspendCancellableCoroutine { continuation ->
-            val requests = CancelableQueue(SingleAttemptQueue(queue))
-            continuation.invokeOnCancellation { requests.cancelAll() }
-            val onSuccess = { shortURL: String ->
-                if (continuation.isActive) continuation.resume(GenerateURLResult.Success(shortURL))
+
+            is KeyedProvider -> {
+                createWithKey(provider, longURL, alias)
             }
-            val onError = { error: GenerateURLError ->
-                if (continuation.isActive) continuation.resume(GenerateURLResult.Failure(error))
-            }
-            val request =
-                when (provider) {
-                    is Tly -> provider.getTlyCreateRequest(tlyKey, longURL, onSuccess, onError)
-                    else -> provider.getCreateRequest(requests, longURL, alias, onSuccess, onError)
-                }
-            requests.add(request)
         }
-    }
 
     override suspend fun visitCount(url: URL): Int? =
         suspendCancellableCoroutine { continuation ->
@@ -82,23 +68,40 @@ class DefaultShortURLClient @Inject constructor(
                 if (continuation.isActive) continuation.resume(count)
             }
         }
-}
 
-/**
- * Forwards to [delegate] and sends each request once: Volley repeats a request after a timeout, a 401 and a 403 by default, and a
- * repeated create request can make a second link.
- */
-private class SingleAttemptQueue(
-    private val delegate: VolleyQueue,
-) : VolleyQueue {
-    override fun add(request: Request<*>) {
-        request.retryPolicy = DefaultRetryPolicy(TIMEOUT_MILLIS, 0, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT)
-        delegate.add(request)
-    }
+    private suspend fun createWithKey(
+        provider: KeyedProvider,
+        longURL: TargetURL,
+        alias: String,
+    ): GenerateURLResult =
+        when (val stored = apiKeys.get(provider.keyService)) {
+            is StoredKey.Key -> {
+                send { _, onSuccess, onError -> provider.getCreateRequest(stored.apiKey, longURL, alias, onSuccess, onError) }
+            }
 
-    private companion object {
-        const val TIMEOUT_MILLIS = 15_000
-    }
+            StoredKey.None -> {
+                GenerateURLResult.Failure(GenerateURLError.KeyMissing(provider.keyService))
+            }
+
+            StoredKey.Unavailable -> {
+                GenerateURLResult.Failure(GenerateURLError.KeyRejected(provider.keyService))
+            }
+        }
+
+    private suspend fun send(
+        createRequest: (requests: VolleyQueue, onSuccess: (String) -> Unit, onError: (GenerateURLError) -> Unit) -> Request<*>,
+    ): GenerateURLResult =
+        suspendCancellableCoroutine { continuation ->
+            val requests = CancelableQueue(SingleAttemptQueue(queue))
+            continuation.invokeOnCancellation { requests.cancelAll() }
+            requests.add(
+                createRequest(
+                    requests,
+                    { shortURL -> if (continuation.isActive) continuation.resume(GenerateURLResult.Success(shortURL)) },
+                    { error -> if (continuation.isActive) continuation.resume(GenerateURLResult.Failure(error)) },
+                ),
+            )
+        }
 }
 
 /** Forwards to [delegate] and remembers the requests, because a provider hands back no handle to the requests it queues itself. */

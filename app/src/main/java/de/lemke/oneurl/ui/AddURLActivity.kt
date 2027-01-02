@@ -39,6 +39,7 @@ import de.lemke.oneurl.databinding.ActivityAddUrlBinding
 import de.lemke.oneurl.domain.model.AliasConfig
 import de.lemke.oneurl.domain.model.CleaningFeature
 import de.lemke.oneurl.domain.model.GenerateURLError
+import de.lemke.oneurl.domain.model.KeyService
 import de.lemke.oneurl.domain.model.ProcessedURL
 import de.lemke.oneurl.domain.model.RemovalReason
 import de.lemke.oneurl.domain.model.ShorteningProvider
@@ -82,6 +83,7 @@ class AddURLActivity : AbsFloatingScrollActivity() {
                 initViews(state)
             }
             updateProvider(state.selectedProvider)
+            renderMissingKey(state.missingKey)
             renderCleaningSwitches(state.cleaningFeatures)
             renderCleanedLink(state.cleaned)
             renderLoadingState(state)
@@ -134,6 +136,14 @@ class AddURLActivity : AbsFloatingScrollActivity() {
         } else {
             binding.addUrlBottomTip.isVisible = false
         }
+    }
+
+    private fun renderMissingKey(service: KeyService?) {
+        binding.missingKey.isVisible = service != null
+        if (service == null) return
+        binding.missingKeyText.text = getString(R.string.service_needs_key, service.title)
+        binding.missingKeySetUp.contentDescription = getString(R.string.set_up_service, service.title)
+        binding.missingKeySetUp.onSingleLaunchClick { singleLaunchActivity(KeyActivity.intent(this, service)) }
     }
 
     private fun initCleaningSwitches() {

@@ -28,6 +28,7 @@ import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.startColorOnPrimaryCheck
 import de.lemke.oneurl.data.UserSettings
 import de.lemke.oneurl.domain.model.Dagd
+import de.lemke.oneurl.domain.model.Tly
 import javax.inject.Inject
 import org.junit.Before
 import org.junit.Rule
@@ -101,6 +102,14 @@ class AddURLActivityScreenshotTest {
         userSettings.lastURL = text
         ActivityScenario.launch(AddURLActivity::class.java).use {
             onView(isRoot()).captureRoboImage(fileName)
+        }
+    }
+
+    @Test
+    fun addUrl_missing_key() {
+        userSettings.selectedShortURLProvider = Tly.Default
+        ActivityScenario.launch(AddURLActivity::class.java).use {
+            onView(isRoot()).captureRoboImage("src/test/screenshots/add_url_missing_key.png")
         }
     }
 
