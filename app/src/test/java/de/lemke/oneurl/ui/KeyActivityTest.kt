@@ -27,6 +27,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI
+import android.view.inputmethod.EditorInfo.IME_FLAG_NO_FULLSCREEN
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.ViewCompat
@@ -114,6 +116,14 @@ class KeyActivityTest {
                 .toString() shouldBe
                 "Copy the key right away: T.LY shows it only once"
             steps.all(ViewCompat::isScreenReaderFocusable).shouldBeTrue()
+        }
+    }
+
+    @Test
+    fun `the keyboard leaves the page visible in landscape`() {
+        withKeyPage { activity ->
+            val flags = IME_FLAG_NO_FULLSCREEN or IME_FLAG_NO_EXTRACT_UI
+            activity.keyInput().imeOptions and flags shouldBe flags
         }
     }
 

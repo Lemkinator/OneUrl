@@ -98,7 +98,7 @@
                         android:id="@+id/keyInput"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:imeOptions="actionDone|flagNoPersonalizedLearning"
+                        android:imeOptions="actionDone|flagNoPersonalizedLearning|flagNoFullscreen|flagNoExtractUi"
                         android:importantForAutofill="no"
                         android:inputType="textVisiblePassword|textNoSuggestions"
                         android:maxLines="1"

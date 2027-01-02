@@ -98,7 +98,8 @@
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/editTextURL"
                                 android:layout_width="match_parent"
-                                android:layout_height="wrap_content" />
+                                android:layout_height="wrap_content"
+                                android:imeOptions="flagNoFullscreen|flagNoExtractUi" />
 
                         </com.google.android.material.textfield.TextInputLayout>
 
@@ -122,6 +123,7 @@
                             android:id="@+id/size_edittext"
                             android:layout_width="wrap_content"
                             android:layout_height="match_parent"
+                            android:imeOptions="flagNoFullscreen|flagNoExtractUi"
                             android:hint="@string/commonutils_size"
                             android:importantForAutofill="no"
                             android:inputType="number"

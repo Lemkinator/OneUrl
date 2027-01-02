@@ -34,6 +34,8 @@ import android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
 import android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST
 import android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_STATE
 import android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN
+import android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI
+import android.view.inputmethod.EditorInfo.IME_FLAG_NO_FULLSCREEN
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -92,6 +94,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowToast
 
+private const val NO_FULLSCREEN = IME_FLAG_NO_FULLSCREEN or IME_FLAG_NO_EXTRACT_UI
 private const val TEXT_LINE_HEIGHT = 24
 
 private val SWITCHES =
@@ -523,6 +526,16 @@ class AddURLActivityTest {
                 }
                 activity.window.attributes.softInputMode and SOFT_INPUT_MASK_STATE shouldBe SOFT_INPUT_STATE_HIDDEN
                 activity.window.attributes.softInputMode and SOFT_INPUT_MASK_ADJUST shouldBe SOFT_INPUT_ADJUST_RESIZE
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land")
+    fun `the keyboard leaves the page visible in landscape`() {
+        withAddURLActivity { activity, _, _, _ ->
+            listOf(R.id.editTextURL, R.id.editTextAlias, R.id.editTextDescription).forEach { id ->
+                activity.findViewById<EditText>(id).imeOptions and NO_FULLSCREEN shouldBe NO_FULLSCREEN
             }
         }
     }
