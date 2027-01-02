@@ -87,11 +87,15 @@ Framework and network work sits behind interfaces with a `Default*` implementati
 
 **Statistics** — `StatisticsRepository` holds the statistics of each link for every screen that shows them. Stored numbers show at once; an automatic
 request goes out only when they are older than 15 minutes, a forced one at once, and two screens share a running one. Without validated
-internet it sends nothing. After a 429 it asks that service again only after its `Retry-After`, else after a minute. `StatisticsStore`
+internet it sends nothing. After a 429 it asks that service again only after its `Retry-After`, kept between one
+minute and one day, else after a minute. Answers are parsed on Volley's network thread, because zws.im lists every visit a link ever had.
+`StatisticsStore`
 (`FileStatisticsStore`) keeps one JSON file per link in `cacheDir/statistics`: never in Room, the export or a backup, and an unreadable file
 counts as no numbers. A provider whose service tells an app its visits implements `StatisticsProvider`; `hasDailyClicks` opens
 `StatisticsActivity` for it, the other providers with `getAnalyticsURL` open their web page. One request per link and refresh: the ranges of
-the page come from the daily clicks of that one answer.
+the page come from the daily clicks of that one answer. `getAnalyticsURL` of a provider with a statistics page fills the link at the end of
+that page. `URLActivity` takes the visits from a second, activity-scoped `StatisticsViewModel`, which reads the short URL from the same
+intent extra.
 
 **`domain/`** — Use cases (`*UseCase.kt`), each doing one thing, injected by Hilt. `GenerateURLUseCase` is the core flow: checks internet →
 checks URL against URLhaus → delegates to the selected provider's `getCreateRequest()`. It reads connectivity through `NetworkMonitor`, checks
