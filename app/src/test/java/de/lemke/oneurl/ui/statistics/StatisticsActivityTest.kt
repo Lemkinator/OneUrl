@@ -17,6 +17,7 @@
 package de.lemke.oneurl.ui.statistics
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
@@ -38,6 +39,7 @@ import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.android.testing.UninstallModules
 import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.idleMainLooper
+import de.lemke.commonutils.startColorOnPrimaryCheck
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.FakeNetworkMonitor
 import de.lemke.oneurl.data.FakeShortURLClient
@@ -184,6 +186,28 @@ class StatisticsActivityTest {
             page.view(R.id.statistics_notice).isVisible.shouldBeFalse()
             page.view(R.id.statistics_message).isVisible.shouldBeFalse()
         }
+
+    private fun selectedTabTextColor(): Int {
+        ApplicationProvider.getApplicationContext<HiltTestApplication>().startColorOnPrimaryCheck()
+        var color = Color.TRANSPARENT
+        withPage { page ->
+            val tabs = page.findViewById<TabLayout>(R.id.statistics_tabs)
+            val selected = tabs.getTabAt(tabs.selectedTabPosition)?.customView
+            color = checkNotNull(selected).findViewById<TextView>(android.R.id.text1).currentTextColor
+        }
+        return color
+    }
+
+    @Test
+    fun `the selected tab has light text on the accent color`() {
+        selectedTabTextColor() shouldBe 0xFFFAFAFA.toInt()
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun `the selected tab has black text on the pale accent color in dark mode`() {
+        selectedTabTextColor() shouldBe Color.BLACK
+    }
 
     @Test
     fun `a link without a title shows its address only`() {

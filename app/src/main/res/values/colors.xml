@@ -14,7 +14,7 @@
     See the License for the specific language governing permissions and
     limitations under the License.
 -->
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
     <color name="primary_color">#6455B5</color>
     <color name="primary_color_default">@color/primary_color</color>
     <color name="primary_color_themed">@color/primary_color_default</color>
@@ -34,6 +34,4 @@
     <color name="statistics_track">#0F000000</color>
     <color name="statistics_tablet">#8E8E93</color>
     <color name="statistics_unknown">#C9C9CE</color>
-
-    <color name="oui_des_rounded_tab_selected_text_color" tools:ignore="UnusedResources">@color/commonutils_primary_text_icon_color</color>
 </resources>
