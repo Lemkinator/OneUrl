@@ -294,6 +294,19 @@ class ProviderViewModelTest : ShouldSpec(
 
             viewModel.state.value.keyPane shouldBe KeyService.Tly
         }
+
+        should("the key page beside the list survives a process death") {
+            val opened = ProviderScreenMode.entries.map(::handleOf)
+            opened.forEach { newViewModel(it).onKeyPaneOpened(KeyService.Tly) }
+            userSettings.selectedShortURLProvider = Tly.Default
+            val openedBySelection = handleOf(ProviderScreenMode.Select)
+            newViewModel(openedBySelection)
+            userSettings.selectedShortURLProvider = Dagd
+
+            (opened + openedBySelection).forEach { handle ->
+                newViewModel(handle).state.value.keyPane shouldBe KeyService.Tly
+            }
+        }
     },
 )
 

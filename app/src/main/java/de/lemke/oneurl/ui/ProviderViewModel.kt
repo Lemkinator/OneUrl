@@ -82,6 +82,7 @@ class ProviderViewModel @Inject constructor(
     /** The screen is wide enough to show the key page of [service] beside the list. */
     fun onKeyPaneOpened(service: KeyService) {
         state.update { it.copy(keyPane = service) }
+        saveKeyPane()
     }
 
     fun onScrolledToSelected() {
@@ -97,7 +98,12 @@ class ProviderViewModel @Inject constructor(
             checkNotNull(ProviderScreenMode.fromName(savedStateHandle.get<String>(ProviderActivity.KEY_MODE))) {
                 "ProviderActivity needs a mode"
             }
-        return ProviderUiState(providers = enabledProviders, mode = mode, currentSelected = userSettings.selectedShortURLProvider)
+        return ProviderUiState(
+            providers = enabledProviders,
+            mode = mode,
+            currentSelected = userSettings.selectedShortURLProvider,
+            keyPane = savedStateHandle.get<String>(KEY_PANE).let { name -> KeyService.entries.find { it.name == name } },
+        )
     }
 
     private fun onServicesWithKey(servicesWithKey: Set<KeyService>) {
@@ -106,6 +112,11 @@ class ProviderViewModel @Inject constructor(
             val current = previous.copy(servicesWithKey = servicesWithKey, currentSelected = userSettings.selectedShortURLProvider)
             if (previous.servicesWithKey == null && previous.mode == ProviderScreenMode.Select) current.openedAtSelection() else current
         }
+        saveKeyPane()
+    }
+
+    private fun saveKeyPane() {
+        savedStateHandle[KEY_PANE] = state.value.keyPane?.name
     }
 
     private fun selectProviderWaitingFor(servicesWithKey: Set<KeyService>) {
@@ -121,6 +132,7 @@ class ProviderViewModel @Inject constructor(
 
     private companion object {
         const val KEY_WAITS_FOR_KEY = "waitsForKey"
+        const val KEY_PANE = "keyPane"
     }
 }
 
@@ -186,7 +198,8 @@ data class ProviderUiState(
     /** The service whose missing key keeps [provider] from creating links. */
     fun serviceWithoutKey(provider: ShorteningProvider): KeyService? = provider.missingKey(servicesWithKey.orEmpty())
 
-    fun openedAtSelection(): ProviderUiState = copy(scrollToPosition = positionOfSelection(), keyPane = serviceWithoutKey(currentSelected))
+    fun openedAtSelection(): ProviderUiState =
+        copy(scrollToPosition = positionOfSelection(), keyPane = keyPane ?: serviceWithoutKey(currentSelected))
 
     /** The first service of a group brings the title of the group along. */
     private fun positionOfSelection(): Int? {

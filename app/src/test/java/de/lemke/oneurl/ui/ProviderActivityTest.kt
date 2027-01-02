@@ -18,6 +18,7 @@ package de.lemke.oneurl.ui
 
 import android.content.Intent
 import android.content.res.Configuration
+import android.os.Bundle
 import android.os.Parcel
 import android.view.View
 import android.view.ViewGroup
@@ -59,6 +60,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
@@ -515,6 +517,47 @@ class ProviderActivityTest {
                 activity.blocksScreenshots() shouldBe false
             }
         }
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+    fun `the key page beside the list returns after a process death`() {
+        ProviderScreenMode.entries.forEach(::restoresKeyPane)
+    }
+
+    private fun restoresKeyPane(mode: ProviderScreenMode) {
+        val intent = ProviderActivity.intent(ApplicationProvider.getApplicationContext(), mode)
+        val saved = Bundle()
+        Robolectric.buildActivity(ProviderActivity::class.java, intent).setup().let { killed ->
+            idleMainLooper()
+            killed.get().rowTitled("t.ly").performClick()
+            idleMainLooper()
+            killed
+                .pause()
+                .stop()
+                .saveInstanceState(saved)
+                .destroy()
+        }
+
+        val restored = Robolectric.buildActivity(ProviderActivity::class.java, intent).setup(saved.copyThroughParcel())
+        try {
+            idleMainLooper()
+            val activity = restored.get()
+            activity.findViewById<View>(R.id.key_pane).isVisible shouldBe true
+            activity.findViewById<View>(R.id.keyEditor).isShown shouldBe true
+            activity.blocksScreenshots() shouldBe true
+            activity.supportFragmentManager.fragments.count { it is KeyFragment } shouldBe 1
+        } finally {
+            restored.close()
+        }
+    }
+
+    /** A new process gets only what the parcel holds. */
+    private fun Bundle.copyThroughParcel(): Bundle {
+        val parcel = Parcel.obtain()
+        parcel.writeBundle(this)
+        parcel.setDataPosition(0)
+        return checkNotNull(parcel.readBundle(ProviderActivity::class.java.classLoader)).also { parcel.recycle() }
     }
 
     private fun ProviderActivity.changeWidth(widthDp: Int) {
