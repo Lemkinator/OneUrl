@@ -27,7 +27,6 @@ import de.lemke.oneurl.R
 import de.lemke.oneurl.data.FakeVolleyQueue
 import de.lemke.oneurl.data.deliverResponse
 import io.kotest.matchers.shouldBe
-import java.time.ZonedDateTime
 import org.json.JSONArray
 import org.junit.Assert.fail
 import org.junit.Test
@@ -178,39 +177,6 @@ class TinubeTest {
     }
 
     @Test
-    fun `getURLClickCount resolves the click count from the clicks field`() {
-        var clicks: Int? = -1
-        val url = URL("https://tinu.be/abc", longURL, Tinube, false, "", "", ZonedDateTime.now())
-
-        Tinube.getURLClickCount(queue, url) { clicks = it }
-        queue.added.single().deliverResponse("""{"clicks":7}""")
-
-        clicks shouldBe 7
-    }
-
-    @Test
-    fun `getURLClickCount resolves to null on an unparseable response`() {
-        var clicks: Int? = -1
-        val url = URL("https://tinu.be/abc", longURL, Tinube, false, "", "", ZonedDateTime.now())
-
-        Tinube.getURLClickCount(queue, url) { clicks = it }
-        queue.added.single().deliverResponse("not json")
-
-        clicks shouldBe null
-    }
-
-    @Test
-    fun `getURLClickCount resolves to null on error`() {
-        var clicks: Int? = -1
-        val url = URL("https://tinu.be/abc", longURL, Tinube, false, "", "", ZonedDateTime.now())
-
-        Tinube.getURLClickCount(queue, url) { clicks = it }
-        queue.added.single().deliverError(VolleyError("no network"))
-
-        clicks shouldBe null
-    }
-
-    @Test
     fun `request body is a JSON array that carries the long URL unchanged`() {
         val req =
             Tinube.getCreateRequest(
@@ -240,7 +206,7 @@ class TinubeTest {
                 Tinube.aliasConfig.maxAliasLength,
                 Tinube.aliasConfig.allowedAliasCharacters,
             )
-        infoContents[1].title shouldBe realContext.getString(R.string.analytics)
-        infoContents[1].linkOrDescription shouldBe realContext.getString(R.string.analytics_text)
+        infoContents[1].title shouldBe realContext.getString(R.string.statistics)
+        infoContents[1].linkOrDescription shouldBe realContext.getString(R.string.statistics_text)
     }
 }

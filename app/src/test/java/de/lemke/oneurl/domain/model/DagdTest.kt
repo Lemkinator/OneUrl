@@ -237,7 +237,7 @@ class DagdTest {
 
         val infoContents = Dagd.getInfoContents(context)
 
-        infoContents.map { it.title } shouldBe listOf("Hint before redirecting", "Custom alias", "Analytics")
+        infoContents.map { it.title } shouldBe listOf("Hint before redirecting", "Custom alias", "Statistics")
         infoContents[0].linkOrDescription shouldBe
             "New links show a preview page in the browser before redirecting, until a cooldown ends. " +
             "Older links redirect directly."

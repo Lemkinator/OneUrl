@@ -38,6 +38,7 @@ import de.lemke.oneurl.domain.model.KeyedProvider
 import de.lemke.oneurl.domain.model.OpenProvider
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
 import de.lemke.oneurl.domain.model.ShorteningProvider
+import de.lemke.oneurl.domain.model.StatisticsProvider
 import de.lemke.oneurl.domain.model.Tly
 import de.lemke.oneurl.domain.model.targetURL
 import de.lemke.oneurl.domain.testUrl
@@ -47,6 +48,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.string.shouldStartWith
 import java.net.UnknownHostException
+import java.time.Clock
 import java.util.Locale
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
@@ -90,7 +92,10 @@ class LogPrivacyTest {
                 listOf("", ALIAS).forEach { alias ->
                     queue.add(createRequest(provider, alias))
                 }
-                provider.getURLClickCount(queue, testUrl(shortURL = "${provider.baseURL}/$ALIAS", provider = provider)) {}
+                if (provider is StatisticsProvider) {
+                    val url = testUrl(shortURL = "${provider.baseURL}/$ALIAS", provider = provider)
+                    queue.add(provider.getStatisticsRequest(url, Clock.systemUTC()) {})
+                }
 
                 appLog().filter { provider.name in it }.shouldNotBeEmpty()
                 assertNoSecretLogged()

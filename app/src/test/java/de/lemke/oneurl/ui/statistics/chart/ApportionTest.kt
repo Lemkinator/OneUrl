@@ -14,24 +14,19 @@
  * limitations under the License.
  */
 
-package de.lemke.oneurl.domain
+package de.lemke.oneurl.ui.statistics.chart
 
-import de.lemke.oneurl.data.FakeShortURLClient
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.shouldBe
 
-class GetVisitCountUseCaseTest : ShouldSpec(
+class ApportionTest : ShouldSpec(
     {
-        val url = testUrl(shortURL = "https://short.url/abc")
-
-        should("return the visit count the client reports for the url") {
-            val client = FakeShortURLClient().apply { visitCounts["https://short.url/abc"] = 42 }
-
-            GetVisitCountUseCase(client)(url) shouldBe 42
+        should("raise every small size and take the excess from the large one") {
+            apportion(listOf(1f, 1f, 11f, 87f), least = 10f) shouldBe listOf(10f, 10f, 10f, 70f)
         }
 
-        should("return null when the client has no count") {
-            GetVisitCountUseCase(FakeShortURLClient())(url) shouldBe null
+        should("outgrow a sum that cannot hold the least for each") {
+            apportion(listOf(1f, 1f), least = 5f) shouldBe listOf(5f, 5f)
         }
     },
 )

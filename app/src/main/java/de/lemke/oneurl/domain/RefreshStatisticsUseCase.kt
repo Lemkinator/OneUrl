@@ -16,12 +16,16 @@
 
 package de.lemke.oneurl.domain
 
-import de.lemke.oneurl.data.ShortURLClient
+import de.lemke.oneurl.data.StatisticsRepository
 import de.lemke.oneurl.domain.model.URL
 import javax.inject.Inject
 
-class GetVisitCountUseCase @Inject constructor(
-    private val shortURLClient: ShortURLClient,
+class RefreshStatisticsUseCase @Inject constructor(
+    private val statisticsRepository: StatisticsRepository,
 ) {
-    suspend operator fun invoke(url: URL): Int? = shortURLClient.visitCount(url)
+    /** Asks the service for new numbers; without [force] only if the stored ones are old. */
+    suspend operator fun invoke(
+        url: URL,
+        force: Boolean,
+    ) = statisticsRepository.refresh(url, force)
 }

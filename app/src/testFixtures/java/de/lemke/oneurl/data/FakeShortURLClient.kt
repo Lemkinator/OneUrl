@@ -18,21 +18,23 @@ package de.lemke.oneurl.data
 
 import de.lemke.oneurl.domain.model.GenerateURLResult
 import de.lemke.oneurl.domain.model.ShorteningProvider
+import de.lemke.oneurl.domain.model.StatisticsError
+import de.lemke.oneurl.domain.model.StatisticsProvider
+import de.lemke.oneurl.domain.model.StatisticsResult
 import de.lemke.oneurl.domain.model.TargetURL
 import de.lemke.oneurl.domain.model.URL
 import kotlinx.coroutines.CompletableDeferred
 
 /**
- * Answers [create] with the result set in [results] for the provider and [visitCount] with the count set in [visitCounts]
- * for the short URL, or throws [visitCountFailure] once set. Each call waits for [gate] while one is set and is recorded.
+ * Answers [create] with the result set in [results] for the provider and [statistics] with the one set in [statisticsResults]
+ * for the short URL, or with a failure. Each call waits for [gate] while one is set and is recorded.
  */
 class FakeShortURLClient : ShortURLClient {
     val results = mutableMapOf<ShorteningProvider, GenerateURLResult>()
-    val visitCounts = mutableMapOf<String, Int>()
-    var visitCountFailure: Exception? = null
+    val statisticsResults = mutableMapOf<String, StatisticsResult>()
     var gate: CompletableDeferred<Unit>? = null
     val created = mutableListOf<Create>()
-    val visitCountRequests = mutableListOf<URL>()
+    val statisticsRequests = mutableListOf<URL>()
 
     override suspend fun create(
         provider: ShorteningProvider,
@@ -44,11 +46,13 @@ class FakeShortURLClient : ShortURLClient {
         return checkNotNull(results[provider]) { "no result set for ${provider.name}" }
     }
 
-    override suspend fun visitCount(url: URL): Int? {
-        visitCountRequests += url
+    override suspend fun statistics(
+        provider: StatisticsProvider,
+        url: URL,
+    ): StatisticsResult {
+        statisticsRequests += url
         gate?.await()
-        visitCountFailure?.let { throw it }
-        return visitCounts[url.shortURL]
+        return statisticsResults[url.shortURL] ?: StatisticsResult.Failure(StatisticsError.NoAnswer)
     }
 
     data class Create(

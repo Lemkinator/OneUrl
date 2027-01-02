@@ -16,8 +16,6 @@
 
 package de.lemke.oneurl.domain.model
 
-import de.lemke.oneurl.data.FakeVolleyQueue
-import de.lemke.oneurl.domain.testUrl
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldBeNull
@@ -61,13 +59,6 @@ class ShortURLProviderDefaultsTest : ShouldSpec(
 
         should("getAnalyticsURL defaults to null") {
             provider.getAnalyticsURL("alias").shouldBeNull()
-        }
-
-        should("getURLClickCount defaults to reporting null clicks") {
-            var clicks: Int? = -1
-            provider.getURLClickCount(FakeVolleyQueue(), testUrl("https://minimal.example/abc")) { clicks = it }
-
-            clicks.shouldBeNull()
         }
     },
 )

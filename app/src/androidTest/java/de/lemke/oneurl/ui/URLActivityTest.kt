@@ -37,9 +37,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// The seeded URL uses Dagd directly (rather than ShortURLProviderCompanion.default) since Dagd
-// does not override ShortURLProvider.getURLClickCount() — the interface default synchronously
-// calls callback(null) with no network I/O, avoiding a real network call from this test.
 @HiltAndroidTest
 @LargeTest
 @RunWith(AndroidJUnit4::class)

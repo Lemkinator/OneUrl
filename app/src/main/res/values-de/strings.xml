@@ -39,12 +39,11 @@
     <string name="redirect_hint_text_dagd">Neue Links zeigen im Browser vor der Weiterleitung eine Vorschauseite, bis eine Wartezeit endet. Ältere Links leiten direkt weiter.</string>
     <string name="privacy_text">Dieser Anbieter wurde so konzipiert, dass er so datensparsam arbeitet, wie möglich. Er wird von Deutschland aus betrieben und hält sich an die geltenden Datenschutzregelungen in Deutschland und Europa.</string>
     <string name="emoji">Emoji</string>
-    <string name="emoji_text">Dieser Link-Verkürzer verwendet Emojis, um personalisierte und leicht zu merkende Links zu erstellen. Falls ein eigenes Kürzel angegeben wird, sind nur Emojis erlaubt.</string>
+    <string name="emoji_text">Dieser Link-Kürzer verwendet Emojis, um personalisierte und leicht zu merkende Links zu erstellen. Falls ein eigenes Kürzel angegeben wird, sind nur Emojis erlaubt.</string>
     <string name="alias_text">Eigene Kürzel dürfen ausschließlich aus den Zeichen \"%3$s\" bestehen und müssen zwischen %1$d und %2$d Zeichen lang sein. Diese Funktion ermöglicht den Nutzern, personalisierte und leicht zu merkende Kürzel für ihre Links zu erstellen.</string>
-    <string name="analytics">Analytics</string>
-    <string name="analytics_text">Dieser Anbieter bietet die Möglichkeit, Analytics zu nutzen, um Einblicke in die Leistung der verkürzten Links zu erhalten.</string>
-    <string name="analytics_dagd">Der Anbieter da.gd bietet die Möglichkeit, Analytics zu nutzen, um Einblicke in die Leistung der verkürzten Links zu erhalten. Bei da.gd müssen die Links innerhalb der letzten 60 Tage mindestens einmal aufgerufen worden sein, ansonsten wird ein Fehler angezeigt (404).</string>
-    <string name="zwsim_zws">Der Link-Verkürzer \"zws.im (zws)\" verwendet Zero-Width Spaces (Breitenlose Leerzeichen) in den erstellten Links. Da diese Leerzeichen unsichtbar sind, sehen alle Links gleich aus (\"zws.im/\"). Beim Kopieren und Einfügen in bestimmten Apps kann es vorkommen, dass diese Leerzeichen entfernt werden. In solchen Fällen öffnet sich die Standardseite von zws.im anstelle des beabsichtigten Ziel-Links. Nutze diesen Dienst daher mit Vorsicht.</string>
+    <string name="statistics_text">Dieser Anbieter bietet eine Statistik, die Einblicke in die Leistung der gekürzten Links gibt.</string>
+    <string name="statistics_dagd">Der Anbieter da.gd bietet eine Statistik, die Einblicke in die Leistung der gekürzten Links gibt. Bei da.gd müssen die Links innerhalb der letzten 60 Tage mindestens einmal aufgerufen worden sein, ansonsten wird ein Fehler angezeigt (404).</string>
+    <string name="zwsim_zws">Der Link-Kürzer \"zws.im (zws)\" verwendet Zero-Width Spaces (Breitenlose Leerzeichen) in den erstellten Links. Da diese Leerzeichen unsichtbar sind, sehen alle Links gleich aus (\"zws.im/\"). Beim Kopieren und Einfügen in bestimmten Apps kann es vorkommen, dass diese Leerzeichen entfernt werden. In solchen Fällen öffnet sich die Standardseite von zws.im anstelle des beabsichtigten Ziel-Links. Diesen Dienst daher mit Vorsicht nutzen.</string>
     <string name="tly_key_title">API-Schlüssel</string>
     <string name="tly_key_info">Erstellt Links nur mit eigenem API-Schlüssel. Der T.LY-Tarif muss API-Zugang haben.</string>
     <string name="tly_key_reason">Ein Schlüssel verbindet OneURL mit dem eigenen T.LY-Konto. Ein Schlüssel reicht für t.ly, ibit.ly und jpeg.ly. Der T.LY-Tarif muss API-Zugang haben.</string>
@@ -216,6 +215,54 @@
     <string name="error_urlhaus_abused_legit_phishing">Er führt zu einer bekannten kompromittierten Website, die für Phishing verwendet wird.</string>
     <string name="error_urlhaus_abused_legit_botnetcc">Er führt zu einer bekannten kompromittierten Website, die für Botnet-C&amp;C verwendet wird.</string>
     <string name="error_urlhaus_abused_redirector">Er führt über einen bekannten missbrauchten Redirector oder Link-Kürzer.</string>
+
+    <!--Statistics-->
+    <string name="statistics">Statistik</string>
+    <plurals name="statistics_days">
+        <item quantity="one">%1$d Tag</item>
+        <item quantity="other">%1$d Tage</item>
+    </plurals>
+    <plurals name="statistics_clicks_in_days">
+        <item quantity="one">Klicks in %1$d Tag</item>
+        <item quantity="other">Klicks in %1$d Tagen</item>
+    </plurals>
+    <plurals name="statistics_last_days">
+        <item quantity="one">Letzter %1$d Tag</item>
+        <item quantity="other">Letzte %1$d Tage</item>
+    </plurals>
+    <plurals name="statistics_clicks">
+        <item quantity="one">%1$s Klick</item>
+        <item quantity="other">%1$s Klicks</item>
+    </plurals>
+    <plurals name="statistics_visitors">
+        <item quantity="one">%1$s Besucher</item>
+        <item quantity="other">%1$s verschiedene Besucher</item>
+    </plurals>
+    <string name="statistics_all_time">Seit es den Link gibt</string>
+    <string name="statistics_last_visit_today">zuletzt heute, %1$s</string>
+    <string name="statistics_last_visit">zuletzt am %1$s</string>
+    <string name="statistics_today">heute</string>
+    <string name="statistics_countries">Länder</string>
+    <string name="statistics_referrers">Geöffnet über</string>
+    <string name="statistics_devices">Geräte</string>
+    <string name="statistics_direct">Direkt</string>
+    <string name="statistics_unknown">Unbekannt</string>
+    <string name="statistics_others">Andere</string>
+    <string name="statistics_phone">Handy</string>
+    <string name="statistics_computer">Computer</string>
+    <string name="statistics_tablet">Tablet</string>
+    <string name="statistics_empty">Noch keine Klicks</string>
+    <string name="statistics_empty_text">Link teilen. Jeder Besuch erscheint hier.</string>
+    <string name="statistics_error">Klicks konnten nicht geladen werden</string>
+    <string name="statistics_error_offline">Keine Internetverbindung.</string>
+    <string name="statistics_error_too_many_requests">%1$s nimmt gerade keine weiteren Anfragen an. Später geht es wieder.</string>
+    <string name="statistics_error_unknown_link">%1$s hat keine Zahlen zu diesem Link.</string>
+    <string name="statistics_error_protected">%1$s schützt die Zahlen zu diesem Link mit dessen Passwort.</string>
+    <string name="statistics_error_no_answer">%1$s antwortet gerade nicht.</string>
+    <string name="statistics_old_numbers">%1$s Zahlen vom %2$s.</string>
+    <string name="statistics_web_page_hint">%1$s zeigt die Zahlen auch auf der eigenen Webseite.</string>
+    <string name="statistics_open_web_page">Webseite öffnen</string>
+    <string name="statistics_try_again">Erneut versuchen</string>
 
     <!--Others-->
     <string name="generate_qr_code">QR-Code generieren</string>

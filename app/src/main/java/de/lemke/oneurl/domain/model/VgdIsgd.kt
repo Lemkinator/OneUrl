@@ -202,8 +202,8 @@ sealed class VgdIsgd : OpenProvider {
                 ),
                 ProviderInfo(
                     dev.oneuiproject.oneui.R.drawable.ic_oui_report,
-                    context.getString(R.string.analytics),
-                    context.getString(R.string.analytics_text),
+                    context.getString(R.string.statistics),
+                    context.getString(R.string.statistics_text),
                 ),
             )
 
@@ -238,8 +238,8 @@ sealed class VgdIsgd : OpenProvider {
                 ),
                 ProviderInfo(
                     dev.oneuiproject.oneui.R.drawable.ic_oui_report,
-                    context.getString(R.string.analytics),
-                    context.getString(R.string.analytics_text),
+                    context.getString(R.string.statistics),
+                    context.getString(R.string.statistics_text),
                 ),
             )
 

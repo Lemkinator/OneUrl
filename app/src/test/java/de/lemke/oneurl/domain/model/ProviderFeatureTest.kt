@@ -18,8 +18,6 @@ package de.lemke.oneurl.domain.model
 
 import android.app.Application
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import de.lemke.oneurl.data.FakeVolleyQueue
-import de.lemke.oneurl.domain.testUrl
 import de.lemke.oneurl.ui.ProviderTag
 import de.lemke.oneurl.ui.tags
 import io.kotest.assertions.withClue
@@ -39,12 +37,8 @@ class ProviderFeatureTest {
     fun `a service has the statistics feature exactly when the app shows a statistics page or a visit count`() {
         providers.forEach { provider ->
             withClue(provider.name) {
-                val queue = FakeVolleyQueue()
-                val shortURL = "${provider.baseURL}/abc"
-                provider.getURLClickCount(queue, testUrl(shortURL = shortURL, provider = provider)) {}
-
                 (ProviderFeature.Statistics in provider.features) shouldBe
-                    (queue.added.isNotEmpty() || provider.getAnalyticsURL(shortURL) != null)
+                    (provider is StatisticsProvider || provider.getAnalyticsURL("abc") != null)
             }
         }
     }

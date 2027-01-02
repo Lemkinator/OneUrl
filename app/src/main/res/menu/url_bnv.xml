@@ -20,7 +20,7 @@
     <item
         android:id="@+id/url_bnv_analytics"
         android:icon="@drawable/ic_oui_report"
-        android:title="@string/analytics"
+        android:title="@string/statistics"
         android:visible="false"
         app:iconTint="?actionMenuTextColor"
         app:showAsAction="always"

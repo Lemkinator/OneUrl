@@ -25,7 +25,6 @@ import com.android.volley.NoConnectionError
 import com.android.volley.VolleyError
 import de.lemke.oneurl.data.FakeVolleyQueue
 import de.lemke.oneurl.data.deliverResponse
-import de.lemke.oneurl.domain.testUrl
 import io.kotest.matchers.shouldBe
 import org.junit.Assert.fail
 import org.junit.Test
@@ -204,39 +203,6 @@ class MurlTest {
         req.deliverError(VolleyError(NetworkResponse(400, "server exploded".toByteArray(), false, 0L, emptyList())))
 
         error shouldBe GenerateURLError.Custom(400, "server exploded")
-    }
-
-    @Test
-    fun `getURLClickCount parses the view count out of the html response`() {
-        var clicks: Int? = -1
-        val url = testUrl(shortURL = "https://murl.com/abc123")
-
-        Murl.getURLClickCount(queue, url) { clicks = it }
-        queue.added.single().deliverResponse("""<span class="mu-mc count-480357" title="Views">7</span>""")
-
-        clicks shouldBe 7
-    }
-
-    @Test
-    fun `getURLClickCount returns null when the expected marker is missing`() {
-        var clicks: Int? = -1
-        val url = testUrl(shortURL = "https://murl.com/abc123")
-
-        Murl.getURLClickCount(queue, url) { clicks = it }
-        queue.added.single().deliverResponse("no marker here")
-
-        clicks shouldBe null
-    }
-
-    @Test
-    fun `getURLClickCount returns null on a network error`() {
-        var clicks: Int? = -1
-        val url = testUrl(shortURL = "https://murl.com/abc123")
-
-        Murl.getURLClickCount(queue, url) { clicks = it }
-        queue.added.single().deliverError(VolleyError("no network"))
-
-        clicks shouldBe null
     }
 
     @Test

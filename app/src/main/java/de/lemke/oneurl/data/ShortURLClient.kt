@@ -22,8 +22,11 @@ import de.lemke.oneurl.domain.model.GenerateURLResult
 import de.lemke.oneurl.domain.model.KeyedProvider
 import de.lemke.oneurl.domain.model.OpenProvider
 import de.lemke.oneurl.domain.model.ShorteningProvider
+import de.lemke.oneurl.domain.model.StatisticsProvider
+import de.lemke.oneurl.domain.model.StatisticsResult
 import de.lemke.oneurl.domain.model.TargetURL
 import de.lemke.oneurl.domain.model.URL
+import java.time.Clock
 import java.util.concurrent.ConcurrentLinkedQueue
 import javax.inject.Inject
 import kotlin.coroutines.resume
@@ -37,13 +40,17 @@ interface ShortURLClient {
         alias: String,
     ): GenerateURLResult
 
-    /** Asks the provider of [url] how often its short URL was visited, or null when the provider cannot tell. */
-    suspend fun visitCount(url: URL): Int?
+    /** Asks [provider], the one of [url], how often its short URL was visited. */
+    suspend fun statistics(
+        provider: StatisticsProvider,
+        url: URL,
+    ): StatisticsResult
 }
 
 class DefaultShortURLClient @Inject constructor(
     private val queue: VolleyQueue,
     private val apiKeys: ApiKeyStore,
+    private val clock: Clock,
 ) : ShortURLClient {
     override suspend fun create(
         provider: ShorteningProvider,
@@ -60,13 +67,17 @@ class DefaultShortURLClient @Inject constructor(
             }
         }
 
-    override suspend fun visitCount(url: URL): Int? =
+    override suspend fun statistics(
+        provider: StatisticsProvider,
+        url: URL,
+    ): StatisticsResult =
         suspendCancellableCoroutine { continuation ->
-            val requests = CancelableQueue(queue)
-            continuation.invokeOnCancellation { requests.cancelAll() }
-            url.shortURLProvider.getURLClickCount(requests, url) { count ->
-                if (continuation.isActive) continuation.resume(count)
-            }
+            val request =
+                provider.getStatisticsRequest(url, clock) { result ->
+                    if (continuation.isActive) continuation.resume(result)
+                }
+            SingleAttemptQueue(queue).add(request)
+            continuation.invokeOnCancellation { request.cancel() }
         }
 
     private suspend fun createWithKey(

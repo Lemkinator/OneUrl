@@ -31,4 +31,7 @@
     <color name="tag_page_text">#7A4200</color>
     <color name="key_works">#2B7547</color>
     <color name="key_remove">@color/oui_des_functional_red_color</color>
+    <color name="statistics_track">#0F000000</color>
+    <color name="statistics_tablet">#8E8E93</color>
+    <color name="statistics_unknown">#C9C9CE</color>
 </resources>

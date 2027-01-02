@@ -20,6 +20,7 @@ import android.app.Application
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.volley.NetworkResponse
 import com.android.volley.Request
+import com.android.volley.TimeoutError
 import com.android.volley.VolleyError
 import com.android.volley.toolbox.StringRequest
 import de.lemke.oneurl.domain.model.ApiKey
@@ -29,12 +30,17 @@ import de.lemke.oneurl.domain.model.GenerateURLResult
 import de.lemke.oneurl.domain.model.KeyService
 import de.lemke.oneurl.domain.model.OpenProvider
 import de.lemke.oneurl.domain.model.ShortURLProvider
+import de.lemke.oneurl.domain.model.StatisticsError
+import de.lemke.oneurl.domain.model.StatisticsProvider
+import de.lemke.oneurl.domain.model.StatisticsResult
 import de.lemke.oneurl.domain.model.TargetURL
 import de.lemke.oneurl.domain.model.Tly
 import de.lemke.oneurl.domain.model.URL
 import de.lemke.oneurl.domain.model.targetURL
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import java.time.Clock
+import java.time.Instant
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -46,22 +52,26 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
+private val CLOCK: Clock = Clock.fixed(Instant.parse("2027-01-01T12:00:00Z"), ZoneOffset.UTC)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 @Config(application = Application::class, sdk = [36])
 class DefaultShortURLClientTest {
     private val queue = FakeVolleyQueue()
     private val apiKeys = FakeApiKeyStore()
-    private val client = DefaultShortURLClient(queue, apiKeys)
+    private val client = DefaultShortURLClient(queue, apiKeys, CLOCK)
 
-    /** Answers each create request through [answer] and each visit count through [visitCount]. */
+    /** Answers each create request through [answer] and each statistics request through [statistics]. */
     private class TestProvider(
         private val answer: (success: (String) -> Unit, error: (GenerateURLError) -> Unit) -> Unit = { _, _ -> },
-        private val visitCount: (VolleyQueue, (Int?) -> Unit) -> Unit = { _, _ -> },
-    ) : OpenProvider {
+        private val statistics: (Clock, (StatisticsResult) -> Unit) -> Unit = { _, _ -> },
+    ) : OpenProvider,
+        StatisticsProvider {
         override val name = "test"
         override val baseURL = "https://test.example"
         val requests = mutableListOf<Pair<String, String>>()
+        lateinit var createQueue: VolleyQueue
 
         override fun getCreateRequest(
             queue: VolleyQueue,
@@ -70,16 +80,20 @@ class DefaultShortURLClientTest {
             successCallback: (shortURL: String) -> Unit,
             errorCallback: (error: GenerateURLError) -> Unit,
         ): Request<*> {
+            createQueue = queue
             requests += longURL.value to alias
             answer(successCallback, errorCallback)
             return StringRequest(Request.Method.GET, "$baseURL/create", {}, {})
         }
 
-        override fun getURLClickCount(
-            queue: VolleyQueue,
+        override fun getStatisticsRequest(
             url: URL,
-            callback: (clicks: Int?) -> Unit,
-        ) = visitCount(queue, callback)
+            clock: Clock,
+            callback: (result: StatisticsResult) -> Unit,
+        ): Request<*> {
+            statistics(clock, callback)
+            return StringRequest(Request.Method.GET, "$baseURL/stats", {}, {})
+        }
     }
 
     private fun url(provider: ShortURLProvider) =
@@ -239,6 +253,22 @@ class DefaultShortURLClientTest {
         }
 
     @Test
+    fun `a request queued after create was canceled is canceled at once`() =
+        runTest {
+            val provider = TestProvider()
+            val job = launch { client.create(provider, targetURL("https://example.com"), "") }
+            runCurrent()
+            job.cancel()
+            runCurrent()
+            val late = StringRequest(Request.Method.GET, "https://test.example/late", {}, {})
+
+            provider.createQueue.add(late)
+
+            late.isCanceled shouldBe true
+            queue.added.last() shouldBe late
+        }
+
+    @Test
     fun `the alias lookup of da-gd waits 15 seconds and is not repeated`() =
         runTest {
             queue.onAdd = {
@@ -256,59 +286,51 @@ class DefaultShortURLClientTest {
         VolleyError(NetworkResponse(400, "Short URL already taken. Pick a different one.".toByteArray(), false, 0L, emptyList()))
 
     @Test
-    fun `visitCount returns the count the provider reports`() =
+    fun `statistics gives the clock to the provider and returns its result`() =
         runTest {
-            client.visitCount(url(TestProvider(visitCount = { _, report -> report(42) }))) shouldBe 42
+            val result = StatisticsResult.Failure(StatisticsError.UnknownLink)
+            val provider = TestProvider(statistics = { clock, report -> report(result).also { clock shouldBe CLOCK } })
+
+            client.statistics(provider, url(provider)) shouldBe result
         }
 
     @Test
-    fun `visitCount returns null when the provider reports no count`() =
+    fun `statistics sends one attempt and waits 15 seconds for it`() =
         runTest {
-            client.visitCount(url(TestProvider(visitCount = { _, report -> report(null) }))) shouldBe null
+            val provider = TestProvider(statistics = { _, report -> report(StatisticsResult.Failure(StatisticsError.NoAnswer)) })
+
+            client.statistics(provider, url(provider))
+
+            val policy = queue.added.single().retryPolicy
+            policy.currentTimeout shouldBe 15_000
+            shouldThrow<TimeoutError> { policy.retry(TimeoutError()) }
         }
 
     @Test
-    fun `visitCount keeps the first count of a provider that reports twice`() =
+    fun `statistics keeps the first result of a provider that reports twice`() =
         runTest {
+            val first = StatisticsResult.Failure(StatisticsError.NoAnswer)
             val provider =
-                TestProvider(visitCount = { _, report ->
-                    report(1)
-                    report(2)
+                TestProvider(statistics = { _, report ->
+                    report(first)
+                    report(StatisticsResult.Failure(StatisticsError.UnknownLink))
                 })
 
-            client.visitCount(url(provider)) shouldBe 1
+            client.statistics(provider, url(provider)) shouldBe first
         }
 
     @Test
-    fun `cancelling visitCount cancels the queued request`() =
+    fun `cancelling statistics cancels the queued request`() =
         runTest {
-            val request = StringRequest(Request.Method.GET, "https://test.example/stats", {}, {})
-            val provider = TestProvider(visitCount = { queue, _ -> queue.add(request) })
-            val job = launch { client.visitCount(url(provider)) }
+            val provider = TestProvider()
+            val job = launch { client.statistics(provider, url(provider)) }
             runCurrent()
-            queue.added.single() shouldBe request
+            val request = queue.added.single()
             request.isCanceled shouldBe false
 
             job.cancel()
             runCurrent()
 
             request.isCanceled shouldBe true
-        }
-
-    @Test
-    fun `a request queued after visitCount was canceled is canceled at once`() =
-        runTest {
-            lateinit var providerQueue: VolleyQueue
-            val provider = TestProvider(visitCount = { queue, _ -> providerQueue = queue })
-            val job = launch { client.visitCount(url(provider)) }
-            runCurrent()
-            job.cancel()
-            runCurrent()
-            val late = StringRequest(Request.Method.GET, "https://test.example/late", {}, {})
-
-            providerQueue.add(late)
-
-            late.isCanceled shouldBe true
-            queue.added.single() shouldBe late
         }
 }

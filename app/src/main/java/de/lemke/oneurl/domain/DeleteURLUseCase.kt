@@ -18,6 +18,7 @@ package de.lemke.oneurl.domain
 
 import de.lemke.commonutils.di.DefaultDispatcher
 import de.lemke.oneurl.data.DeletedURLs
+import de.lemke.oneurl.data.StatisticsRepository
 import de.lemke.oneurl.data.URLRepository
 import de.lemke.oneurl.domain.model.URL
 import javax.inject.Inject
@@ -26,15 +27,16 @@ import kotlinx.coroutines.withContext
 
 class DeleteURLUseCase @Inject constructor(
     private val urlRepository: URLRepository,
+    private val statisticsRepository: StatisticsRepository,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) {
     suspend operator fun invoke(url: URL): DeletedURLs =
         withContext(defaultDispatcher) {
-            urlRepository.deleteURL(url)
+            urlRepository.deleteURL(url).also { statisticsRepository.remove(listOf(url)) }
         }
 
     suspend operator fun invoke(urls: List<URL>): DeletedURLs =
         withContext(defaultDispatcher) {
-            urlRepository.deleteURLs(urls)
+            urlRepository.deleteURLs(urls).also { statisticsRepository.remove(urls) }
         }
 }

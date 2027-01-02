@@ -21,7 +21,8 @@ import com.android.volley.Request
 
 /**
  * Forwards to [delegate] and sends each request once: Volley repeats a request after a timeout, a 401 and a 403 by default, so a
- * create request can make a second link and a refused key is asked about twice.
+ * create request can make a second link, a refused key is asked about twice and a statistics request counts twice against the limits of
+ * the service.
  */
 internal class SingleAttemptQueue(
     private val delegate: VolleyQueue,
