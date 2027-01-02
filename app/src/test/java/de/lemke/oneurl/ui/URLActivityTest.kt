@@ -80,9 +80,11 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldMatch
 import java.io.File
+import java.time.Duration
 import java.time.Instant
 import java.time.ZonedDateTime
 import javax.inject.Inject
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
@@ -708,11 +710,41 @@ class URLActivityTest {
     }
 
     @Test
-    fun `urlVisitsRefreshButton is enabled and fully opaque once the initial refresh completes`() {
-        withUrlActivity { activity ->
-            val button = activity.findViewById<android.view.View>(R.id.url_visits_refresh_button)
+    fun `urlVisitsRefreshButton is disabled and pale until the initial refresh completes`() {
+        val url = seededUrl.copy(shortURL = "https://murl.com/first-refresh", shortURLProvider = Murl)
+        runBlocking { urlRepository.addURL(url) }
+        val gate = CompletableDeferred<Unit>()
+        shortURLClient.gate = gate
+        shortURLClient.statisticsResults[url.shortURL] = StatisticsResult.Success(LinkStatistics(Instant.now(), total = 1))
+
+        withUrlActivity(shortURL = url.shortURL) { activity ->
+            val button = activity.findViewById<View>(R.id.url_visits_refresh_button)
+            button.isEnabled.shouldBeFalse()
+            button.alpha shouldBe 0.5f
+
+            gate.complete(Unit)
+            idleMainLooper()
+
             button.isEnabled.shouldBeTrue()
             button.alpha shouldBe 1f
+        }
+    }
+
+    @Test
+    fun `a page that shows again asks once for new visits if the old ones have aged`() {
+        val url = seededUrl.copy(shortURL = "https://murl.com/aged", shortURLProvider = Murl)
+        runBlocking { urlRepository.addURL(url) }
+        val anHourAgo = Instant.now() - Duration.ofHours(1)
+        shortURLClient.statisticsResults[url.shortURL] = StatisticsResult.Success(LinkStatistics(anHourAgo, total = 1))
+
+        withUrlScenario(url.shortURL) { scenario ->
+            shortURLClient.statisticsRequests.clear()
+
+            scenario.moveToState(Lifecycle.State.CREATED)
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            idleMainLooper()
+
+            shortURLClient.statisticsRequests.map { it.shortURL } shouldBe listOf("https://murl.com/aged")
         }
     }
 
@@ -917,6 +949,30 @@ class URLActivityTest {
             idleMainLooper()
 
             runBlocking { urlRepository.getURL(seededUrl.shortURL)?.favorite } shouldBe true
+        }
+    }
+
+    @Test
+    fun `a change of the favorite does not restart the turn of the refresh icon`() {
+        val url = seededUrl.copy(shortURL = "https://murl.com/turning", shortURLProvider = Murl)
+        runBlocking { urlRepository.addURL(url) }
+        shortURLClient.gate = CompletableDeferred()
+
+        withUrlActivity(shortURL = url.shortURL) { activity ->
+            val button = activity.findViewById<View>(R.id.url_visits_refresh_button)
+            button.isEnabled.shouldBeFalse()
+            button.animate().cancel()
+            button.rotation = 42f
+
+            val bar = activity.findViewById<BottomNavigationView>(R.id.url_bnv)
+            bar.selectedItemId = R.id.url_bnv_add_to_fav
+            idleMainLooper()
+
+            bar.menu
+                .findItem(R.id.url_bnv_remove_from_fav)
+                .isVisible
+                .shouldBeTrue()
+            button.rotation shouldBe 42f
         }
     }
 
