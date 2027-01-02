@@ -15,6 +15,8 @@
     limitations under the License.
 -->
 <network-security-config>
+    <!-- This file replaces usesCleartextTraffic, and Android 8 allows plain HTTP without a base-config. -->
+    <base-config cleartextTrafficPermitted="false" />
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">127.0.0.1</domain>
     </domain-config>
