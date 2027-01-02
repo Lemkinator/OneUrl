@@ -20,6 +20,8 @@ import androidx.lifecycle.SavedStateHandle
 import de.lemke.oneurl.data.FakeShortURLClient
 import de.lemke.oneurl.data.FakeStatisticsStore
 import de.lemke.oneurl.data.FakeURLRepository
+import de.lemke.oneurl.data.StatisticsRepository
+import de.lemke.oneurl.domain.DeleteURLUseCase
 import de.lemke.oneurl.domain.GetURLUseCase
 import de.lemke.oneurl.domain.MovableClock
 import de.lemke.oneurl.domain.ObserveStatisticsUseCase
@@ -49,22 +51,24 @@ class StatisticsViewModelTest : ShouldSpec(
         lateinit var store: FakeStatisticsStore
         lateinit var clock: MovableClock
         lateinit var savedState: SavedStateHandle
+        lateinit var urlRepository: FakeURLRepository
+        lateinit var statistics: StatisticsRepository
 
-        fun newViewModel(): StatisticsViewModel {
-            val repository = statisticsRepository(client, store, clock = clock)
-            return StatisticsViewModel(
+        fun newViewModel() =
+            StatisticsViewModel(
                 savedState,
-                GetURLUseCase(FakeURLRepository(listOf(url)), UnconfinedTestDispatcher()),
-                ObserveStatisticsUseCase(repository),
-                RefreshStatisticsUseCase(repository),
+                GetURLUseCase(urlRepository, UnconfinedTestDispatcher()),
+                ObserveStatisticsUseCase(statistics),
+                RefreshStatisticsUseCase(statistics),
             )
-        }
 
         beforeEach {
             client = FakeShortURLClient().apply { statisticsResults[url.shortURL] = StatisticsResult.Success(numbers) }
             store = FakeStatisticsStore()
             clock = MovableClock()
             savedState = SavedStateHandle(mapOf(KEY_SHORT_URL to url.shortURL))
+            urlRepository = FakeURLRepository(listOf(url))
+            statistics = statisticsRepository(client, store, clock = clock)
         }
 
         should("load the numbers of its link") {
@@ -110,6 +114,18 @@ class StatisticsViewModelTest : ShouldSpec(
             viewModel.onShown()
 
             client.statisticsRequests shouldBe listOf(url, url)
+        }
+
+        should("ask for no numbers of a link that was deleted meanwhile") {
+            val viewModel = newViewModel()
+            DeleteURLUseCase(urlRepository, statistics, UnconfinedTestDispatcher())(url)
+            clock.advance(Duration.ofMinutes(15))
+
+            viewModel.onShown()
+            viewModel.refresh()
+
+            client.statisticsRequests shouldBe listOf(url)
+            store.statistics shouldBe emptyMap()
         }
 
         should("share one running request and keep the numbers meanwhile") {

@@ -93,9 +93,10 @@ class StatisticsViewModel @Inject constructor(
     /** Selects the period at [index], or the whole range if it was selected before. */
     fun togglePeriod(index: Int) = state.update { it.copy(selectedPeriod = index.takeIf { _ -> index != it.selectedPeriod }) }
 
+    /** Looks the link up again, because a request for a deleted one would store its numbers again. */
     private fun refresh(force: Boolean) {
-        val url = state.value.url ?: return
-        viewModelScope.launch { refreshStatistics(url, force) }
+        val shortURL = state.value.url?.shortURL ?: return
+        viewModelScope.launch { getURL(shortURL)?.let { refreshStatistics(it, force) } }
     }
 
     private companion object {
