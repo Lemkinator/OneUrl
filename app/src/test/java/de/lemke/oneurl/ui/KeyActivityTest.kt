@@ -155,6 +155,26 @@ class KeyActivityTest {
             activity.click(R.id.pasteKey)
 
             activity.keyError() shouldBe "There is no text in the clipboard."
+            activity.offersFirstCheck()
+        }
+    }
+
+    @Test
+    fun `an empty field shows its reason and offers the first check`() {
+        withKeyPage { activity ->
+            activity.click(R.id.checkKey)
+
+            activity.keyError() shouldBe "Enter or paste a key."
+            activity.offersFirstCheck()
+        }
+    }
+
+    @Test
+    fun `an unreadable stored key shows its reason and offers the first check`() {
+        apiKeys.failing = true
+        withKeyPage { activity ->
+            activity.keyError() shouldBe "The saved key can\u2019t be read. Enter it again."
+            activity.offersFirstCheck()
         }
     }
 
@@ -171,6 +191,7 @@ class KeyActivityTest {
             activity.keyInput().text.toString() shouldBe "abc123"
             activity.isShown(R.id.keyHint).shouldBeFalse()
             activity.isShown(R.id.checkKey).shouldBeFalse()
+            activity.isShown(R.id.checkKeyAgain).shouldBeTrue()
 
             keyCheckClient.result = KeyCheck.Accepted
             activity.click(R.id.checkKeyAgain)
@@ -402,6 +423,11 @@ class KeyActivityTest {
     private fun KeyActivity.isShown(id: Int): Boolean = findViewById<View>(id).isVisible
 
     private fun KeyActivity.keyInput(): TextInputEditText = findViewById(R.id.keyInput)
+
+    private fun KeyActivity.offersFirstCheck() {
+        isShown(R.id.checkKey).shouldBeTrue()
+        isShown(R.id.checkKeyAgain).shouldBeFalse()
+    }
 
     private fun KeyActivity.keyError(): String? = findViewById<TextInputLayout>(R.id.keyInputLayout).error?.toString()
 

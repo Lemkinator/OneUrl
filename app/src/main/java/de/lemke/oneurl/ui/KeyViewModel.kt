@@ -165,13 +165,15 @@ sealed interface KeyUiState {
 /** Why a key is not saved; [text] takes the name of the service. */
 enum class KeyProblem(
     @param:StringRes val text: Int,
+    /** The app tried to check the key, so the same key can be checked again. */
+    val followsCheck: Boolean,
 ) {
-    Empty(R.string.error_key_empty),
-    EmptyClipboard(R.string.error_clipboard_empty),
-    Unknown(R.string.error_key_unknown),
-    NoAccess(R.string.error_key_no_access),
-    NoConnection(R.string.error_key_no_connection),
-    NoAnswer(R.string.error_key_no_answer),
-    NotSaved(R.string.error_key_not_saved),
-    Unreadable(R.string.error_key_unreadable),
+    Empty(R.string.error_key_empty, followsCheck = false),
+    EmptyClipboard(R.string.error_clipboard_empty, followsCheck = false),
+    Unknown(R.string.error_key_unknown, followsCheck = true),
+    NoAccess(R.string.error_key_no_access, followsCheck = true),
+    NoConnection(R.string.error_key_no_connection, followsCheck = true),
+    NoAnswer(R.string.error_key_no_answer, followsCheck = true),
+    NotSaved(R.string.error_key_not_saved, followsCheck = true),
+    Unreadable(R.string.error_key_unreadable, followsCheck = false),
 }

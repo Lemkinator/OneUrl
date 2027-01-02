@@ -114,8 +114,9 @@ class KeyFragment : Fragment(R.layout.fragment_key) {
         keyCard.isVisible = state != KeyUiState.Loading
         keyEditor.isVisible = editing != null
         savedKey.isVisible = state is KeyUiState.Saved
-        checkKey.isVisible = editing != null && editing.problem == null
-        checkKeyAgain.isVisible = editing?.problem != null
+        val wasChecked = editing?.problem?.followsCheck == true
+        checkKey.isVisible = editing != null && !wasChecked
+        checkKeyAgain.isVisible = wasChecked
         if (editing != null) renderEditor(editing)
         if (state is KeyUiState.Saved) renderSavedKey(state)
     }
