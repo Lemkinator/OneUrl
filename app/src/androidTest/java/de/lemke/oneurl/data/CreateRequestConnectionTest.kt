@@ -25,7 +25,7 @@ import com.android.volley.toolbox.StringRequest
 import de.lemke.oneurl.di.NetworkModule
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
-import de.lemke.oneurl.domain.model.ShorteningProvider
+import de.lemke.oneurl.domain.model.OpenProvider
 import de.lemke.oneurl.domain.model.TargetURL
 import io.kotest.matchers.shouldBe
 import java.io.BufferedReader
@@ -47,7 +47,7 @@ import org.junit.runner.RunWith
 class CreateRequestConnectionTest {
     private val server = DroppingServer()
     private val requestQueue: RequestQueue = NetworkModule.provideRequestQueue()
-    private val client = DefaultShortURLClient(DefaultVolleyQueue(Provider { requestQueue }), FakeTlyKeyStore())
+    private val client = DefaultShortURLClient(DefaultVolleyQueue(Provider { requestQueue }), FakeApiKeyStore())
 
     @After
     fun stop() {
@@ -77,7 +77,7 @@ class CreateRequestConnectionTest {
     private class LocalProvider(
         override val baseURL: String,
         private val method: Int,
-    ) : ShorteningProvider {
+    ) : OpenProvider {
         override val name = "local"
 
         override fun getCreateRequest(
