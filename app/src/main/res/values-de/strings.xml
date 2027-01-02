@@ -130,7 +130,6 @@
     <string name="description">Beschreibung (optional)</string>
     <string name="description_hint">z. B. Meine Website</string>
     <string name="to_url">Zur URL</string>
-    <string name="url_added">URL hinzugefügt</string>
     <string name="checking_duplicates">Überprüfe auf Duplikate…</string>
     <string name="fetching_title">Rufe Seitentitel ab…</string>
     <string name="checking_internet">Überprüfe Internetverbindung…</string>
@@ -145,11 +144,13 @@
     <string name="visits_">Klicks</string>
     <string name="visits_last_3_months">Klicks (letzte 3 Monate)</string>
     <string name="shorten_url">URL verkürzen (OneURL)</string>
-    <string name="copy_shortened_url">Verkürzte URL kopieren</string>
+    <string name="copy_shortened_url">Kurzlink kopieren</string>
     <string name="refresh">Aktualisieren</string>
     <string name="copy_to_clipboard_hint">Lange drücken, um URLs oder QR-Codes in die Zwischenablage zu kopieren.</string>
     <string name="no_urls">Keine URLs</string>
     <string name="no_favorite_urls">Keine Favoriten</string>
+    <string name="short_link_created">Kurzlink erstellt</string>
+    <string name="copy_link">Kopieren</string>
     <plurals name="links_deleted">
         <item quantity="one">%1$d Link gelöscht</item>
         <item quantity="other">%1$d Links gelöscht</item>

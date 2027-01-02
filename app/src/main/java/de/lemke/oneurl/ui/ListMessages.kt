@@ -42,5 +42,7 @@ sealed interface ListMessage {
 
     data object None : ListMessage
 
+    data class LinkCreated(val shortURL: String, val title: String) : Content
+
     data class LinksDeleted(val deleted: DeletedURLs) : Content
 }

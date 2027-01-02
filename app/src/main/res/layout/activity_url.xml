@@ -102,6 +102,15 @@
                         android:textSize="18sp" />
 
                     <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/url_short_copy_button"
+                        style="@style/ButtonStyle.Transparent"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/copy_shortened_url"
+                        android:drawableEnd="@drawable/ic_oui_copy_outline"
+                        android:minWidth="0dp" />
+
+                    <androidx.appcompat.widget.AppCompatButton
                         android:id="@+id/url_short_share_button"
                         style="@style/ButtonStyle.Transparent"
                         android:layout_width="wrap_content"

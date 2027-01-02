@@ -23,6 +23,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.marginBottom
 import androidx.core.view.updateLayoutParams
 import com.google.android.material.snackbar.Snackbar
+import de.lemke.commonutils.ui.utils.copyToClipboard
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.DeletedURLs
 import dev.oneuiproject.oneui.ktx.dpToPx
@@ -57,6 +58,11 @@ internal class ListMessageBar(
 
     private fun snackbarOf(message: ListMessage.Content): Snackbar =
         when (message) {
+            is ListMessage.LinkCreated -> {
+                snackbarOf(activity.getString(R.string.short_link_created))
+                    .setAction(R.string.copy_link) { activity.copyToClipboard(message.shortURL, message.title) }
+            }
+
             is ListMessage.LinksDeleted -> {
                 val count = message.deleted.count
                 snackbarOf(activity.resources.getQuantityString(R.plurals.links_deleted, count, count))

@@ -34,7 +34,6 @@ import de.lemke.commonutils.ui.utils.onSingleLaunchClick
 import de.lemke.commonutils.ui.utils.openURL
 import de.lemke.commonutils.ui.utils.showOnce
 import de.lemke.commonutils.ui.utils.singleLaunchActivity
-import de.lemke.commonutils.ui.utils.toast
 import de.lemke.oneurl.R
 import de.lemke.oneurl.databinding.ActivityAddUrlBinding
 import de.lemke.oneurl.domain.model.CleaningFeature
@@ -106,7 +105,6 @@ class AddURLActivity : AbsFloatingScrollActivity() {
             }
 
             AddUrlOutcome.Saved -> {
-                toast(R.string.url_added)
                 finishAfterTransition()
             }
         }

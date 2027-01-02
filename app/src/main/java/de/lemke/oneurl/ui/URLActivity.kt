@@ -164,6 +164,7 @@ class URLActivity : AbsFloatingScrollActivity() {
             }
         binding.urlShortButton.onSingleLaunchClick { openURL(url.shortURL.withHttps()) }
         binding.urlShortButton.setOnLongClickListener { copyToClipboard(url.shortURL, "Short URL") }
+        binding.urlShortCopyButton.setOnClickListener { copyToClipboard(url.shortURL, "Short URL") }
         binding.urlShortShareButton.onSingleLaunchClick { shareText(url.shortURL) }
         binding.urlLongButton.text =
             searchHighlighter(url.longURL, highlightText).apply {

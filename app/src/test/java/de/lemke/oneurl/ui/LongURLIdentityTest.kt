@@ -223,6 +223,7 @@ class LongURLIdentityTest {
                 AddURLUseCase(repository, testDispatcher),
             ),
             ProcessLongURLUseCase(userSettings),
+            ListMessages(),
             ObserveServicesWithKeyUseCase(apiKeys),
         )
     }

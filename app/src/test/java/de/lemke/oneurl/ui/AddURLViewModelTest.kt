@@ -74,6 +74,7 @@ class AddURLViewModelTest : ShouldSpec(
         lateinit var urlhausClient: FakeUrlhausClient
         lateinit var pageTitleFetcher: FakePageTitleFetcher
         lateinit var shortURLClient: FakeShortURLClient
+        lateinit var messages: ListMessages
         lateinit var apiKeys: FakeApiKeyStore
 
         fun newViewModel(savedStateHandle: SavedStateHandle = SavedStateHandle()) =
@@ -93,6 +94,7 @@ class AddURLViewModelTest : ShouldSpec(
                     AddURLUseCase(repository, UnconfinedTestDispatcher()),
                 ),
                 ProcessLongURLUseCase(userSettings),
+                messages,
                 ObserveServicesWithKeyUseCase(apiKeys),
             )
 
@@ -101,6 +103,7 @@ class AddURLViewModelTest : ShouldSpec(
             userSettings = UserSettings(FakeSharedPreferences(), settingsScope)
             repository = FakeURLRepository()
             networkMonitor = FakeNetworkMonitor()
+            messages = ListMessages()
             urlhausClient = FakeUrlhausClient()
             pageTitleFetcher = FakePageTitleFetcher().apply { titles["https://example.com"] = "title" }
             apiKeys = FakeApiKeyStore()
@@ -426,6 +429,7 @@ class AddURLViewModelTest : ShouldSpec(
             saved.title shouldBe "title"
             saved.description shouldBe "my description"
             saved.favorite.shouldBeFalse()
+            messages.message.value shouldBe ListMessage.LinkCreated("https://short.url/abc", "title")
         }
 
         should("submit falls back to an empty title when the page has none") {
@@ -457,6 +461,7 @@ class AddURLViewModelTest : ShouldSpec(
             viewModel.outcome.value shouldBe AddUrlOutcome.Copy("https://short.url/abc", "my title")
             viewModel.state.value.isLoading
                 .shouldBeFalse()
+            messages.message.value shouldBe ListMessage.None
         }
 
         should("onLongURLChanged shows the cleaned link and keeps the typed text as lastURL") {

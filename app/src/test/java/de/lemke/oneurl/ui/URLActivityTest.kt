@@ -580,6 +580,22 @@ class URLActivityTest {
     }
 
     @Test
+    fun `a tap on the copy button copies the short url`() {
+        withUrlActivity { activity ->
+            val copyButton = activity.findViewById<android.view.View>(R.id.url_short_copy_button)
+            copyButton.contentDescription shouldBe "Copy short link"
+
+            copyButton.performClick()
+
+            val clipboard = activity.getSystemService(ClipboardManager::class.java)
+            clipboard.primaryClip
+                ?.getItemAt(0)
+                ?.text
+                .toString() shouldBe seededUrl.shortURL
+        }
+    }
+
+    @Test
     fun `clicking the short url share button shares the short url text`() {
         withUrlActivity { activity ->
             activity.findViewById<android.view.View>(R.id.url_short_share_button).performClick()

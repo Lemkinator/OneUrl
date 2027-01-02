@@ -49,6 +49,7 @@ class AddURLViewModel @Inject constructor(
     private val userSettings: UserSettings,
     private val shortenURL: ShortenURLUseCase,
     private val processLongURL: ProcessLongURLUseCase,
+    private val messages: ListMessages,
     observeServicesWithKey: ObserveServicesWithKeyUseCase,
 ) : ViewModel() {
     val state: StateFlow<AddUrlUiState>
@@ -163,7 +164,12 @@ class AddURLViewModel @Inject constructor(
             }
 
             is ShortenURLResult.Added -> {
-                if (userSettings.autoCopyOnCreate) AddUrlOutcome.Copy(result.shortURL, result.title) else AddUrlOutcome.Saved
+                if (userSettings.autoCopyOnCreate) {
+                    AddUrlOutcome.Copy(result.shortURL, result.title)
+                } else {
+                    messages.post(ListMessage.LinkCreated(result.shortURL, result.title))
+                    AddUrlOutcome.Saved
+                }
             }
         }
 

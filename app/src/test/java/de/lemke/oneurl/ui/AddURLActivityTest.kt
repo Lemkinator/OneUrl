@@ -104,6 +104,9 @@ class AddURLActivityTest {
     @Inject
     lateinit var shortURLClient: FakeShortURLClient
 
+    @Inject
+    lateinit var listMessages: ListMessages
+
     @Before
     fun setup() {
         hiltRule.inject()
@@ -627,7 +630,7 @@ class AddURLActivityTest {
     }
 
     @Test
-    fun `submit without autoCopyOnCreate shows a saved toast and finishes`() {
+    fun `submit without autoCopyOnCreate finishes and leaves the copying to the list`() {
         userSettings.autoCopyOnCreate = false
 
         withAddURLActivity { activity, urlField, aliasField, submit ->
@@ -636,7 +639,8 @@ class AddURLActivityTest {
             submit()
             idleMainLooper()
 
-            ShadowToast.getTextOfLatestToast() shouldBe "URL added"
+            ShadowToast.getTextOfLatestToast() shouldBe null
+            listMessages.message.value shouldBe ListMessage.LinkCreated("https://short.url/abc", "title")
             activity.isFinishing.shouldBeTrue()
         }
     }

@@ -16,6 +16,7 @@
 
 package de.lemke.oneurl.ui
 
+import android.content.ClipboardManager
 import android.os.Looper
 import android.os.SystemClock
 import android.view.View
@@ -191,6 +192,34 @@ class MainActivityMessageTest {
 
             storedURLs().size shouldBe 1
         }
+    }
+
+    @Test
+    fun `the message of a new link copies it`() =
+        withList { scenario ->
+            listMessages.post(ListMessage.LinkCreated("https://da.gd/new", "title"))
+            idleMainLooper()
+
+            scenario.onActivity { activity ->
+                activity.messageText() shouldBe "Short link created"
+                activity.messageAction().text.toString() shouldBe "Copy"
+                activity.messageAction().performClick()
+                activity
+                    .getSystemService(ClipboardManager::class.java)
+                    .primaryClip!!
+                    .getItemAt(0)
+                    .text
+                    .toString() shouldBe "https://da.gd/new"
+            }
+            idleFor(1)
+            listMessages.message.value shouldBe ListMessage.None
+        }
+
+    @Test
+    fun `a link created before the list opens shows its message in the list`() {
+        listMessages.post(ListMessage.LinkCreated("https://da.gd/new", "title"))
+
+        withList { scenario -> scenario.onActivity { it.messageText() shouldBe "Short link created" } }
     }
 
     @Test
