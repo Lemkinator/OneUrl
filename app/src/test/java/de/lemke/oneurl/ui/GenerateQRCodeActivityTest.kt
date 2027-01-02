@@ -26,7 +26,9 @@ import android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
+import android.os.SystemClock
 import android.view.Menu
+import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
@@ -504,6 +506,25 @@ class GenerateQRCodeActivityTest {
             seekbar.progress = 800
 
             sizeEditText.text.toString() shouldBe "800"
+        }
+    }
+
+    @Test
+    fun `dragging the size seekbar to its end gives the largest size`() {
+        withActivity { activity ->
+            val seekbar = activity.findViewById<SeslSeekBar>(R.id.size_seekbar)
+            val start = SystemClock.uptimeMillis()
+
+            fun touch(
+                action: Int,
+                x: Float,
+            ) = seekbar.dispatchTouchEvent(MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, x, seekbar.height / 2f, 0))
+            touch(MotionEvent.ACTION_DOWN, 0f)
+            touch(MotionEvent.ACTION_MOVE, seekbar.width / 2f)
+            touch(MotionEvent.ACTION_MOVE, seekbar.width.toFloat())
+            touch(MotionEvent.ACTION_UP, seekbar.width.toFloat())
+
+            activity.findViewById<EditText>(R.id.size_edittext).text.toString() shouldBe "1024"
         }
     }
 
