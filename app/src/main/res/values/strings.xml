@@ -116,6 +116,10 @@
     </plurals>
     <string name="error_alias_too_long">Alias exceeds the %1$d-character limit.</string>
     <string name="error_invalid_url">Invalid URL.</string>
+    <plurals name="error_url_too_long">
+        <item quantity="one">This link is too long. %1$s accepts up to %2$d character.</item>
+        <item quantity="other">This link is too long. %1$s accepts up to %2$d characters.</item>
+    </plurals>
     <string name="error_invalid_alias">Invalid alias.</string>
     <string name="error_invalid_alias_allowed_characters">Invalid alias (allowed characters: %1$s).</string>
     <string name="error_invalid_url_or_alias">Invalid URL or alias.</string>
@@ -124,6 +128,7 @@
     <string name="error_service_unavailable">Service unavailable</string>
     <string name="error_service_unavailable_text">Service currently unavailable. Please try again later.</string>
     <string name="error_service_offline">The service of this provider is offline. Please use another provider.</string>
+    <string name="error_timeout">%1$s did not answer in time. The short link may exist anyway. Try again later.</string>
     <string name="error_with_http_status">Error (HTTP %1$d)</string>
     <string name="error_with_code">Error (code %1$d)</string>
     <string name="error_request_rejected">The provider rejected the request.</string>

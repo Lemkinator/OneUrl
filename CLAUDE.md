@@ -83,7 +83,7 @@ Clean Architecture with three layers:
 bound as `SettingsRepository`. All DB entities live in `data/database/`; `DomainMapper.kt` converts between `URLDb` ↔ `URL` domain model.
 Framework and network work sits behind interfaces with a `Default*` implementation: `QRCodeRenderer` (OneUI `QrEncoder`),
 `VolleyQueue` (the app's one Volley `RequestQueue`), and the three network clients built on it: `UrlhausClient`,
-`PageTitleFetcher` and `ShortURLClient` (create a short URL, read its visit count). `NetworkMonitor` reads validated connectivity. `TlyKeyStore` keeps the user's optional T.LY API key (`DefaultTlyKeyStore` over the `SecretStore` interface, whose `KSafeSecretStore` (own file `data/KSafeSecretStore.kt`) is the only KSafe adapter, in `noBackupFilesDir`, so the key is not part of any backup; a failing store reads as `StoredTlyKey.Unavailable`, which fails the link with `TlyKeyRejected` and sends no request); `DefaultShortURLClient` hands it to the T.LY providers only. Click counts come from the provider API only; never store them or derive them from local link data.
+`PageTitleFetcher` and `ShortURLClient` (create a short URL, read its visit count). `NetworkMonitor` reads validated connectivity. `TlyKeyStore` keeps the user's optional T.LY API key (`DefaultTlyKeyStore` over the `SecretStore` interface, whose `KSafeSecretStore` (own file `data/KSafeSecretStore.kt`) is the only KSafe adapter, in `noBackupFilesDir`, so the key is not part of any backup; a failing store reads as `StoredTlyKey.Unavailable`, which fails the link with `TlyKeyRejected` and sends no request); `DefaultShortURLClient` hands it to the T.LY providers only. `DefaultShortURLClient.create` sends every request of a provider once, with 15 s to connect and 15 s per read, because a repeated create request can make a second link. Click counts come from the provider API only; never store them or derive them from local link data.
 
 **`domain/`** — Use cases (`*UseCase.kt`), each doing one thing, injected by Hilt. `GenerateURLUseCase` is the core flow: checks internet →
 checks URL against URLhaus → delegates to the selected provider's `getCreateRequest()`. It reads connectivity through `NetworkMonitor`, checks
@@ -114,7 +114,7 @@ with `enabled = false` are instantiated but filtered out of `enabled`. A retired
 
 **DI** — `di/` holds the `SingletonComponent` Hilt modules: `PersistenceModule` (Room DB, `URLDao`), `SettingsModule.kt`
 (`UserSettings`, bound as `SettingsRepository`), `DispatchersModule` (includes the common-utils `CommonUtilsCoroutinesModule`: `@DefaultDispatcher`, `@IoDispatcher`, `@MainDispatcher`, `@ApplicationScope`),
-`ProviderModule` (`@EnabledProviders`), `URLRepositoryModule` (binds `DefaultURLRepository`), `NetworkModule` (provides the singleton guarded `RequestQueue`, binds `VolleyQueue`,
+`ProviderModule` (`@EnabledProviders`), `URLRepositoryModule` (binds `DefaultURLRepository`), `NetworkModule` (provides the singleton guarded `RequestQueue`, which closes each connection after its request, binds `VolleyQueue`,
 `NetworkMonitor`, `UrlhausClient`, `PageTitleFetcher` and `ShortURLClient`), `QRCodeRendererModule` (binds `DefaultQRCodeRenderer`), `SecretsModule` (provides `KSafe`, binds `TlyKeyStore`),
 `ClockModule` (provides the device `Clock` for the moving light on the start page; tests that need a fixed hour uninstall it),
 `BitmapExporterModule` (provides the common-utils `DefaultBitmapExporter`; screen tests uninstall it to bind an exporter on a pausable
@@ -135,9 +135,10 @@ and for the `mockkStatic(DeviceInfo::class)` One UI check.
 2. Implement `getCreateRequest()` using Volley and send each request through the `queue` parameter — follow the pattern in `Dagd.kt`
    (parse error body strings for specific `GenerateURLError`
    subtypes). A provider maps a 2xx body that is not a JSON object to `ServiceTemporarilyUnavailable(baseURL)`: the `ParseError` of a
-   `JsonObjectRequest`, or the `JSONException` from `JSONObject(response)` in a `StringRequest` listener.
+   `JsonObjectRequest`, or the `JSONException` from `JSONObject(response)` in a `StringRequest` listener. An error without a status code
+   goes through `errorWithoutResponse(name)`.
 3. Add to the `provider` list in `ShortURLProviderCompanion` in `ShortURLProvider.kt`.
-4. If the provider supports aliases, implement `AliasConfig`.
+4. If the provider supports aliases, implement `AliasConfig`. If it limits the length of the long URL, override `maxLongURLLength`.
 
 ## Retire a service
 

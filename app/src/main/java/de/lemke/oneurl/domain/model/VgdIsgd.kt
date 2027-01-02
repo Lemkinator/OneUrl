@@ -61,7 +61,7 @@ sealed class VgdIsgd : ShorteningProvider {
                 "format" to "json",
                 "url" to longURL.value,
                 "shorturl" to alias.takeIf { it.isNotBlank() },
-                "logstats" to "1".takeIf { alias.isNotBlank() },
+                "logstats" to "1",
             )
         Log.d(tag, "start request")
         return JsonObjectRequest(
@@ -151,7 +151,7 @@ sealed class VgdIsgd : ShorteningProvider {
             }
 
             statusCode == null -> {
-                errorCallback(GenerateURLError.Unknown())
+                errorCallback(error.errorWithoutResponse(name))
             }
 
             data.isBlank() -> {

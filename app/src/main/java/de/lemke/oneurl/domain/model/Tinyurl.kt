@@ -96,7 +96,7 @@ object Tinyurl : ShorteningProvider {
                     }
 
                     statusCode == null -> {
-                        errorCallback(GenerateURLError.Unknown())
+                        errorCallback(error.errorWithoutResponse(name))
                     }
 
                     data.isBlank() -> {

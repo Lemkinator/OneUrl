@@ -46,6 +46,10 @@ class GenerateURLUseCase @Inject constructor(
         onProgress: (Int) -> Unit,
         onURLSafe: suspend () -> Unit,
     ): GenerateURLResult {
+        val maxLength = provider.maxLongURLLength
+        if (maxLength != null && longURL.value.length > maxLength) {
+            return GenerateURLResult.Failure(GenerateURLError.URLTooLong(provider.name, maxLength))
+        }
         onProgress(R.string.checking_internet)
         if (!withContext(defaultDispatcher) { networkMonitor.hasValidatedInternet() }) {
             return GenerateURLResult.Failure(GenerateURLError.NoInternet)

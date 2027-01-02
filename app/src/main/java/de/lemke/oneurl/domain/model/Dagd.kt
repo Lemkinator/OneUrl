@@ -20,6 +20,7 @@ import android.content.Context
 import android.util.Log
 import com.android.volley.NoConnectionError
 import com.android.volley.Request
+import com.android.volley.VolleyError
 import com.android.volley.toolbox.StringRequest
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
@@ -84,63 +85,6 @@ object Dagd : ShorteningProvider {
         successCallback: (shortURL: String) -> Unit,
         errorCallback: (error: GenerateURLError) -> Unit,
     ): StringRequest {
-        val tag = "CreateRequest_check_$name"
-        if (alias.isBlank()) return requestCreateDAGD(longURL, "", successCallback, errorCallback)
-        val checkUrlApi = "$baseURL/coshorten/$alias"
-        Log.d(tag, "start request")
-        var innerReq: Request<*>? = null
-        return object : StringRequest(
-            Method.GET,
-            checkUrlApi,
-            { response ->
-                val responseURL = TargetURL.from(response)
-                if (responseURL?.canonical != longURL.canonical) {
-                    Log.e(tag, "error, shortURL already exists, but has different longURL")
-                    errorCallback(GenerateURLError.AliasAlreadyExists)
-                } else {
-                    Log.d(tag, "shortURL already exists (but is not in local db)")
-                    val shortURL = "$baseURL/$alias"
-                    successCallback(shortURL)
-                }
-            },
-            { error ->
-                val networkResponse = error.networkResponse
-                val statusCode = networkResponse?.statusCode
-                Log.w(tag, "error: ${error.javaClass.simpleName}, status: $statusCode")
-                when {
-                    error is NoConnectionError -> {
-                        errorCallback(GenerateURLError.ServiceOffline)
-                    }
-
-                    statusCode == null -> {
-                        errorCallback(GenerateURLError.Unknown())
-                    }
-
-                    else -> {
-                        if (statusCode == HttpStatusCode.NOT_FOUND) {
-                            Log.d(tag, "shortURL does not exist yet, creating it")
-                        } else {
-                            Log.w(tag, "error, trying to create it anyway")
-                        }
-                        innerReq = requestCreateDAGD(longURL, alias, successCallback, errorCallback)
-                        queue.add(innerReq)
-                    }
-                }
-            },
-        ) {
-            override fun cancel() {
-                super.cancel()
-                innerReq?.cancel()
-            }
-        }
-    }
-
-    private fun requestCreateDAGD(
-        longURL: TargetURL,
-        alias: String,
-        successCallback: (shortURL: String) -> Unit,
-        errorCallback: (error: GenerateURLError) -> Unit,
-    ): StringRequest {
         val tag = "CreateRequest_create_$name"
         val url = apiRequestURL(apiURL, "url" to longURL.value, "shorturl" to alias.takeIf { it.isNotBlank() })
         Log.d(tag, "start request")
@@ -157,22 +101,61 @@ object Dagd : ShorteningProvider {
                 }
             },
             { error ->
-                val networkResponse = error.networkResponse
-                val statusCode = networkResponse?.statusCode
-                val data = error.responseBody
-                Log.e(tag, "error: ${error.javaClass.simpleName}, status: $statusCode")
-                when {
-                    error is NoConnectionError -> errorCallback(GenerateURLError.ServiceOffline)
-                    statusCode == null -> errorCallback(GenerateURLError.Unknown())
-                    data.isBlank() -> errorCallback(GenerateURLError.Unknown(statusCode))
-                    data.contains("Long URL cannot be empty", true) -> errorCallback(GenerateURLError.InvalidURL)
-                    data.contains("Long URL must have http:// or https://", true) -> errorCallback(GenerateURLError.InvalidURL)
-                    data.contains("Long URL is not a valid URL", true) -> errorCallback(GenerateURLError.InvalidURL)
-                    data.contains("Short URL already taken", true) -> errorCallback(GenerateURLError.AliasAlreadyExists)
-                    data.contains("Custom short URL contained invalid", true) -> errorCallback(GenerateURLError.InvalidAlias)
-                    else -> errorCallback(GenerateURLError.Custom(statusCode, data))
+                Log.e(tag, "error: ${error.javaClass.simpleName}, status: ${error.networkResponse?.statusCode}")
+                val generateURLError = toGenerateURLError(error)
+                if (generateURLError == GenerateURLError.AliasAlreadyExists && alias.isNotBlank()) {
+                    queue.add(takenAliasRequest(longURL, alias, successCallback, errorCallback))
+                } else {
+                    errorCallback(generateURLError)
                 }
             },
         )
+    }
+
+    /**
+     * Succeeds when the taken [alias] already leads to [longURL]. da.gd can ban an IP for lookups of links that do not exist, so this
+     * is only for an alias da.gd reported as taken.
+     */
+    private fun takenAliasRequest(
+        longURL: TargetURL,
+        alias: String,
+        successCallback: (shortURL: String) -> Unit,
+        errorCallback: (error: GenerateURLError) -> Unit,
+    ): StringRequest {
+        val tag = "CreateRequest_check_$name"
+        Log.d(tag, "start request")
+        return StringRequest(
+            Request.Method.GET,
+            "$baseURL/coshorten/$alias",
+            { response ->
+                if (TargetURL.from(response)?.canonical == longURL.canonical) {
+                    Log.d(tag, "shortURL already exists (but is not in local db)")
+                    successCallback("$baseURL/$alias")
+                } else {
+                    Log.e(tag, "error, shortURL already exists, but has different longURL")
+                    errorCallback(GenerateURLError.AliasAlreadyExists)
+                }
+            },
+            { error ->
+                Log.w(tag, "error: ${error.javaClass.simpleName}, status: ${error.networkResponse?.statusCode}")
+                errorCallback(GenerateURLError.AliasAlreadyExists)
+            },
+        )
+    }
+
+    private fun toGenerateURLError(error: VolleyError): GenerateURLError {
+        val statusCode = error.networkResponse?.statusCode
+        val data = error.responseBody
+        return when {
+            error is NoConnectionError -> GenerateURLError.ServiceOffline
+            statusCode == null -> error.errorWithoutResponse(name)
+            data.isBlank() -> GenerateURLError.Unknown(statusCode)
+            data.contains("Long URL cannot be empty", true) -> GenerateURLError.InvalidURL
+            data.contains("Long URL must have http:// or https://", true) -> GenerateURLError.InvalidURL
+            data.contains("Long URL is not a valid URL", true) -> GenerateURLError.InvalidURL
+            data.contains("Short URL already taken", true) -> GenerateURLError.AliasAlreadyExists
+            data.contains("Custom short URL contained invalid", true) -> GenerateURLError.InvalidAlias
+            else -> GenerateURLError.Custom(statusCode, data)
+        }
     }
 }

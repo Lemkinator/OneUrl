@@ -173,6 +173,10 @@ interface ShorteningProvider : ShortURLProvider {
     val aliasConfig: AliasConfig?
         get() = null
 
+    /** The longest long URL the service accepts, or null when it names no limit. */
+    val maxLongURLLength: Int?
+        get() = null
+
     fun getTipsCardTitleAndInfo(context: Context): Pair<String, String>? = null
 
     fun getCreateRequest(

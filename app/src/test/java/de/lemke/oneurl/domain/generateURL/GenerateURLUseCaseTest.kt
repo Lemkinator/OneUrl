@@ -26,6 +26,7 @@ import de.lemke.oneurl.domain.model.Dagd
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
 import de.lemke.oneurl.domain.model.UrlhausResult
+import de.lemke.oneurl.domain.model.Zwsim
 import de.lemke.oneurl.domain.model.targetURL
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.shouldBe
@@ -81,6 +82,27 @@ class GenerateURLUseCaseTest : ShouldSpec(
             progress shouldBe listOf(R.string.checking_internet, R.string.checking_url, R.string.generating_url)
             urlhausClient.checked shouldBe listOf("https://example.com")
             shortURLClient.created shouldBe listOf(Create(Dagd, "https://example.com", "alias"))
+        }
+
+        should("fail with URLTooLong above the 500 characters of zws.im before anything is checked or sent") {
+            val progress = mutableListOf<Int>()
+
+            val result = generateURL(Zwsim, targetURL("https://example.com/".padEnd(501, 'a')), "", progress::add) {}
+
+            result shouldBe GenerateURLResult.Failure(GenerateURLError.URLTooLong("zws.im", 500))
+            progress shouldBe emptyList()
+            urlhausClient.checked shouldBe emptyList()
+            shortURLClient.created shouldBe emptyList()
+        }
+
+        should("send a link of exactly 500 characters to zws.im") {
+            val longURL = "https://example.com/".padEnd(500, 'a')
+            shortURLClient.results[Zwsim] = GenerateURLResult.Success("https://zws.im/abc")
+
+            val result = generateURL(Zwsim, targetURL(longURL), "", {}) {}
+
+            result shouldBe GenerateURLResult.Success("https://zws.im/abc")
+            shortURLClient.created shouldBe listOf(Create(Zwsim, longURL, ""))
         }
 
         should("return the provider's Failure") {

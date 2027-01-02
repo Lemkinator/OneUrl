@@ -37,6 +37,10 @@ sealed interface GenerateURLError {
 
     data object InvalidURL : GenerateURLError
 
+    data class URLTooLong(val providerName: String, val maxLength: Int) : GenerateURLError
+
+    data class Timeout(val providerName: String) : GenerateURLError
+
     data object InvalidAlias : GenerateURLError
 
     data object InvalidURLOrAlias : GenerateURLError

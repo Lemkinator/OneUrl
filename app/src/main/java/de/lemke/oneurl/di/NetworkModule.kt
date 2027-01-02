@@ -38,6 +38,8 @@ import de.lemke.oneurl.data.PageTitleFetcher
 import de.lemke.oneurl.data.ShortURLClient
 import de.lemke.oneurl.data.UrlhausClient
 import de.lemke.oneurl.data.VolleyQueue
+import java.net.HttpURLConnection
+import java.net.URL
 import javax.inject.Singleton
 
 @Module
@@ -66,9 +68,15 @@ interface NetworkModule {
         fun provideRequestQueue(): RequestQueue =
             RequestQueue(
                 NoCache(),
-                BasicNetwork(HurlStack()),
+                BasicNetwork(ClosingHurlStack()),
                 NETWORK_THREADS,
                 GuardedDelivery(Handler(Looper.getMainLooper())),
             ).apply { start() }
     }
+}
+
+/** Android's HTTP client sends a request again, a POST too, when a reused connection drops. A closed connection is never reused. */
+private class ClosingHurlStack : HurlStack() {
+    override fun createConnection(url: URL): HttpURLConnection =
+        super.createConnection(url).apply { setRequestProperty("Connection", "close") }
 }

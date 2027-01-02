@@ -16,6 +16,7 @@
 
 package de.lemke.oneurl.data
 
+import com.android.volley.DefaultRetryPolicy
 import com.android.volley.Request
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
@@ -56,6 +57,8 @@ class DefaultShortURLClient @Inject constructor(
                 StoredTlyKey.Unavailable -> return GenerateURLResult.Failure(GenerateURLError.TlyKeyRejected)
             }
         return suspendCancellableCoroutine { continuation ->
+            val requests = CancelableQueue(SingleAttemptQueue(queue))
+            continuation.invokeOnCancellation { requests.cancelAll() }
             val onSuccess = { shortURL: String ->
                 if (continuation.isActive) continuation.resume(GenerateURLResult.Success(shortURL))
             }
@@ -65,10 +68,9 @@ class DefaultShortURLClient @Inject constructor(
             val request =
                 when (provider) {
                     is Tly -> provider.getTlyCreateRequest(tlyKey, longURL, onSuccess, onError)
-                    else -> provider.getCreateRequest(queue, longURL, alias, onSuccess, onError)
+                    else -> provider.getCreateRequest(requests, longURL, alias, onSuccess, onError)
                 }
-            queue.add(request)
-            continuation.invokeOnCancellation { request.cancel() }
+            requests.add(request)
         }
     }
 
@@ -82,7 +84,24 @@ class DefaultShortURLClient @Inject constructor(
         }
 }
 
-/** Forwards to [delegate] and remembers the requests, because a provider hands back no handle to cancel its count request. */
+/**
+ * Forwards to [delegate] and sends each request once: Volley repeats a request after a timeout, a 401 and a 403 by default, and a
+ * repeated create request can make a second link.
+ */
+private class SingleAttemptQueue(
+    private val delegate: VolleyQueue,
+) : VolleyQueue {
+    override fun add(request: Request<*>) {
+        request.retryPolicy = DefaultRetryPolicy(TIMEOUT_MILLIS, 0, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT)
+        delegate.add(request)
+    }
+
+    private companion object {
+        const val TIMEOUT_MILLIS = 15_000
+    }
+}
+
+/** Forwards to [delegate] and remembers the requests, because a provider hands back no handle to the requests it queues itself. */
 private class CancelableQueue(
     private val delegate: VolleyQueue,
 ) : VolleyQueue by delegate {

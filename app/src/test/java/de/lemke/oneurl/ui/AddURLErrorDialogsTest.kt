@@ -101,6 +101,39 @@ class AddURLErrorDialogsTest {
     }
 
     @Test
+    fun `configureFor URLTooLong names the provider and its limit`() {
+        val dialog = dialogFor(themedActivity(), GenerateURLError.URLTooLong("zws.im", 500))
+
+        dialog.titleText() shouldBe "Error"
+        dialog.messageText() shouldBe "This link is too long. zws.im accepts up to 500 characters."
+    }
+
+    @Test
+    @Config(application = Application::class, sdk = [36], qualifiers = "de")
+    fun `configureFor URLTooLong names the provider and its limit in German`() {
+        val dialog = dialogFor(themedActivity(), GenerateURLError.URLTooLong("zws.im", 500))
+
+        dialog.messageText() shouldBe "Dieser Link ist zu lang. zws.im nimmt höchstens 500 Zeichen an."
+    }
+
+    @Test
+    fun `configureFor Timeout says that the short link may exist`() {
+        val dialog = dialogFor(themedActivity(), GenerateURLError.Timeout("is.gd"))
+
+        dialog.titleText() shouldBe "Error"
+        dialog.messageText() shouldBe "is.gd did not answer in time. The short link may exist anyway. Try again later."
+    }
+
+    @Test
+    @Config(application = Application::class, sdk = [36], qualifiers = "de")
+    fun `configureFor Timeout says in German that the short link may exist`() {
+        val dialog = dialogFor(themedActivity(), GenerateURLError.Timeout("is.gd"))
+
+        dialog.messageText() shouldBe
+            "is.gd hat nicht rechtzeitig geantwortet. Der verkürzte Link kann trotzdem entstanden sein. Später noch einmal versuchen."
+    }
+
+    @Test
     fun `configureFor BlacklistedURL with a custom message shows only the urlhaus button`() {
         val activity = themedActivity()
         val error = GenerateURLError.BlacklistedURL(message = "custom blacklist message", urlhausLink = "https://urlhaus.example/1")

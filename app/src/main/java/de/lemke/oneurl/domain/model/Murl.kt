@@ -145,7 +145,7 @@ object Murl : ShorteningProvider {
         Log.e(tag, "error: ${error.javaClass.simpleName}, status: $statusCode")
         when {
             error is NoConnectionError -> errorCallback(GenerateURLError.ServiceOffline)
-            statusCode == null -> errorCallback(GenerateURLError.Unknown())
+            statusCode == null -> errorCallback(error.errorWithoutResponse(name))
             statusCode == HttpStatusCode.TOO_MANY_REQUESTS -> errorCallback(GenerateURLError.RateLimitExceeded)
             statusCode == HttpStatusCode.SERVICE_UNAVAILABLE -> errorCallback(GenerateURLError.ServiceTemporarilyUnavailable(baseURL))
             data.isBlank() -> errorCallback(GenerateURLError.Unknown(statusCode))

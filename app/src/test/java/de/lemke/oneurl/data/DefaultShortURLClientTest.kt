@@ -18,8 +18,11 @@ package de.lemke.oneurl.data
 
 import android.app.Application
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.volley.NetworkResponse
 import com.android.volley.Request
+import com.android.volley.VolleyError
 import com.android.volley.toolbox.StringRequest
+import de.lemke.oneurl.domain.model.Dagd
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
 import de.lemke.oneurl.domain.model.ShortURLProvider
@@ -29,6 +32,7 @@ import de.lemke.oneurl.domain.model.Tly
 import de.lemke.oneurl.domain.model.TlyApiKey
 import de.lemke.oneurl.domain.model.URL
 import de.lemke.oneurl.domain.model.targetURL
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
@@ -214,6 +218,40 @@ class DefaultShortURLClientTest {
 
             queue.added.single().isCanceled shouldBe true
         }
+
+    @Test
+    fun `cancelling create also cancels the alias lookup that da-gd queued after its create request`() =
+        runTest {
+            val job = launch { client.create(Dagd, targetURL("https://example.com"), "abc") }
+            runCurrent()
+            queue.added.single().deliverError(aliasTakenError())
+
+            job.cancel()
+            runCurrent()
+
+            queue.added.map { it.url to it.isCanceled } shouldBe
+                listOf(
+                    "https://da.gd/shorten?url=https%3A%2F%2Fexample.com&shorturl=abc" to true,
+                    "https://da.gd/coshorten/abc" to true,
+                )
+        }
+
+    @Test
+    fun `the alias lookup of da-gd waits 15 seconds and is not repeated`() =
+        runTest {
+            queue.onAdd = {
+                if ("/coshorten/" in it.url) it.deliverResponse("https://example.com") else it.deliverError(aliasTakenError())
+            }
+
+            client.create(Dagd, targetURL("https://example.com"), "abc") shouldBe GenerateURLResult.Success("https://da.gd/abc")
+
+            val policy = queue.added.last().retryPolicy
+            policy.currentTimeout shouldBe 15_000
+            shouldThrow<VolleyError> { policy.retry(VolleyError("timeout")) }
+        }
+
+    private fun aliasTakenError() =
+        VolleyError(NetworkResponse(400, "Short URL already taken. Pick a different one.".toByteArray(), false, 0L, emptyList()))
 
     @Test
     fun `visitCount returns the count the provider reports`() =

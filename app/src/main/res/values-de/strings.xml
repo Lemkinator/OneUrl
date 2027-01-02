@@ -112,6 +112,10 @@
     </plurals>
     <string name="error_alias_too_long">Kürzel überschreitet die maximale Länge von %1$d Zeichen.</string>
     <string name="error_invalid_url">Ungültige URL.</string>
+    <plurals name="error_url_too_long">
+        <item quantity="one">Dieser Link ist zu lang. %1$s nimmt höchstens %2$d Zeichen an.</item>
+        <item quantity="other">Dieser Link ist zu lang. %1$s nimmt höchstens %2$d Zeichen an.</item>
+    </plurals>
     <string name="error_invalid_alias">Ungültiges Kürzel.</string>
     <string name="error_invalid_alias_allowed_characters">Ungültiges Kürzel (erlaubte Zeichen: %1$s).</string>
     <string name="error_invalid_url_or_alias">Ungültige URL oder Kürzel.</string>
@@ -120,6 +124,7 @@
     <string name="error_service_unavailable">Dienst nicht verfügbar.</string>
     <string name="error_service_unavailable_text">Dienst aktuell nicht verfügbar. Bitte versuche es später erneut.</string>
     <string name="error_service_offline">Der Dienst dieses Anbieters ist offline. Bitte wähle einen anderen Anbieter.</string>
+    <string name="error_timeout">%1$s hat nicht rechtzeitig geantwortet. Der verkürzte Link kann trotzdem entstanden sein. Später noch einmal versuchen.</string>
     <string name="error_with_http_status">Fehler (HTTP %1$d)</string>
     <string name="error_with_code">Fehler (Code %1$d)</string>
     <string name="error_request_rejected">Der Anbieter hat die Anfrage abgelehnt.</string>

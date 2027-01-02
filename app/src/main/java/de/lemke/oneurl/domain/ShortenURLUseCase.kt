@@ -41,11 +41,12 @@ class ShortenURLUseCase @Inject constructor(
         description: String,
         onProgress: (Int) -> Unit,
     ): ShortenURLResult {
-        val storedShortURL = storedShortURL(provider, longURL, alias)
+        val usedAlias = if (provider.aliasConfig == null) "" else alias
+        val storedShortURL = storedShortURL(provider, longURL, usedAlias)
         return if (storedShortURL != null) {
             ShortenURLResult.AlreadyShortened(storedShortURL)
         } else {
-            create(provider, longURL, alias, description, onProgress)
+            create(provider, longURL, usedAlias, description, onProgress)
         }
     }
 
