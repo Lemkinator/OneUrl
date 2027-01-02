@@ -32,7 +32,9 @@ import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.commonutils.startColorOnPrimaryCheck
 import de.lemke.oneurl.R
+import de.lemke.oneurl.data.FakeApiKeyStore
 import de.lemke.oneurl.data.UserSettings
+import de.lemke.oneurl.domain.model.ApiKey
 import de.lemke.oneurl.domain.model.Tly
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
@@ -56,6 +58,9 @@ class ProviderActivityScreenshotTest {
 
     @Inject
     lateinit var userSettings: UserSettings
+
+    @Inject
+    lateinit var apiKeys: FakeApiKeyStore
 
     @Before
     fun setup() {
@@ -86,6 +91,19 @@ class ProviderActivityScreenshotTest {
     fun provider_select_tablet() {
         userSettings.selectedShortURLProvider = Tly.Default
         capture(ProviderScreenMode.Select, "provider_select_tablet")
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land-night-xhdpi")
+    fun provider_select_tablet_dark() {
+        userSettings.selectedShortURLProvider = Tly.Default
+        capture(ProviderScreenMode.Select, "provider_select_tablet_dark")
+    }
+
+    @Test
+    fun provider_select_key_ready() {
+        apiKeys.apiKey = ApiKey.ofOrNull("0123456789ab3f9a")
+        capture(ProviderScreenMode.Select, "provider_select_key_ready")
     }
 
     @Test

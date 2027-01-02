@@ -25,8 +25,10 @@ import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.android.material.textfield.TextInputEditText
+import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
+import dagger.hilt.android.testing.UninstallModules
 import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.commonutils.startColorOnPrimaryCheck
@@ -34,9 +36,14 @@ import de.lemke.oneurl.R
 import de.lemke.oneurl.data.FakeApiKeyStore
 import de.lemke.oneurl.data.FakeKeyCheckClient
 import de.lemke.oneurl.data.KeyCheck
+import de.lemke.oneurl.di.ClockModule
 import de.lemke.oneurl.domain.model.ApiKey
 import de.lemke.oneurl.domain.model.KeyService
+import java.time.Clock
+import java.time.LocalDateTime
+import java.time.ZoneId
 import javax.inject.Inject
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -46,12 +53,17 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @HiltAndroidTest
+@UninstallModules(ClockModule::class)
 @RunWith(AndroidJUnit4::class)
 @Config(application = HiltTestApplication::class, sdk = [36], qualifiers = "w412dp-h915dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class KeyActivityScreenshotTest {
     @get:Rule(order = 0)
     val hiltRule = HiltTestRule(this)
+
+    @BindValue
+    val clock: Clock =
+        Clock.fixed(LocalDateTime.parse("2026-12-30T19:40").atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault())
 
     @Inject
     lateinit var apiKeys: FakeApiKeyStore
@@ -86,6 +98,25 @@ class KeyActivityScreenshotTest {
     }
 
     @Test
+    fun key_checking() {
+        keyCheckClient.gate = CompletableDeferred()
+        capture("key_checking") { it.checkKey() }
+    }
+
+    @Test
+    fun key_works() = capture("key_works") { it.checkKey() }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun key_works_dark() = capture("key_works_dark") { it.checkKey() }
+
+    @Test
+    fun key_replace() {
+        apiKeys.apiKey = ApiKey.ofOrNull("0123456789ab3f9a")
+        capture("key_replace") { it.findViewById<View>(R.id.replaceKey).performClick() }
+    }
+
+    @Test
     fun key_saved() {
         apiKeys.apiKey = ApiKey.ofOrNull("0123456789ab3f9a")
         capture("key_saved")
@@ -105,12 +136,18 @@ class KeyActivityScreenshotTest {
         capture("key_empty_large_font")
     }
 
+    private fun KeyActivity.checkKey() {
+        findViewById<TextInputEditText>(R.id.keyInput).setText("0123456789ab3f9a")
+        findViewById<View>(R.id.checkKey).performClick()
+    }
+
     private fun capture(
         name: String,
         prepare: (KeyActivity) -> Unit = {},
     ) {
         val intent = KeyActivity.intent(ApplicationProvider.getApplicationContext(), KeyService.Tly)
         ActivityScenario.launch<KeyActivity>(intent).use { scenario ->
+            idleMainLooper()
             scenario.onActivity(prepare)
             idleMainLooper()
             scenario.onActivity { it.findViewById<NestedScrollView>(R.id.key_scroll).scrollTo(0, 0) }
