@@ -23,6 +23,6 @@ import com.android.volley.VolleyError
 internal val VolleyError.responseBody: String
     get() = networkResponse?.run { data.toString(Charsets.UTF_8) }.orEmpty()
 
-/** What a request to the service at [baseURL] failed with when no response arrived. */
-internal fun VolleyError.errorWithoutResponse(baseURL: String): GenerateURLError =
-    if (this is TimeoutError) GenerateURLError.ServiceTemporarilyUnavailable(baseURL) else GenerateURLError.Unknown()
+/** What a create request to the provider [providerName] failed with when no response arrived. */
+internal fun VolleyError.errorWithoutResponse(providerName: String): GenerateURLError =
+    if (this is TimeoutError) GenerateURLError.Timeout(providerName) else GenerateURLError.Unknown()

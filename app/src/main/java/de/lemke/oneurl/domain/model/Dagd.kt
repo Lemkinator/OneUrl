@@ -148,7 +148,7 @@ object Dagd : ShorteningProvider {
         val data = error.responseBody
         return when {
             error is NoConnectionError -> GenerateURLError.ServiceOffline
-            statusCode == null -> error.errorWithoutResponse(baseURL)
+            statusCode == null -> error.errorWithoutResponse(name)
             data.isBlank() -> GenerateURLError.Unknown(statusCode)
             data.contains("Long URL cannot be empty", true) -> GenerateURLError.InvalidURL
             data.contains("Long URL must have http:// or https://", true) -> GenerateURLError.InvalidURL

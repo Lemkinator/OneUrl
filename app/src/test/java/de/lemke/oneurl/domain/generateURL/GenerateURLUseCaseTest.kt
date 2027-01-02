@@ -89,7 +89,7 @@ class GenerateURLUseCaseTest : ShouldSpec(
 
             val result = generateURL(Zwsim, targetURL("https://example.com/".padEnd(501, 'a')), "", progress::add) {}
 
-            result shouldBe GenerateURLResult.Failure(GenerateURLError.URLTooLong)
+            result shouldBe GenerateURLResult.Failure(GenerateURLError.URLTooLong("zws.im", 500))
             progress shouldBe emptyList()
             urlhausClient.checked shouldBe emptyList()
             shortURLClient.created shouldBe emptyList()

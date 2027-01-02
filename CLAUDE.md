@@ -136,7 +136,7 @@ and for the `mockkStatic(DeviceInfo::class)` One UI check.
    (parse error body strings for specific `GenerateURLError`
    subtypes). A provider maps a 2xx body that is not a JSON object to `ServiceTemporarilyUnavailable(baseURL)`: the `ParseError` of a
    `JsonObjectRequest`, or the `JSONException` from `JSONObject(response)` in a `StringRequest` listener. An error without a status code
-   goes through `errorWithoutResponse(baseURL)`.
+   goes through `errorWithoutResponse(name)`.
 3. Add to the `provider` list in `ShortURLProviderCompanion` in `ShortURLProvider.kt`.
 4. If the provider supports aliases, implement `AliasConfig`. If it limits the length of the long URL, override `maxLongURLLength`.
 

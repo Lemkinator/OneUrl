@@ -151,7 +151,7 @@ sealed class VgdIsgd : ShorteningProvider {
             }
 
             statusCode == null -> {
-                errorCallback(error.errorWithoutResponse(baseURL))
+                errorCallback(error.errorWithoutResponse(name))
             }
 
             data.isBlank() -> {

@@ -190,7 +190,7 @@ sealed class Spoome : ShorteningProvider {
             }
 
             statusCode == null -> {
-                errorCallback(error.errorWithoutResponse(baseURL))
+                errorCallback(error.errorWithoutResponse(name))
             }
 
             statusCode == HttpStatusCode.TOO_MANY_REQUESTS -> {

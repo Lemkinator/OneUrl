@@ -71,7 +71,7 @@ class CreateRequestAttemptsTest {
     fun stopRequestQueue() = requestQueue.stop()
 
     @Test
-    fun `a create request that times out after 15 seconds goes out once and reads as an unavailable service`() =
+    fun `a create request that times out after 15 seconds goes out once and reads as a timeout of the provider`() =
         runTest {
             answer = { throw SocketTimeoutException() }
 
@@ -82,7 +82,7 @@ class CreateRequestAttemptsTest {
 
                 withClue(provider.name) {
                     sent shouldBe listOf(15_000)
-                    result shouldBe GenerateURLResult.Failure(GenerateURLError.ServiceTemporarilyUnavailable(provider.baseURL))
+                    result shouldBe GenerateURLResult.Failure(GenerateURLError.Timeout(provider.name))
                 }
             }
         }

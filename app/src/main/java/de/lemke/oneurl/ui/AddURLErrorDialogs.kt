@@ -48,7 +48,8 @@ internal fun AlertDialog.Builder.configureFor(error: GenerateURLError) {
         GenerateURLError.RateLimitExceeded -> configureSimpleProviderError(R.string.error_rate_limit_exceeded)
         GenerateURLError.AliasAlreadyExists -> configureSimpleError(R.string.error_alias_already_exists)
         GenerateURLError.InvalidURL -> configureSimpleError(R.string.error_invalid_url)
-        GenerateURLError.URLTooLong -> configureSimpleProviderError(R.string.error_request_rejected)
+        is GenerateURLError.URLTooLong -> configureURLTooLong(error)
+        is GenerateURLError.Timeout -> configureTimeout(error)
         GenerateURLError.InvalidAlias -> configureSimpleError(R.string.error_invalid_alias)
         GenerateURLError.InvalidURLOrAlias -> configureSimpleError(R.string.error_invalid_url_or_alias)
         GenerateURLError.ServiceOffline -> configureSimpleError(R.string.error_service_offline)
@@ -68,6 +69,16 @@ private fun AlertDialog.Builder.configureSimpleProviderError(
 ) {
     setTitle(commonutilsAndroidR.string.commonutils_error)
     setProviderErrorMessage(this.context.getString(messageRes))
+}
+
+private fun AlertDialog.Builder.configureURLTooLong(error: GenerateURLError.URLTooLong) {
+    setTitle(commonutilsAndroidR.string.commonutils_error)
+    setMessage(this.context.getString(R.string.error_url_too_long, error.providerName, error.maxLength))
+}
+
+private fun AlertDialog.Builder.configureTimeout(error: GenerateURLError.Timeout) {
+    setTitle(commonutilsAndroidR.string.commonutils_error)
+    setMessage(this.context.getString(R.string.error_timeout, error.providerName))
 }
 
 private fun AlertDialog.Builder.configureNoInternet() {
