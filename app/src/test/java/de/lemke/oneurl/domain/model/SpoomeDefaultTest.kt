@@ -26,11 +26,6 @@ import de.lemke.oneurl.data.FakeVolleyQueue
 import de.lemke.oneurl.data.answerThroughQueue
 import de.lemke.oneurl.data.deliverResponse
 import io.kotest.matchers.shouldBe
-import java.net.URLDecoder
-import java.time.Duration
-import java.time.Instant
-import java.time.ZonedDateTime
-import java.time.temporal.ChronoUnit
 import org.json.JSONObject
 import org.junit.Assert.fail
 import org.junit.Test
@@ -347,65 +342,6 @@ class SpoomeDefaultTest {
     }
 
     @Test
-    fun `getURLClickCount requests the last 90 days for a link of any age and reads total_clicks`() {
-        for (added in listOf(ZonedDateTime.now().minusDays(1), ZonedDateTime.now().minusDays(200), ZonedDateTime.now().plusDays(1))) {
-            val localQueue = FakeVolleyQueue()
-            var clicks: Int? = -1
-            val url = URL("https://spoo.me/abc", longURL, Spoome.Default, false, "", "", added)
-            val before = Instant.now()
-
-            Spoome.Default.getURLClickCount(localQueue, url) { clicks = it }
-            val after = Instant.now()
-            val request = localQueue.added.single()
-            request.method shouldBe Request.Method.GET
-            request.url.substringBefore("?") shouldBe "https://spoo.me/api/v1/public/stats/abc"
-            val start = Instant.parse(request.query().getValue("start_date"))
-            val end = Instant.parse(request.query().getValue("end_date"))
-            Duration.between(start, end) shouldBe Duration.ofDays(90)
-            end.isBefore(before.truncatedTo(ChronoUnit.MILLIS)) shouldBe false
-            end.isAfter(after) shouldBe false
-            end shouldBe end.truncatedTo(ChronoUnit.MILLIS)
-            request.deliverResponse(JSONObject("""{"generation":"v2","stats":{"summary":{"total_clicks":42,"unique_clicks":40}}}"""))
-
-            clicks shouldBe 42
-            localQueue.added.size shouldBe 1
-        }
-    }
-
-    @Test
-    fun `getURLClickCount resolves to null when the response has no stats`() {
-        var clicks: Int? = -1
-        val url = URL("https://spoo.me/abc", longURL, Spoome.Default, false, "", "", ZonedDateTime.now().minusDays(1))
-
-        Spoome.Default.getURLClickCount(queue, url) { clicks = it }
-        queue.added.single().deliverResponse(JSONObject("""{"generation":"v2","link":{}}"""))
-
-        clicks shouldBe null
-    }
-
-    @Test
-    fun `getURLClickCount resolves to null when the summary has no total_clicks`() {
-        var clicks: Int? = -1
-        val url = URL("https://spoo.me/abc", longURL, Spoome.Default, false, "", "", ZonedDateTime.now().minusDays(1))
-
-        Spoome.Default.getURLClickCount(queue, url) { clicks = it }
-        queue.added.single().deliverResponse(JSONObject("""{"stats":{"summary":{}}}"""))
-
-        clicks shouldBe null
-    }
-
-    @Test
-    fun `getURLClickCount resolves to null on error`() {
-        var clicks: Int? = -1
-        val url = URL("https://spoo.me/abc", longURL, Spoome.Default, false, "", "", ZonedDateTime.now().minusDays(1))
-
-        Spoome.Default.getURLClickCount(queue, url) { clicks = it }
-        queue.added.single().deliverError(VolleyError("no network"))
-
-        clicks shouldBe null
-    }
-
-    @Test
     fun `create request with a JSON null short_url maps to Unknown`() {
         var error: GenerateURLError? = null
         val req = Spoome.Default.getCreateRequest(queue, targetURL(longURL), "abc", { fail("unexpected success: $it") }, { error = it })
@@ -415,8 +351,3 @@ class SpoomeDefaultTest {
         error shouldBe GenerateURLError.Unknown(200)
     }
 }
-
-private fun Request<*>.query(): Map<String, String> =
-    url.substringAfter("?").split("&").associate { pair ->
-        pair.substringBefore("=") to URLDecoder.decode(pair.substringAfter("="), "UTF-8")
-    }

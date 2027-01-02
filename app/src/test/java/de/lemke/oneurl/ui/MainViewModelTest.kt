@@ -21,6 +21,7 @@ import de.lemke.oneurl.domain.DeleteURLUseCase
 import de.lemke.oneurl.domain.ObserveURLsUseCase
 import de.lemke.oneurl.domain.RestoreURLsUseCase
 import de.lemke.oneurl.domain.UpdateURLUseCase
+import de.lemke.oneurl.domain.statisticsRepository
 import de.lemke.oneurl.domain.testUrl
 import dev.oneuiproject.oneui.layout.ToolbarLayout.AllSelectorState
 import io.kotest.core.spec.style.ShouldSpec
@@ -43,7 +44,7 @@ class MainViewModelTest : ShouldSpec(
         fun newViewModel(observeDispatcher: CoroutineDispatcher = UnconfinedTestDispatcher()) =
             MainViewModel(
                 ObserveURLsUseCase(repository, observeDispatcher),
-                DeleteURLUseCase(repository, UnconfinedTestDispatcher()),
+                DeleteURLUseCase(repository, statisticsRepository(), UnconfinedTestDispatcher()),
                 UpdateURLUseCase(repository, UnconfinedTestDispatcher()),
                 RestoreURLsUseCase(repository, UnconfinedTestDispatcher()),
                 ListMessages(),

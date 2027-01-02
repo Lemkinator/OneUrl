@@ -60,14 +60,17 @@ import de.lemke.oneurl.data.QRCodeCache
 import de.lemke.oneurl.data.URLRepository
 import de.lemke.oneurl.di.BitmapExporterModule
 import de.lemke.oneurl.domain.model.Dagd
+import de.lemke.oneurl.domain.model.LinkStatistics
 import de.lemke.oneurl.domain.model.Murl
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
 import de.lemke.oneurl.domain.model.ShorteningProvider
 import de.lemke.oneurl.domain.model.Spoome
+import de.lemke.oneurl.domain.model.StatisticsResult
 import de.lemke.oneurl.domain.model.Tinube
 import de.lemke.oneurl.domain.model.URL
 import de.lemke.oneurl.domain.urlEncode
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
+import de.lemke.oneurl.ui.statistics.StatisticsActivity
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
@@ -77,6 +80,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldMatch
 import java.io.File
+import java.time.Instant
 import java.time.ZonedDateTime
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -714,12 +718,14 @@ class URLActivityTest {
 
     @Test
     fun `urlVisitsRefreshButton click shows the refreshed visit count`() {
-        shortURLClient.visitCounts[seededUrl.shortURL] = 1
-        withUrlActivity { activity ->
+        val url = seededUrl.copy(shortURL = "https://murl.com/refresh", shortURLProvider = Murl)
+        runBlocking { urlRepository.addURL(url) }
+        shortURLClient.statisticsResults[url.shortURL] = StatisticsResult.Success(LinkStatistics(Instant.now(), total = 1))
+        withUrlActivity(shortURL = url.shortURL) { activity ->
             idleMainLooper()
             val visits = activity.findViewById<android.widget.TextView>(R.id.url_visits_textview)
             visits.text.toString() shouldBe "1"
-            shortURLClient.visitCounts[seededUrl.shortURL] = 7
+            shortURLClient.statisticsResults[url.shortURL] = StatisticsResult.Success(LinkStatistics(Instant.now(), total = 7))
 
             activity.findViewById<android.view.View>(R.id.url_visits_refresh_button).performClick()
             idleMainLooper()
@@ -749,9 +755,9 @@ class URLActivityTest {
 
     @Test
     fun `visit count textview shows the formatted click count when the provider returns one`() {
-        val url = seededUrl.copy(shortURL = "https://da.gd/visit-count-shown")
+        val url = seededUrl.copy(shortURL = "https://murl.com/visit-count-shown", shortURLProvider = Murl)
         runBlocking { urlRepository.addURL(url) }
-        shortURLClient.visitCounts[url.shortURL] = 42
+        shortURLClient.statisticsResults[url.shortURL] = StatisticsResult.Success(LinkStatistics(Instant.now(), total = 42))
 
         withUrlActivity(shortURL = url.shortURL) { activity ->
             idleMainLooper()
@@ -763,9 +769,11 @@ class URLActivityTest {
 
     @Test
     fun `visit label names no period for a provider that counts all visits`() {
-        shortURLClient.visitCounts[seededUrl.shortURL] = 3
+        val url = seededUrl.copy(shortURL = "https://murl.com/label", shortURLProvider = Murl)
+        runBlocking { urlRepository.addURL(url) }
+        shortURLClient.statisticsResults[url.shortURL] = StatisticsResult.Success(LinkStatistics(Instant.now(), total = 3))
 
-        withUrlActivity { activity ->
+        withUrlActivity(shortURL = url.shortURL) { activity ->
             idleMainLooper()
             activity.findViewById<android.widget.TextView>(R.id.url_visits_label).text.toString() shouldBe "Visits"
         }
@@ -775,7 +783,7 @@ class URLActivityTest {
     fun `visit label names the last three months for a spoo_me link`() {
         val url = seededUrl.copy(shortURL = "https://spoo.me/visit-label", shortURLProvider = Spoome.Default)
         runBlocking { urlRepository.addURL(url) }
-        shortURLClient.visitCounts[url.shortURL] = 3
+        shortURLClient.statisticsResults[url.shortURL] = StatisticsResult.Success(LinkStatistics(Instant.now(), total = 3))
 
         withUrlActivity(shortURL = url.shortURL) { activity ->
             idleMainLooper()
@@ -797,6 +805,38 @@ class URLActivityTest {
             val startedIntent = shadowOf(activity).nextStartedActivity
             startedIntent.action shouldBe Intent.ACTION_VIEW
             startedIntent.data shouldBe seededUrl.shortURLProvider.getAnalyticsURL(seededUrl.alias)!!.toUri()
+        }
+    }
+
+    @Test
+    fun `bnv analytics item and visits row open the statistics page of a spoo_me link`() {
+        val url = seededUrl.copy(shortURL = "https://spoo.me/statistics", shortURLProvider = Spoome.Default)
+        runBlocking { urlRepository.addURL(url) }
+        shortURLClient.statisticsResults[url.shortURL] = StatisticsResult.Success(LinkStatistics(Instant.now(), total = 3))
+
+        listOf<(URLActivity) -> Unit>(
+            { it.findViewById<BottomNavigationView>(R.id.url_bnv).selectedItemId = R.id.url_bnv_analytics },
+            { it.findViewById<android.view.View>(R.id.url_visits_row).performClick() },
+        ).forEach { open ->
+            withUrlActivity(shortURL = url.shortURL) { activity ->
+                idleMainLooper()
+
+                open(activity)
+
+                val intent = shadowOf(activity).nextStartedActivity
+                intent.component?.className shouldBe StatisticsActivity::class.java.name
+                intent.getStringExtra(KEY_SHORT_URL) shouldBe url.shortURL
+            }
+        }
+    }
+
+    @Test
+    fun `visits row of a link with a count only is no button`() {
+        val url = seededUrl.copy(shortURL = "https://murl.com/no-page", shortURLProvider = Murl)
+        runBlocking { urlRepository.addURL(url) }
+
+        withUrlActivity(shortURL = url.shortURL) { activity ->
+            activity.findViewById<android.view.View>(R.id.url_visits_row).isClickable.shouldBeFalse()
         }
     }
 
@@ -996,7 +1036,7 @@ class URLActivityTest {
         shortURL: String,
     ) {
         runBlocking { urlRepository.addURL(seededUrl.copy(shortURL = shortURL, shortURLProvider = provider)) }
-        shortURLClient.visitCounts[shortURL] = 5
+        shortURLClient.statisticsResults[shortURL] = StatisticsResult.Success(LinkStatistics(Instant.now(), total = 5))
 
         withUrlActivity(shortURL = shortURL) { activity ->
             idleMainLooper()

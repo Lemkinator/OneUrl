@@ -83,14 +83,22 @@ Clean Architecture with three layers:
 bound as `SettingsRepository`. All DB entities live in `data/database/`; `DomainMapper.kt` converts between `URLDb` ↔ `URL` domain model.
 Framework and network work sits behind interfaces with a `Default*` implementation: `QRCodeRenderer` (OneUI `QrEncoder`),
 `VolleyQueue` (the app's one Volley `RequestQueue`), and the three network clients built on it: `UrlhausClient`,
-`PageTitleFetcher` and `ShortURLClient` (create a short URL, read its visit count). `NetworkMonitor` reads validated connectivity. `ApiKeyStore` keeps the user's API key per `KeyService` (`DefaultApiKeyStore` over the `SecretStore` interface, whose `KSafeSecretStore` (own file `data/KSafeSecretStore.kt`) is the only KSafe adapter, in `noBackupFilesDir`, so no key is part of any backup or export; a failing store reads as `StoredKey.Unavailable`, which fails the link with `KeyRejected` and sends no request). `KeyCheckClient` asks a service about a key without creating anything; `CheckAndSaveKeyUseCase` stores a key only after the service accepted it. `DefaultShortURLClient` hands a key only to the `KeyedProvider`s of its service; without a key nothing is sent (`KeyMissing`). `DefaultShortURLClient.create` and the key check send every request once, with 15 s to connect and 15 s per read (`SingleAttemptQueue`), because a repeated create request can make a second link. Click counts come from the provider API only; never store them or derive them from local link data.
+`PageTitleFetcher` and `ShortURLClient` (create a short URL, read its statistics). `NetworkMonitor` reads validated connectivity. `ApiKeyStore` keeps the user's API key per `KeyService` (`DefaultApiKeyStore` over the `SecretStore` interface, whose `KSafeSecretStore` (own file `data/KSafeSecretStore.kt`) is the only KSafe adapter, in `noBackupFilesDir`, so no key is part of any backup or export; a failing store reads as `StoredKey.Unavailable`, which fails the link with `KeyRejected` and sends no request). `KeyCheckClient` asks a service about a key without creating anything; `CheckAndSaveKeyUseCase` stores a key only after the service accepted it. `DefaultShortURLClient` hands a key only to the `KeyedProvider`s of its service; without a key nothing is sent (`KeyMissing`). `DefaultShortURLClient` and the key check send every request once, with 15 s to connect and 15 s per read (`SingleAttemptQueue`), because a repeated create request can make a second link and a repeated statistics request counts against the limits of the service. Click counts come from the provider API only; never derive them from local link data.
+
+**Statistics** — `StatisticsRepository` holds the statistics of each link for every screen that shows them. Stored numbers show at once; an automatic
+request goes out only when they are older than 15 minutes, a forced one at once, and two screens share a running one. Without validated
+internet it sends nothing. After a 429 it asks that service again only after its `Retry-After`, else after a minute. `StatisticsStore`
+(`FileStatisticsStore`) keeps one JSON file per link in `cacheDir/statistics`: never in Room, the export or a backup, and an unreadable file
+counts as no numbers. A provider whose service tells an app its visits implements `StatisticsProvider`; `hasDailyClicks` opens
+`StatisticsActivity` for it, the other providers with `getAnalyticsURL` open their web page. One request per link and refresh: the ranges of
+the page come from the daily clicks of that one answer.
 
 **`domain/`** — Use cases (`*UseCase.kt`), each doing one thing, injected by Hilt. `GenerateURLUseCase` is the core flow: checks internet →
 checks URL against URLhaus → delegates to the selected provider's `getCreateRequest()`. It reads connectivity through `NetworkMonitor`, checks
 through `CheckURLSafetyUseCase` over `UrlhausClient`, and creates through `ShortURLClient`. `ShortenURLUseCase` is the add flow around it: it looks for a stored entry, runs `GenerateURLUseCase` and saves the result. It fetches the page title in the `onURLSafe` step of `GenerateURLUseCase`, so the link's own site gets no request before the URLhaus check passes. Every HTTP call goes through `VolleyQueue`. `UrlText.kt` holds the URL text helpers. `ProcessLongURLUseCase` cleans a long URL offline, one `UserSettings` switch per feature; its `ProcessedURL` holds the kept and removed parts in order, and the URL to send is the joined kept parts; the redirect hosts and parameter names it acts on are data in `domain/model/LongURLRules.kt`.
 
 **`ui/`** — Activities, adapters, and ViewModels. Activities interact with use cases through ViewModels (MainViewModel, AddURLViewModel,
-URLViewModel, GenerateQRCodeViewModel, ShortURLQRCodeViewModel, ProviderViewModel, KeyViewModel), observing their state via coroutines and StateFlow rather
+URLViewModel, GenerateQRCodeViewModel, ShortURLQRCodeViewModel, StatisticsViewModel, ProviderViewModel, KeyViewModel), observing their state via coroutines and StateFlow rather
 than calling use cases directly. `AddURLViewModel` shows what `ProcessLongURLUseCase` changes about the typed text as `cleaned`; its four switches write `UserSettings`, and the Add-URL screen is the only place that offers them.
 
 **Add-URL errors** — `GenerateURLError` splits into `InputError`, which `AddURLViewModel` puts under its field as `linkError` or `aliasError`
@@ -127,17 +135,17 @@ with `enabled = false` are instantiated but filtered out of `enabled`. A retired
 **DI** — `di/` holds the `SingletonComponent` Hilt modules: `PersistenceModule` (Room DB, `URLDao`), `SettingsModule.kt`
 (`UserSettings`, bound as `SettingsRepository`), `DispatchersModule` (includes the common-utils `CommonUtilsCoroutinesModule`: `@DefaultDispatcher`, `@IoDispatcher`, `@MainDispatcher`, `@ApplicationScope`),
 `ProviderModule` (`@EnabledProviders`), `URLRepositoryModule` (binds `DefaultURLRepository`), `NetworkModule` (provides the singleton guarded `RequestQueue`, which closes each connection after its request, binds `VolleyQueue`,
-`NetworkMonitor`, `UrlhausClient`, `PageTitleFetcher`, `ShortURLClient` and `KeyCheckClient`), `QRCodeRendererModule` (binds `DefaultQRCodeRenderer`), `SecretsModule` (provides `KSafe`, binds `ApiKeyStore`),
-`ClockModule` (provides the device `Clock` for the moving light on the start page; tests that need a fixed hour uninstall it),
+`NetworkMonitor`, `UrlhausClient`, `PageTitleFetcher`, `ShortURLClient` and `KeyCheckClient`), `QRCodeRendererModule` (binds `DefaultQRCodeRenderer`), `StatisticsModule` (binds `FileStatisticsStore`), `SecretsModule` (provides `KSafe`, binds `ApiKeyStore`),
+`ClockModule` (provides the device `Clock` for the moving light on the start page and the statistics; tests that need a fixed hour uninstall it),
 `BitmapExporterModule` (provides the common-utils `DefaultBitmapExporter`; screen tests uninstall it to bind an exporter on a pausable
 IO dispatcher), `InAppReviewModule` (includes the common-utils `CommonUtilsInAppReviewModule`, which binds `PlayInAppReview` as `InAppReview`)
 and `BackupModule` (includes the common-utils `CommonUtilsBackupModule`; binds `UrlBackupSection`, `RoomBackupTransaction`, the `urls` label and the `BackupApp` with the `.oneurl` extension).
 
 **Test doubles** — `testFixtures` holds the `@TestInstallIn` modules that every Hilt test, local or instrumented, loads:
-`TestPersistenceModule`, `TestSettingsModule`, `TestDispatchersModule`, `TestInAppReviewModule` (a singleton `FakeInAppReview`), `TestSecretsModule` (a singleton `FakeApiKeyStore`, because the Android Keystore is missing under Robolectric) and `TestNetworkModule`. `TestNetworkModule` binds the singleton
+`TestPersistenceModule`, `TestSettingsModule`, `TestDispatchersModule`, `TestInAppReviewModule` (a singleton `FakeInAppReview`), `TestSecretsModule` (a singleton `FakeApiKeyStore`, because the Android Keystore is missing under Robolectric), `TestStatisticsModule` (a singleton `FakeStatisticsStore`) and `TestNetworkModule`. `TestNetworkModule` binds the singleton
 fakes `FakeNetworkMonitor`, `FakeUrlhausClient`, `FakePageTitleFetcher`, `FakeShortURLClient` and `FakeKeyCheckClient`, so no Hilt test reaches the network;
 a test injects a fake to set its answers. ViewModel and use-case tests run real use cases over fakes such as `FakeURLRepository`,
-`FakeQRCodeRenderer` and `FakeVolleyQueue`. `ApiKeyStoreContract` (testFixtures) runs against `DefaultApiKeyStore` over a `FakeSecretStore`, over `KSafeSecretStore` on the JVM (`KSafeSecretStoreTest`, with a `FakeAndroidKeyStoreRule` that registers an in-memory `AndroidKeyStore` JCA provider for one test) and over `KSafeSecretStore` on a device (`DefaultApiKeyStoreInstrumentedTest`, the only test on the real Keystore). `SecretStoreContract` (testFixtures) pins the `SecretStore` level (keys do not see each other's values, null before a put and after a delete) and runs against `FakeSecretStore` and `KSafeSecretStore`, on the JVM (`KSafeSecretStoreContractTest`) and on a device (`KSafeSecretStoreInstrumentedTest`). Both `KSafeSecretStore` tests of the key store extend `KSafeApiKeyStoreContract`. Nothing is excluded from coverage. `URLRepositoryContract` runs against both `DefaultURLRepository` and `FakeURLRepository`.
+`FakeQRCodeRenderer` and `FakeVolleyQueue`. `ApiKeyStoreContract` (testFixtures) runs against `DefaultApiKeyStore` over a `FakeSecretStore`, over `KSafeSecretStore` on the JVM (`KSafeSecretStoreTest`, with a `FakeAndroidKeyStoreRule` that registers an in-memory `AndroidKeyStore` JCA provider for one test) and over `KSafeSecretStore` on a device (`DefaultApiKeyStoreInstrumentedTest`, the only test on the real Keystore). `SecretStoreContract` (testFixtures) pins the `SecretStore` level (keys do not see each other's values, null before a put and after a delete) and runs against `FakeSecretStore` and `KSafeSecretStore`, on the JVM (`KSafeSecretStoreContractTest`) and on a device (`KSafeSecretStoreInstrumentedTest`). Both `KSafeSecretStore` tests of the key store extend `KSafeApiKeyStoreContract`. Nothing is excluded from coverage. `StatisticsStoreContract` runs against `FileStatisticsStore` and `FakeStatisticsStore`. `URLRepositoryContract` runs against both `DefaultURLRepository` and `FakeURLRepository`.
 MockK stays only for framework values (`Bitmap`, `Uri`, `ClipData`) and `Log` in plain JVM Kotest specs, which cannot build them,
 and for the `mockkStatic(DeviceInfo::class)` One UI check.
 
@@ -150,8 +158,9 @@ and for the `mockkStatic(DeviceInfo::class)` One UI check.
    subtypes). A provider maps a 2xx body that is not a JSON object to `ServiceTemporarilyUnavailable(baseURL)`: the `ParseError` of a
    `JsonObjectRequest`, or the `JSONException` from `JSONObject(response)` in a `StringRequest` listener. An error without a status code
    goes through `errorWithoutResponse(name)`.
-3. Add to the `provider` list in `ShortURLProviderCompanion` in `ShortURLProvider.kt`.
-4. If the provider supports aliases, implement `AliasConfig`. If it limits the length of the long URL, override `maxLongURLLength`.
+3. If the service tells an app its visits, implement `StatisticsProvider`.
+4. Add to the `provider` list in `ShortURLProviderCompanion` in `ShortURLProvider.kt`.
+5. If the provider supports aliases, implement `AliasConfig`. If it limits the length of the long URL, override `maxLongURLLength`.
 
 ## Retire a service
 

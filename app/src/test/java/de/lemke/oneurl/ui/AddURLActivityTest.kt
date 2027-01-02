@@ -542,7 +542,7 @@ class AddURLActivityTest {
     fun `provider info button lists the shown feature titles`() {
         withAddURLActivity { activity, _, _, _ ->
             activity.findViewById<View>(R.id.providerIconLayout).contentDescription shouldBe
-                "Provider info for v.gd: Hint before redirecting, Custom alias, Analytics"
+                "Provider info for v.gd: Hint before redirecting, Custom alias, Statistics"
             activity.findViewById<View>(R.id.providerIcon1).importantForAccessibility shouldBe View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
     }
@@ -552,7 +552,7 @@ class AddURLActivityTest {
         userSettings.selectedShortURLProvider = Dagd
         withAddURLActivity { activity, _, _, _ ->
             activity.findViewById<View>(R.id.providerIconLayout).contentDescription shouldBe
-                "Provider info for da.gd: Hint before redirecting, Custom alias, Analytics"
+                "Provider info for da.gd: Hint before redirecting, Custom alias, Statistics"
         }
     }
 

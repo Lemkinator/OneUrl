@@ -44,16 +44,20 @@ import de.lemke.commonutils.ui.utils.shareText
 import de.lemke.commonutils.ui.utils.showInAppReviewOnBack
 import de.lemke.commonutils.ui.utils.showOnce
 import de.lemke.commonutils.ui.utils.singleLaunch
+import de.lemke.commonutils.ui.utils.singleLaunchActivity
 import de.lemke.commonutils.ui.utils.singleLaunchMenuItem
 import de.lemke.commonutils.ui.utils.toDocumentPick
 import de.lemke.commonutils.ui.utils.toast
 import de.lemke.oneurl.R
 import de.lemke.oneurl.databinding.ActivityUrlBinding
 import de.lemke.oneurl.domain.model.URL
+import de.lemke.oneurl.domain.model.hasStatisticsPage
 import de.lemke.oneurl.domain.urlEncode
 import de.lemke.oneurl.domain.withHttps
 import de.lemke.oneurl.ui.ProviderInfoBottomSheet.Companion.showProviderInfoBottomSheet
 import de.lemke.oneurl.ui.QRBottomSheet.Companion.createQRBottomSheet
+import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
+import de.lemke.oneurl.ui.statistics.StatisticsActivity
 import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
 import dev.oneuiproject.oneui.layout.ToolbarLayout
 import dev.oneuiproject.oneui.utils.SearchHighlighter
@@ -90,6 +94,11 @@ class URLActivity : AbsFloatingScrollActivity() {
         collectState(qrViewModel.export) { renderQrControls() }
         collectState(qrViewModel.export, minActiveState = RESUMED) { onExport(it) }
         collectState(viewModel.exit, minActiveState = RESUMED) { if (it is UrlDetailExit.Reason) onExit(it) }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        viewModel.onShown()
     }
 
     override fun getLayout(): ToolbarLayout = binding.root
@@ -180,11 +189,12 @@ class URLActivity : AbsFloatingScrollActivity() {
         binding.urlDescriptionDivider.isVisible = url.description.isNotBlank()
         if (url.description.isNotBlank()) binding.urlDescriptionTextview.text = searchHighlighter(url.description, highlightText)
         binding.urlAddedTextview.text = searchHighlighter(url.addedFormatMedium, highlightText)
+        if (url.shortURLProvider.hasStatisticsPage) binding.urlVisitsRow.onSingleLaunchClick { openStatistics(url) }
         binding.urlVisitsRefreshButton.setOnClickListener { viewModel.refreshVisitCount() }
         binding.bottomTipView.setOnLinkClickListener { copyToClipboard(url.shortURL, "Short link") }
         binding.urlBnv.menu
             .findItem(R.id.url_bnv_analytics)
-            .isVisible = url.shortURLProvider.getAnalyticsURL(url.alias) != null
+            .isVisible = url.shortURLProvider.hasStatisticsPage || url.shortURLProvider.getAnalyticsURL(url.alias) != null
         binding.urlBnv.setOnItemSelectedListener { item -> handleBnvItemSelected(item, url) }
     }
 
@@ -232,6 +242,7 @@ class URLActivity : AbsFloatingScrollActivity() {
     ): Boolean =
         when (item.itemId) {
             R.id.url_bnv_analytics -> {
+                if (url.shortURLProvider.hasStatisticsPage) return singleLaunchMenuItem { openStatistics(url) }
                 val analyticsURL = url.shortURLProvider.getAnalyticsURL(url.alias) ?: return false
                 singleLaunchMenuItem { openURL(analyticsURL) }
             }
@@ -266,6 +277,9 @@ class URLActivity : AbsFloatingScrollActivity() {
                 false
             }
         }
+
+    private fun openStatistics(url: URL) =
+        singleLaunchActivity(Intent(this, StatisticsActivity::class.java).putExtra(KEY_SHORT_URL, url.shortURL))
 
     private fun updateFavoriteAndVisitViews(
         state: UrlDetailUiState,

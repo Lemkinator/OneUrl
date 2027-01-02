@@ -30,10 +30,15 @@ import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
 import de.lemke.oneurl.domain.model.KeyService
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
+import de.lemke.oneurl.domain.model.StatisticsError
+import de.lemke.oneurl.domain.model.StatisticsProvider
+import de.lemke.oneurl.domain.model.StatisticsResult
 import de.lemke.oneurl.domain.model.targetURL
+import de.lemke.oneurl.domain.testUrl
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import java.net.SocketTimeoutException
+import java.time.Clock
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 import javax.inject.Provider
@@ -43,7 +48,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Creates links and checks a key through Volley's own network code over a fake HTTP stack that counts what goes out. */
+/** Asks every service through Volley's own network code over a fake HTTP stack that counts what goes out. */
 @RunWith(AndroidJUnit4::class)
 @Config(application = Application::class, sdk = [36])
 class CreateRequestAttemptsTest {
@@ -68,7 +73,7 @@ class CreateRequestAttemptsTest {
             ExecutorDelivery(Runnable::run),
         ).apply { start() }
     private val volleyQueue = DefaultVolleyQueue(Provider { requestQueue })
-    private val client = DefaultShortURLClient(volleyQueue, FakeApiKeyStore(ApiKey.ofOrNull("abc123")))
+    private val client = DefaultShortURLClient(volleyQueue, FakeApiKeyStore(ApiKey.ofOrNull("abc123")), Clock.systemUTC())
 
     @After
     fun stopRequestQueue() = requestQueue.stop()
@@ -127,5 +132,31 @@ class CreateRequestAttemptsTest {
             client.check(KeyService.Tly, apiKey) shouldBe KeyCheck.NoAnswer
 
             sent shouldBe listOf(15_000)
+        }
+
+    @Test
+    fun `a statistics request goes out once after a timeout, a 401 and a 403`() =
+        runTest {
+            val answers: List<() -> HttpResponse> =
+                listOf(
+                    { throw SocketTimeoutException() },
+                    { HttpResponse(401, emptyList(), "refused".toByteArray()) },
+                    { HttpResponse(403, emptyList(), "refused".toByteArray()) },
+                )
+
+            answers.forEach { next ->
+                answer = next
+
+                providers.filterIsInstance<StatisticsProvider>().forEach { provider ->
+                    sent.clear()
+
+                    val result = client.statistics(provider, testUrl("${provider.baseURL}/abc", provider))
+
+                    withClue(provider.name) {
+                        sent shouldBe listOf(15_000)
+                        result shouldBe StatisticsResult.Failure(StatisticsError.NoAnswer)
+                    }
+                }
+            }
         }
 }

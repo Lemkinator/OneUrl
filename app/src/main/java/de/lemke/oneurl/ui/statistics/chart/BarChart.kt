@@ -20,12 +20,12 @@ data class BarChart(
     val bars: List<Bar>,
 ) {
     /** The count of the highest bar, 0 without one. */
-    val highest: Int get() = bars.maxOfOrNull { it.count } ?: 0
+    val highest: Long get() = bars.maxOfOrNull { it.count } ?: 0L
 }
 
 /** One column: its [count], the text below it, whether it stands out, and what TalkBack says. */
 data class Bar(
-    val count: Int,
+    val count: Long,
     val label: String?,
     val isStrong: Boolean,
     val description: String,

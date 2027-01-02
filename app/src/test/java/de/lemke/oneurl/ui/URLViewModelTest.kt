@@ -16,62 +16,71 @@
 
 package de.lemke.oneurl.ui
 
-import android.util.Log
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.viewModelScope
 import de.lemke.oneurl.data.FakeShortURLClient
+import de.lemke.oneurl.data.FakeStatisticsStore
 import de.lemke.oneurl.data.FakeURLRepository
 import de.lemke.oneurl.domain.DeleteURLUseCase
 import de.lemke.oneurl.domain.GetURLUseCase
-import de.lemke.oneurl.domain.GetVisitCountUseCase
+import de.lemke.oneurl.domain.MovableClock
+import de.lemke.oneurl.domain.ObserveStatisticsUseCase
+import de.lemke.oneurl.domain.RefreshStatisticsUseCase
 import de.lemke.oneurl.domain.SetFavoriteUseCase
+import de.lemke.oneurl.domain.TEST_NOW
+import de.lemke.oneurl.domain.model.LinkStatistics
+import de.lemke.oneurl.domain.model.Murl
+import de.lemke.oneurl.domain.model.StatisticsResult
+import de.lemke.oneurl.domain.statisticsRepository
 import de.lemke.oneurl.domain.testUrl
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldStartWith
 import io.kotest.matchers.types.shouldBeInstanceOf
-import io.mockk.every
-import io.mockk.mockkStatic
-import io.mockk.slot
-import io.mockk.unmockkStatic
-import io.mockk.verify
-import kotlinx.coroutines.CancellationException
+import java.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class URLViewModelTest : ShouldSpec(
     {
-        val url = testUrl(shortURL = "https://short.url/x")
+        val url = testUrl(shortURL = "https://murl.com/x", provider = Murl)
         lateinit var repository: FakeURLRepository
         lateinit var shortURLClient: FakeShortURLClient
         lateinit var messages: ListMessages
 
-        fun newViewModel(shortURL: String? = url.shortURL) =
-            URLViewModel(
+        lateinit var store: FakeStatisticsStore
+        lateinit var clock: MovableClock
+
+        fun visits(count: Int) = LinkStatistics(fetchedAt = TEST_NOW, total = count.toLong())
+
+        fun newViewModel(shortURL: String? = url.shortURL): URLViewModel {
+            val statisticsRepository = statisticsRepository(shortURLClient, store, clock = clock)
+            return URLViewModel(
                 if (shortURL == null) SavedStateHandle() else SavedStateHandle(mapOf(ShortURLQRCodeViewModel.KEY_SHORT_URL to shortURL)),
                 GetURLUseCase(repository, UnconfinedTestDispatcher()),
                 SetFavoriteUseCase(repository, UnconfinedTestDispatcher()),
-                DeleteURLUseCase(repository, UnconfinedTestDispatcher()),
-                GetVisitCountUseCase(shortURLClient),
+                DeleteURLUseCase(repository, statisticsRepository, UnconfinedTestDispatcher()),
+                ObserveStatisticsUseCase(statisticsRepository),
+                RefreshStatisticsUseCase(statisticsRepository),
                 messages,
             )
+        }
 
         beforeEach {
             repository = FakeURLRepository(listOf(url))
             messages = ListMessages()
-            shortURLClient = FakeShortURLClient().apply { visitCounts[url.shortURL] = 42 }
+            shortURLClient = FakeShortURLClient().apply { statisticsResults[url.shortURL] = StatisticsResult.Success(visits(42)) }
+            store = FakeStatisticsStore()
+            clock = MovableClock()
         }
 
         should("init loads the URL and refreshes the visit count") {
             val viewModel = newViewModel()
 
             viewModel.state.value.url shouldBe url
-            viewModel.state.value.visitCount shouldBe 42
+            viewModel.state.value.visitCount shouldBe 42L
             viewModel.state.value.isRefreshingVisits
                 .shouldBeFalse()
         }
@@ -142,70 +151,28 @@ class URLViewModelTest : ShouldSpec(
 
             viewModel.refreshVisitCount()
 
-            shortURLClient.visitCountRequests shouldBe emptyList()
+            shortURLClient.statisticsRequests shouldBe emptyList()
         }
 
         should("refreshVisitCount called again after init shows the new visit count") {
             val viewModel = newViewModel()
-            shortURLClient.visitCounts[url.shortURL] = 43
+            shortURLClient.statisticsResults[url.shortURL] = StatisticsResult.Success(visits(43))
 
             viewModel.refreshVisitCount()
 
-            viewModel.state.value.visitCount shouldBe 43
+            viewModel.state.value.visitCount shouldBe 43L
         }
 
-        should("refreshVisitCount catches a plain exception without crashing or exiting") {
-            // The catch branch logs via android.util.Log, which throws "not mocked" on the plain JVM
-            // unless stubbed.
-            mockkStatic(Log::class)
-            every { Log.e(any(), any()) } returns 0
-            try {
-                shortURLClient.visitCountFailure = IllegalStateException("boom")
-                val viewModel = newViewModel()
-
-                viewModel.exit.value shouldBe UrlDetailExit.None
-                viewModel.state.value.isRefreshingVisits
-                    .shouldBeFalse()
-                viewModel.state.value.visitCount shouldBe null
-                val logged = slot<String>()
-                verify { Log.e("URLViewModel", capture(logged)) }
-                logged.captured shouldStartWith "Failed to refresh visit count: java.lang.IllegalStateException\n\tat "
-            } finally {
-                unmockkStatic(Log::class)
-            }
-        }
-
-        should("refreshVisitCount treats a cancellation from the call as a failure while the scope is active") {
-            mockkStatic(Log::class)
-            every { Log.e(any(), any()) } returns 0
-            try {
-                shortURLClient.visitCountFailure = CancellationException("timed out")
-                val viewModel = newViewModel()
-
-                viewModel.exit.value shouldBe UrlDetailExit.None
-                viewModel.state.value.isRefreshingVisits
-                    .shouldBeFalse()
-                viewModel.state.value.visitCount shouldBe null
-                val logged = slot<String>()
-                verify { Log.e("URLViewModel", capture(logged)) }
-                logged.captured shouldStartWith "Failed to refresh visit count: java.util.concurrent.CancellationException\n\tat "
-            } finally {
-                unmockkStatic(Log::class)
-            }
-        }
-
-        should("refreshVisitCount stays cancelled when its own scope is cancelled") {
-            shortURLClient.gate = CompletableDeferred()
+        should("refreshVisitCount keeps the visit count after a failure") {
             val viewModel = newViewModel()
+            shortURLClient.statisticsResults.clear()
 
-            viewModel.viewModelScope.cancel()
+            viewModel.refreshVisitCount()
 
-            viewModel.state.value.isRefreshingVisits
-                .shouldBeTrue()
-            viewModel.state.value.visitCount shouldBe null
+            viewModel.state.value shouldBe UrlDetailUiState(url, visitCount = 42)
         }
 
-        should("refreshVisitCount is a no-op reentrancy guard while already refreshing") {
+        should("refreshVisitCount shows that the request runs") {
             val viewModel = newViewModel()
             shortURLClient.gate = CompletableDeferred()
 
@@ -214,7 +181,27 @@ class URLViewModelTest : ShouldSpec(
 
             viewModel.state.value.isRefreshingVisits
                 .shouldBeTrue()
-            shortURLClient.visitCountRequests shouldBe listOf(url, url)
+            viewModel.state.value.visitCount shouldBe 42L
+            shortURLClient.statisticsRequests shouldBe listOf(url, url)
+        }
+
+        should("init shows the stored visit count and asks for no new one while it is fresh") {
+            store.statistics[url.shortURL] = visits(7)
+            val viewModel = newViewModel()
+
+            viewModel.onShown()
+
+            viewModel.state.value.visitCount shouldBe 7L
+            shortURLClient.statisticsRequests shouldBe emptyList()
+        }
+
+        should("onShown replaces a visit count that is old by then") {
+            val viewModel = newViewModel()
+            clock.advance(Duration.ofMinutes(15))
+
+            viewModel.onShown()
+
+            shortURLClient.statisticsRequests shouldBe listOf(url, url)
         }
 
         should("delete removes the loaded url and holds the Deleted exit") {

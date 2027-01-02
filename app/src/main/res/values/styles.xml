@@ -46,4 +46,61 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textAppearance">?android:attr/textAppearanceListItem</item>
     </style>
+
+    <style name="Statistics" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textColor">@color/commonutils_primary_text_icon_color</item>
+    </style>
+
+    <style name="Statistics.Card" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginBottom">10dp</item>
+        <item name="android:background">?android:colorBackground</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingHorizontal">18dp</item>
+        <item name="android:paddingVertical">16dp</item>
+    </style>
+
+    <style name="Statistics.Column" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="Statistics.Title">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="Statistics.Label">
+        <item name="android:textColor">@color/commonutils_secondary_text_icon_color</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="Statistics.Number">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">34sp</item>
+    </style>
+
+    <style name="Statistics.Row">
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="Statistics.Row.Count">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:gravity">end</item>
+    </style>
+
+    <style name="Statistics.Legend">
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="ThemeOverlay.OneUrl.Switch" parent="">
+        <item name="colorPrimary">?android:colorBackground</item>
+    </style>
 </resources>

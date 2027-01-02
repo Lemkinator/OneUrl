@@ -19,12 +19,11 @@ package de.lemke.oneurl.domain.model
 import android.content.Context
 import android.util.Log
 import com.android.volley.NoConnectionError
-import com.android.volley.Request
 import com.android.volley.toolbox.StringRequest
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
+import java.time.Clock
 import org.json.JSONArray
-import org.json.JSONException
 import org.json.JSONObject
 
 /*
@@ -50,7 +49,7 @@ https://api.tinu.be/Nx1ByyelU/stats
   "urlCode": "Nx1ByyelU"
 }
  */
-object Tinube : OpenProvider {
+object Tinube : OpenProvider, StatisticsProvider {
     private const val MAX_ALIAS_LENGTH = 100 // no info, tested up to 100
 
     override val enabled = false // moved to tinube.app, which has no API to create links
@@ -58,6 +57,7 @@ object Tinube : OpenProvider {
     override val features = setOf(ProviderFeature.Statistics)
     override val baseURL = "https://tinu.be"
     override val apiURL = "$baseURL/en"
+    override val hasDailyClicks = false
     override val privacyURL = "$baseURL/terms"
     override val termsURL = "$baseURL/terms"
     override val aliasConfig =
@@ -83,38 +83,17 @@ object Tinube : OpenProvider {
             ),
             ProviderInfo(
                 dev.oneuiproject.oneui.R.drawable.ic_oui_report,
-                context.getString(R.string.analytics),
-                context.getString(R.string.analytics_text),
+                context.getString(R.string.statistics),
+                context.getString(R.string.statistics_text),
             ),
         )
 
-    override fun getURLClickCount(
-        queue: VolleyQueue,
+    override fun getStatisticsRequest(
         url: URL,
-        callback: (clicks: Int?) -> Unit,
-    ) {
-        val tag = "GetURLVisitCount_$name"
-        val requestURL = "https://api.tinu.be/${url.alias}/stats"
-        Log.d(tag, "start request")
-        queue.add(
-            StringRequest(
-                Request.Method.GET,
-                requestURL,
-                { response ->
-                    try {
-                        val clicks = JSONObject(response).getInt("clicks")
-                        callback(clicks)
-                    } catch (e: JSONException) {
-                        Log.e(tag, "error parsing click count response: ${e.javaClass.simpleName}")
-                        callback(null)
-                    }
-                },
-                { error ->
-                    Log.e(tag, "error: ${error.javaClass.simpleName}, status: ${error.networkResponse?.statusCode}")
-                    callback(null)
-                },
-            ),
-        )
+        clock: Clock,
+        callback: (result: StatisticsResult) -> Unit,
+    ) = jsonStatisticsRequest("https://api.tinu.be/${url.alias}/stats", callback) { response ->
+        LinkStatistics(fetchedAt = clock.instant(), total = response.getLong("clicks"))
     }
 
     override fun getCreateRequest(

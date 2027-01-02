@@ -17,6 +17,7 @@
 package de.lemke.oneurl.domain.model
 
 import android.content.Context
+import android.net.Uri
 import android.util.Log
 import com.android.volley.NoConnectionError
 import com.android.volley.ParseError
@@ -24,6 +25,9 @@ import com.android.volley.Request
 import com.android.volley.toolbox.JsonObjectRequest
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
 import org.json.JSONObject
 
 /*
@@ -42,11 +46,20 @@ answer:
     "error": "Unprocessable Entity",
     "statusCode": 422
 }
+
+statistics: https://api.zws.im/{short}/stats
+{
+    "url": "https://example.com",
+    "visits": ["2027-01-01T17:20:00.000Z"]
+}
  */
-object Zwsim : OpenProvider {
+object Zwsim :
+    OpenProvider,
+    StatisticsProvider {
     private const val MAX_LONG_URL_LENGTH = 500
 
     override val name = "zws.im"
+    override val features = setOf(ProviderFeature.Statistics)
     override val baseURL = "https://zws.im"
     override val apiURL = "https://api.zws.im"
     override val maxLongURLLength = MAX_LONG_URL_LENGTH
@@ -58,6 +71,11 @@ object Zwsim : OpenProvider {
                 "zws",
                 context.getString(R.string.zwsim_zws),
             ),
+            ProviderInfo(
+                dev.oneuiproject.oneui.R.drawable.ic_oui_report,
+                context.getString(R.string.statistics),
+                context.getString(R.string.statistics_text),
+            ),
         )
 
     override fun getTipsCardTitleAndInfo(context: Context) =
@@ -65,6 +83,31 @@ object Zwsim : OpenProvider {
             context.getString(R.string.info),
             context.getString(R.string.zwsim_zws),
         )
+
+    override fun getStatisticsRequest(
+        url: URL,
+        clock: Clock,
+        callback: (result: StatisticsResult) -> Unit,
+    ): Request<*> {
+        // A saved short URL holds its invisible characters as such or percent-encoded.
+        val short = Uri.encode(Uri.decode(url.alias))
+        return jsonStatisticsRequest("$apiURL/$short/stats", callback) { response ->
+            val list = response.getJSONArray("visits")
+            val visits = List(list.length()) { Instant.parse(list.getString(it)) }
+            val firstDay = LocalDate.now(clock).minusDays(STATISTICS_DAYS - 1L)
+            LinkStatistics(
+                fetchedAt = clock.instant(),
+                total = visits.size.toLong(),
+                dailyClicks =
+                    visits
+                        .map { it.atZone(clock.zone).toLocalDate() }
+                        .filter { it >= firstDay }
+                        .groupingBy { it }
+                        .eachCount(),
+                lastVisit = visits.maxOrNull(),
+            )
+        }
+    }
 
     private fun handleResponse(
         tag: String,

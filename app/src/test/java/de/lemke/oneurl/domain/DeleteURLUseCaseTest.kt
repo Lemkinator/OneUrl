@@ -16,7 +16,9 @@
 
 package de.lemke.oneurl.domain
 
+import de.lemke.oneurl.data.FakeStatisticsStore
 import de.lemke.oneurl.data.FakeURLRepository
+import de.lemke.oneurl.domain.model.LinkStatistics
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -31,11 +33,13 @@ class DeleteURLUseCaseTest : ShouldSpec(
         val a = testUrl(shortURL = "https://short.url/a")
         val b = testUrl(shortURL = "https://short.url/b")
         val c = testUrl(shortURL = "https://short.url/c")
+        val numbers = LinkStatistics(fetchedAt = TEST_NOW, total = 1)
 
         should("invoke(url) deletes the url once the injected dispatcher runs") {
             val repository = FakeURLRepository(listOf(a, b))
+            val store = FakeStatisticsStore().apply { listOf(a, b, c).forEach { statistics[it.shortURL] = numbers } }
             val dispatcher = StandardTestDispatcher()
-            val deleteURL = DeleteURLUseCase(repository, dispatcher)
+            val deleteURL = DeleteURLUseCase(repository, statisticsRepository(store = store), dispatcher)
 
             coroutineScope {
                 launch(UnconfinedTestDispatcher(dispatcher.scheduler)) { deleteURL(a) }
@@ -44,13 +48,15 @@ class DeleteURLUseCaseTest : ShouldSpec(
                 dispatcher.scheduler.advanceUntilIdle()
 
                 repository.urls shouldBe listOf(b)
+                store.statistics.keys shouldBe setOf(b.shortURL, c.shortURL)
             }
         }
 
         should("invoke(urls) deletes every url once the injected dispatcher runs") {
             val repository = FakeURLRepository(listOf(a, b, c))
+            val store = FakeStatisticsStore().apply { listOf(a, b, c).forEach { statistics[it.shortURL] = numbers } }
             val dispatcher = StandardTestDispatcher()
-            val deleteURL = DeleteURLUseCase(repository, dispatcher)
+            val deleteURL = DeleteURLUseCase(repository, statisticsRepository(store = store), dispatcher)
 
             coroutineScope {
                 launch(UnconfinedTestDispatcher(dispatcher.scheduler)) { deleteURL(listOf(a, c)) }
@@ -59,6 +65,7 @@ class DeleteURLUseCaseTest : ShouldSpec(
                 dispatcher.scheduler.advanceUntilIdle()
 
                 repository.urls shouldBe listOf(b)
+                store.statistics.keys shouldBe setOf(b.shortURL)
             }
         }
     },

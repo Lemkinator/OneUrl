@@ -48,7 +48,7 @@ class ShareBarViewTest {
     private fun view(
         whole: Int,
         vararg shares: Share,
-    ) = view().also { it.render(ShareFill(shares.toList(), whole)) }
+    ) = view().also { it.render(ShareFill(shares.toList(), whole.toLong())) }
 
     private fun ShareBarView.pixel(x: Int): Int {
         val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)

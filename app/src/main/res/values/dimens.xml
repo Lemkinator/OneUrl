@@ -17,4 +17,6 @@
 <resources>
     <dimen name="cleaned_link_text_size">17sp</dimen>
     <dimen name="list_item_qr_size">55dp</dimen>
+    <!-- The number of match_parent, because a dimension cannot name it. -->
+    <item name="statistics_tabs_width" type="dimen" format="integer">-1</item>
 </resources>

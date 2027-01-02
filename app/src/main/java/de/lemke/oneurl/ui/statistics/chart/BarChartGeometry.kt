@@ -20,12 +20,12 @@ private const val BAR_SHARE_OF_SLOT = 0.7f
 private const val MAX_BAR_DP = 34f
 private const val CORNER_DP = 4f
 private const val MIN_BAR_DP = 3f
-private const val DECADE = 10
-private const val FIVE = 5
+private const val DECADE = 10L
+private const val FIVE = 5L
 
 /** The smallest of 1, 2, 5, 10, 20, 50 and so on that reaches [highest] in two steps. */
-fun axisStep(highest: Int): Int =
-    generateSequence(1) { it * DECADE }
+fun axisStep(highest: Long): Long =
+    generateSequence(1L) { it * DECADE }
         .flatMap { sequenceOf(it, 2 * it, FIVE * it) }
         .first { 2 * it >= highest }
 
@@ -36,7 +36,7 @@ data class BarBlock(
 )
 
 data class GridLine(
-    val value: Int,
+    val value: Long,
     val y: Float,
 )
 
@@ -65,7 +65,7 @@ class BarChartGeometry(
             )
         }
 
-    val gridLines: List<GridLine> = listOf(0, step, 2 * step).map { GridLine(it, plot.bottom - heightOf(it)) }
+    val gridLines: List<GridLine> = listOf(0L, step, 2 * step).map { GridLine(it, plot.bottom - heightOf(it)) }
 
-    private fun heightOf(value: Int): Float = plot.height * value / (2 * step)
+    private fun heightOf(value: Long): Float = plot.height * value / (2 * step)
 }

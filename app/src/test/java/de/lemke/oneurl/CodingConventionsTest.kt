@@ -48,6 +48,7 @@ class CodingConventionsTest : ShouldSpec() {
         should("storage calls stay in the known files") {
             codeScope.assertStorageCalls(
                 mapOf(
+                    "StatisticsStore.kt" to setOf("cacheDir"),
                     "PersistenceModule.kt" to setOf("databaseBuilder"),
                     "SecretsModule.kt" to setOf("KSafe", "noBackupFilesDir"),
                     "SettingsModule.kt" to setOf("getDefaultSharedPreferences"),

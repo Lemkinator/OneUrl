@@ -45,9 +45,8 @@
     <string name="emoji">Emoji</string>
     <string name="emoji_text">This link shortener uses emojis to create personalized and easy-to-remember links. When specifying an alias, only emojis are allowed.</string>
     <string name="alias_text">Custom aliases can only use the characters \"%3$s\" and must be %1$d–%2$d in length. This feature lets users create personalized, easy-to-remember aliases for their links.</string>
-    <string name="analytics">Analytics</string>
-    <string name="analytics_text">This provider offers the possibility to use analytics to get insights into the performance of the shortened links.</string>
-    <string name="analytics_dagd">The provider da.gd offers the possibility to use analytics to get insights into the performance of the shortened links. With da.gd, the links must have been accessed at least once within the last 60 days, otherwise an error will be displayed (404).</string>
+    <string name="statistics_text">This provider offers statistics that give insights into the performance of the shortened links.</string>
+    <string name="statistics_dagd">The provider da.gd offers statistics that give insights into the performance of the shortened links. With da.gd, the links must have been accessed at least once within the last 60 days, otherwise an error will be displayed (404).</string>
     <string name="zwsim_zws">The link shortener \"zws.im\" uses Zero-Width Spaces in the generated links. These spaces are invisible, which is why all links appear the same (\"zws.im/\"). When copying and pasting in certain apps, these spaces may be removed. In such cases, the standard zws.im page will open instead of the intended destination link. Therefore, use this service with caution.</string>
     <string name="tly_key_title">API key</string>
     <string name="tly_key_info">Creates links only with your own API key. Your T.LY plan must include API access.</string>
@@ -220,6 +219,54 @@
     <string name="error_urlhaus_abused_legit_phishing">It is a known compromised website used for phishing hosting.</string>
     <string name="error_urlhaus_abused_legit_botnetcc">It is a known compromised website used for botnet C&amp;C hosting.</string>
     <string name="error_urlhaus_abused_redirector">It is a known abused redirector or link shortener.</string>
+
+    <!--Statistics-->
+    <string name="statistics">Statistics</string>
+    <plurals name="statistics_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="statistics_clicks_in_days">
+        <item quantity="one">Clicks in %1$d day</item>
+        <item quantity="other">Clicks in %1$d days</item>
+    </plurals>
+    <plurals name="statistics_last_days">
+        <item quantity="one">Last %1$d day</item>
+        <item quantity="other">Last %1$d days</item>
+    </plurals>
+    <plurals name="statistics_clicks">
+        <item quantity="one">%1$s click</item>
+        <item quantity="other">%1$s clicks</item>
+    </plurals>
+    <plurals name="statistics_visitors">
+        <item quantity="one">%1$s visitor</item>
+        <item quantity="other">%1$s different visitors</item>
+    </plurals>
+    <string name="statistics_all_time">Since the link exists</string>
+    <string name="statistics_last_visit_today">last one today, %1$s</string>
+    <string name="statistics_last_visit">last one on %1$s</string>
+    <string name="statistics_today">today</string>
+    <string name="statistics_countries">Countries</string>
+    <string name="statistics_referrers">Opened from</string>
+    <string name="statistics_devices">Devices</string>
+    <string name="statistics_direct">Direct</string>
+    <string name="statistics_unknown">Unknown</string>
+    <string name="statistics_others">Others</string>
+    <string name="statistics_phone">Phone</string>
+    <string name="statistics_computer">Computer</string>
+    <string name="statistics_tablet">Tablet</string>
+    <string name="statistics_empty">No clicks yet</string>
+    <string name="statistics_empty_text">Share the link. Each visit shows up here.</string>
+    <string name="statistics_error">Couldn’t load the clicks</string>
+    <string name="statistics_error_offline">No internet connection.</string>
+    <string name="statistics_error_too_many_requests">%1$s takes no more requests at the moment. It works again later.</string>
+    <string name="statistics_error_unknown_link">%1$s has no numbers for this link.</string>
+    <string name="statistics_error_protected">%1$s protects the numbers of this link with its password.</string>
+    <string name="statistics_error_no_answer">%1$s has no answer right now.</string>
+    <string name="statistics_old_numbers">%1$s Numbers from %2$s.</string>
+    <string name="statistics_web_page_hint">%1$s also shows the numbers on its own web page.</string>
+    <string name="statistics_open_web_page">Open web page</string>
+    <string name="statistics_try_again">Try again</string>
 
     <!--Others-->
     <string name="generate_qr_code">Generate QR code</string>

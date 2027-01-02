@@ -72,8 +72,8 @@ object Dagd : OpenProvider {
             ),
             ProviderInfo(
                 dev.oneuiproject.oneui.R.drawable.ic_oui_report,
-                context.getString(R.string.analytics),
-                context.getString(R.string.analytics_dagd),
+                context.getString(R.string.statistics),
+                context.getString(R.string.statistics_dagd),
             ),
         )
 

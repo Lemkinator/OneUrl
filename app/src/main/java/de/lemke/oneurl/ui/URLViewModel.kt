@@ -16,20 +16,18 @@
 
 package de.lemke.oneurl.ui
 
-import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.lemke.oneurl.domain.DeleteURLUseCase
 import de.lemke.oneurl.domain.GetURLUseCase
-import de.lemke.oneurl.domain.GetVisitCountUseCase
+import de.lemke.oneurl.domain.ObserveStatisticsUseCase
+import de.lemke.oneurl.domain.RefreshStatisticsUseCase
 import de.lemke.oneurl.domain.SetFavoriteUseCase
 import de.lemke.oneurl.domain.model.URL
-import de.lemke.oneurl.domain.model.stackTraceWithoutMessages
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
 import javax.inject.Inject
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -41,7 +39,8 @@ class URLViewModel @Inject constructor(
     private val getURL: GetURLUseCase,
     private val setFavorite: SetFavoriteUseCase,
     private val deleteURL: DeleteURLUseCase,
-    private val getVisitCount: GetVisitCountUseCase,
+    private val observeStatistics: ObserveStatisticsUseCase,
+    private val refreshStatistics: RefreshStatisticsUseCase,
     private val messages: ListMessages,
 ) : ViewModel() {
     val state: StateFlow<UrlDetailUiState>
@@ -59,7 +58,10 @@ class URLViewModel @Inject constructor(
                 return@launch
             }
             state.update { it.copy(url = url) }
-            refreshVisitCount()
+            refreshStatistics(url, force = false)
+            observeStatistics(url).collect { statistics ->
+                state.update { it.copy(visitCount = statistics.statistics?.total, isRefreshingVisits = statistics.isLoading) }
+            }
         }
     }
 
@@ -70,21 +72,14 @@ class URLViewModel @Inject constructor(
         viewModelScope.launch { setFavorite(updated.shortURL, updated.favorite) }
     }
 
-    fun refreshVisitCount() {
+    /** Asks for the visits if the stored number is old. A host calls it when it shows again. */
+    fun onShown() = refreshVisits(force = false)
+
+    fun refreshVisitCount() = refreshVisits(force = true)
+
+    private fun refreshVisits(force: Boolean) {
         val url = state.value.url ?: return
-        if (state.value.isRefreshingVisits) return
-        state.update { it.copy(isRefreshingVisits = true) }
-        viewModelScope.launch {
-            @Suppress("TooGenericExceptionCaught")
-            try {
-                val count = getVisitCount(url)
-                state.update { it.copy(visitCount = count, isRefreshingVisits = false) }
-            } catch (e: Exception) {
-                ensureActive()
-                Log.e(TAG, "Failed to refresh visit count: ${e.stackTraceWithoutMessages}")
-                state.update { it.copy(isRefreshingVisits = false) }
-            }
-        }
+        viewModelScope.launch { refreshStatistics(url, force) }
     }
 
     fun delete() {
@@ -99,15 +94,11 @@ class URLViewModel @Inject constructor(
     fun onExitHandled(reason: UrlDetailExit.Reason) {
         exit.compareAndSet(reason, UrlDetailExit.None)
     }
-
-    companion object {
-        private const val TAG = "URLViewModel"
-    }
 }
 
 data class UrlDetailUiState(
     val url: URL? = null,
-    val visitCount: Int? = null,
+    val visitCount: Long? = null,
     val isRefreshingVisits: Boolean = false,
 )
 

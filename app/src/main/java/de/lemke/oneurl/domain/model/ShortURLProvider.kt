@@ -132,12 +132,6 @@ sealed interface ShortURLProvider {
 
     fun getAnalyticsURL(alias: String): String? = null
 
-    fun getURLClickCount(
-        queue: VolleyQueue,
-        url: URL,
-        callback: (clicks: Int?) -> Unit,
-    ) = callback(null)
-
     fun getInfoContents(context: Context): List<ProviderInfo> = emptyList()
 
     fun getInfoButtons(context: Context): List<ProviderInfo> =

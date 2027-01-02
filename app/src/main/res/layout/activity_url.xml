@@ -254,6 +254,8 @@
                     android:visibility="gone">
 
                     <LinearLayout
+                        android:id="@+id/url_visits_row"
+                        android:background="?android:selectableItemBackground"
                         style="@style/InfoRow"
                         android:layout_width="0dp"
                         android:layout_weight="1">

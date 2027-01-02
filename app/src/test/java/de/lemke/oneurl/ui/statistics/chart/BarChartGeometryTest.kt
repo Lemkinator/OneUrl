@@ -25,13 +25,18 @@ private fun geometry(vararg counts: Int) =
     BarChartGeometry(
         PLOT,
         density = 1f,
-        BarChart(counts.mapIndexed { index, count -> Bar(count, label = null, isStrong = index == 0, description = "") }),
+        BarChart(counts.mapIndexed { index, count -> Bar(count.toLong(), label = null, isStrong = index == 0, description = "") }),
     )
 
 class BarChartGeometryTest : ShouldSpec(
     {
         should("step the axis in 1, 2 and 5") {
-            listOf(0, 1, 2, 3, 4, 5, 10, 13, 41).map(::axisStep) shouldBe listOf(1, 1, 1, 2, 2, 5, 5, 10, 50)
+            listOf(0L, 1L, 2L, 3L, 4L, 5L, 10L, 13L, 41L).map(::axisStep) shouldBe listOf(1L, 1L, 1L, 2L, 2L, 5L, 5L, 10L, 50L)
+        }
+
+        should("step the axis above the largest Int") {
+            axisStep(Int.MAX_VALUE.toLong()) shouldBe 2_000_000_000L
+            axisStep(5_000_000_000L) shouldBe 5_000_000_000L
         }
 
         should("give every bar its slot and leave out a bar without a count") {
@@ -60,7 +65,7 @@ class BarChartGeometryTest : ShouldSpec(
             val geometry = geometry()
 
             geometry.blocks shouldBe emptyList()
-            geometry.gridLines.map { it.value } shouldBe listOf(0, 1, 2)
+            geometry.gridLines.map { it.value } shouldBe listOf(0L, 1L, 2L)
         }
     },
 )

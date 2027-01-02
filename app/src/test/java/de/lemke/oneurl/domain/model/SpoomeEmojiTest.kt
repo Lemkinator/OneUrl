@@ -27,7 +27,6 @@ import de.lemke.oneurl.R
 import de.lemke.oneurl.data.FakeVolleyQueue
 import de.lemke.oneurl.data.deliverResponse
 import io.kotest.matchers.shouldBe
-import java.time.ZonedDateTime
 import org.json.JSONObject
 import org.junit.Assert.fail
 import org.junit.Test
@@ -179,20 +178,6 @@ class SpoomeEmojiTest {
     }
 
     @Test
-    fun `getURLClickCount reads the public stats of the percent-encoded emoji alias`() {
-        var clicks: Int? = -1
-        val url = URL("https://spoo.me/😀", longURL, Spoome.Emoji, false, "", "", ZonedDateTime.now().minusDays(1))
-
-        Spoome.Emoji.getURLClickCount(queue, url) { clicks = it }
-        val request = queue.added.single()
-        request.url.substringBefore("?") shouldBe "https://spoo.me/api/v1/public/stats/%F0%9F%98%80"
-        request.url.substringAfter("?").startsWith("start_date=") shouldBe true
-        request.deliverResponse(JSONObject("""{"generation":"v2","stats":{"summary":{"total_clicks":7}}}"""))
-
-        clicks shouldBe 7
-    }
-
-    @Test
     fun `getTipsCardTitleAndInfo returns the info title and emoji text`() {
         val (title, info) = Spoome.Emoji.getTipsCardTitleAndInfo(realContext)
 
@@ -215,7 +200,7 @@ class SpoomeEmojiTest {
                 Spoome.Emoji.aliasConfig.maxAliasLength,
                 Spoome.Emoji.aliasConfig.allowedAliasCharacters,
             )
-        infoContents[2].title shouldBe realContext.getString(R.string.analytics)
-        infoContents[2].linkOrDescription shouldBe realContext.getString(R.string.analytics_text)
+        infoContents[2].title shouldBe realContext.getString(R.string.statistics)
+        infoContents[2].linkOrDescription shouldBe realContext.getString(R.string.statistics_text)
     }
 }

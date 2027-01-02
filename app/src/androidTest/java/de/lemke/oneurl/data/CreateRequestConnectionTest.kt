@@ -33,6 +33,7 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketException
+import java.time.Clock
 import java.util.concurrent.CopyOnWriteArrayList
 import javax.inject.Provider
 import kotlin.concurrent.thread
@@ -47,7 +48,7 @@ import org.junit.runner.RunWith
 class CreateRequestConnectionTest {
     private val server = DroppingServer()
     private val requestQueue: RequestQueue = NetworkModule.provideRequestQueue()
-    private val client = DefaultShortURLClient(DefaultVolleyQueue(Provider { requestQueue }), FakeApiKeyStore())
+    private val client = DefaultShortURLClient(DefaultVolleyQueue(Provider { requestQueue }), FakeApiKeyStore(), Clock.systemUTC())
 
     @After
     fun stop() {

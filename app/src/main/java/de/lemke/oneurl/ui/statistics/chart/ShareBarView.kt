@@ -30,11 +30,11 @@ private const val GAP_DP = 2f
 /** The [shares] of a [whole], which is more than 0. */
 data class ShareFill(
     val shares: List<Share>,
-    val whole: Int,
+    val whole: Long,
 )
 
 data class Share(
-    val count: Int,
+    val count: Long,
     @param:ColorInt val color: Int,
 )
 

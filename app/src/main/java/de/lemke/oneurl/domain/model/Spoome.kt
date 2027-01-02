@@ -26,15 +26,17 @@ import com.android.volley.toolbox.JsonObjectRequest
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
 import de.lemke.oneurl.domain.urlEncode
-import java.time.Duration
+import java.time.Clock
+import java.time.DateTimeException
 import java.time.Instant
+import java.time.LocalDate
+import java.time.OffsetDateTime
 import java.time.temporal.ChronoUnit
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-private const val MAX_STATS_RANGE_DAYS = 90L
-private val MAX_STATS_RANGE: Duration = Duration.ofDays(MAX_STATS_RANGE_DAYS)
+private const val ISO_DATE_LENGTH = 10
 private const val MIN_ALIAS_LENGTH_DEFAULT = 3
 private const val MAX_ALIAS_LENGTH_DEFAULT = 16
 private const val MAX_ALIAS_LENGTH_EMOJI = 15
@@ -62,12 +64,22 @@ Errors ({"error", "code", "field"}):
 
 Emoji links use an emoji-only alias, or "alias_type": "emoji" without alias for a generated one.
 
-Click count: GET https://spoo.me/api/v1/public/stats/{alias}?start_date={ISO 8601}&end_date={ISO 8601}
-{"stats": {"summary": {"total_clicks": 0}}}
-Without start_date only the last 7 days count, and a range above 90 days answers 400, so the count covers
-the last 90 days at most; the server counts only clicks that exist, so a younger link needs no special range.
+Statistics: GET https://spoo.me/api/v1/public/stats/{alias}?start_date={ISO 8601}&end_date={ISO 8601}&timezone={IANA name}
+Anonymous limit: 20 requests per minute, 500 per day; 429 with Retry-After.
+{"generation": "v2", "stats": {
+    "summary": {"total_clicks": 0, "unique_clicks": 0, "last_click": "2027-01-01T18:20:00+01:00"},
+    "metrics": {"clicks_by_time": [{"time": "2027-01-01", "clicks": 0}], "clicks_by_country": [{"country": "DE", "clicks": 0}],
+                "clicks_by_referrer": [{"referrer": "Direct", "clicks": 0}], "clicks_by_device": [{"device": "mobile", "clicks": 0}]}}}
+Devices: mobile, tablet, desktop, unknown. Country XX: unknown.
+Without start_date only the last 7 days count. The service cuts off what is more than 90 days old.
+401 {"code":"password_required"}: the link and its statistics have a password.
+Every day of the range has an entry for "v2"; an empty list means that the count failed on the server.
+Links of the old API ("generation": "v1") list only days with clicks. Their summary, countries and referrers cover the whole life of the
+link, and the referrers have "_" for ".".
  */
-sealed class Spoome : OpenProvider {
+sealed class Spoome :
+    OpenProvider,
+    StatisticsProvider {
     final override val group = "spoo.me, spoo.me (emoji)"
     final override val baseURL = "https://spoo.me"
     final override val apiURL = "$baseURL/api/v1/shorten"
@@ -75,16 +87,23 @@ sealed class Spoome : OpenProvider {
     final override val clickCountPeriod = ClickCountPeriod.Last90Days
     protected open val generatedAliasType: String? = null
 
-    override fun getAnalyticsURL(alias: String) = "$baseURL/stats/$alias"
-
-    override fun getURLClickCount(
-        queue: VolleyQueue,
+    override fun getStatisticsRequest(
         url: URL,
-        callback: (clicks: Int?) -> Unit,
-    ) {
-        val end = Instant.now().truncatedTo(ChronoUnit.MILLIS)
-        requestClicks(queue, url, end.minus(MAX_STATS_RANGE), end, callback)
+        clock: Clock,
+        callback: (result: StatisticsResult) -> Unit,
+    ): Request<*> {
+        val now = clock.instant()
+        val end = now.truncatedTo(ChronoUnit.MILLIS)
+        val firstDay = LocalDate.now(clock).minusDays(STATISTICS_DAYS - 1L)
+        // The start of the first day is more than 90 days ago when one of the days has 25 hours.
+        val start = maxOf(firstDay.atStartOfDay(clock.zone).toInstant(), end.minus(STATISTICS_DAYS.toLong(), ChronoUnit.DAYS))
+        val requestURL =
+            "$baseURL/api/v1/public/stats/${url.alias.urlEncode()}?start_date=${start.toString().urlEncode()}" +
+                "&end_date=${end.toString().urlEncode()}&timezone=${clock.zone.id.urlEncode()}"
+        return jsonStatisticsRequest(requestURL, callback) { response -> statisticsOf(response, now, firstDay..LocalDate.now(clock)) }
     }
+
+    override fun getAnalyticsURL(alias: String) = "$baseURL/stats/$alias"
 
     override fun getCreateRequest(
         queue: VolleyQueue,
@@ -121,39 +140,69 @@ sealed class Spoome : OpenProvider {
         }
     }
 
-    private fun requestClicks(
-        queue: VolleyQueue,
-        url: URL,
-        start: Instant,
-        end: Instant,
-        callback: (clicks: Int?) -> Unit,
-    ) {
-        val tag = "GetURLVisitCount_$name"
-        val requestURL =
-            "$baseURL/api/v1/public/stats/${url.alias.urlEncode()}" +
-                "?start_date=${start.toString().urlEncode()}&end_date=${end.toString().urlEncode()}"
-        Log.d(tag, "start request")
-        queue.add(
-            JsonObjectRequest(
-                Request.Method.GET,
-                requestURL,
-                null,
-                { response ->
-                    try {
-                        val clicks = response.getJSONObject("stats").getJSONObject("summary").getInt("total_clicks")
-                        callback(clicks)
-                    } catch (e: JSONException) {
-                        Log.e(tag, "error parsing click count response: ${e.javaClass.simpleName}")
-                        callback(null)
-                    }
-                },
-                { error ->
-                    Log.e(tag, "error: ${error.javaClass.simpleName}, status: ${error.networkResponse?.statusCode}")
-                    callback(null)
-                },
-            ),
+    private fun statisticsOf(
+        response: JSONObject,
+        now: Instant,
+        range: ClosedRange<LocalDate>,
+    ): LinkStatistics {
+        val stats = response.getJSONObject("stats")
+        val summary = stats.optJSONObject("summary") ?: JSONObject()
+        val metrics = stats.optJSONObject("metrics") ?: JSONObject()
+        val isOldLink = response.optString("generation") == "v1"
+        val dailyClicks = metrics.dailyClicks(range)
+        // The plain count of an old link covers its whole life, so it cannot stand in for the count of the range.
+        val hasNoDays = if (isOldLink) dailyClicks == null else metrics.optJSONArray("clicks_by_time")?.length() == 0
+        if (hasNoDays) throw JSONException("no days")
+        return LinkStatistics(
+            fetchedAt = now,
+            total = if (dailyClicks == null) summary.getLong("total_clicks") else dailyClicks.values.sumOf { it.toLong() },
+            dailyClicks = dailyClicks,
+            lastVisit = summary.optStringOrNull("last_click")?.let(::instantOrNull),
+            visitors = if (isOldLink) null else summary.optIntOrNull("unique_clicks"),
+            countries = metrics.counts("country"),
+            referrers = metrics.counts("referrer").map { if (isOldLink) it.copy(name = it.name.replace('_', '.')) else it },
+            devices = metrics.counts("device"),
+            breakdownPeriod = if (isOldLink) ClickCountPeriod.AllTime else ClickCountPeriod.Last90Days,
         )
     }
+
+    /** The days of [range] with clicks, or null if the service changed how it names them. */
+    private fun JSONObject.dailyClicks(range: ClosedRange<LocalDate>): Map<LocalDate, Int>? =
+        try {
+            val days = getJSONArray("clicks_by_time")
+            List(days.length()) { days.getJSONObject(it) }
+                .associate { LocalDate.parse(it.getString("time").take(ISO_DATE_LENGTH)) to it.getInt("clicks") }
+                .filter { (day, clicks) -> clicks > 0 && day in range }
+        } catch (e: JSONException) {
+            unusable("days", e)
+        } catch (e: DateTimeException) {
+            unusable("days", e)
+        }
+
+    private fun instantOrNull(text: String): Instant? =
+        try {
+            OffsetDateTime.parse(text).toInstant()
+        } catch (e: DateTimeException) {
+            unusable("last visit", e)
+        }
+
+    private fun unusable(
+        part: String,
+        e: Exception,
+    ): Nothing? {
+        Log.e("Statistics_$name", "unusable $part: ${e.javaClass.simpleName}")
+        return null
+    }
+
+    private fun JSONObject.counts(dimension: String): List<NamedCount> {
+        val rows = optJSONArray("clicks_by_$dimension") ?: JSONArray()
+        return List(rows.length()) { rows.optJSONObject(it)?.namedCount(dimension) }.filterNotNull()
+    }
+
+    private fun JSONObject.namedCount(dimension: String): NamedCount? =
+        optStringOrNull(dimension)?.let { name -> optIntOrNull("clicks")?.let { NamedCount(name, it) } }
+
+    private fun JSONObject.optIntOrNull(name: String): Int? = (opt(name) as? Number)?.toInt()
 
     private fun handleResponse(
         tag: String,
@@ -254,8 +303,8 @@ sealed class Spoome : OpenProvider {
                 ),
                 ProviderInfo(
                     dev.oneuiproject.oneui.R.drawable.ic_oui_report,
-                    context.getString(R.string.analytics),
-                    context.getString(R.string.analytics_text),
+                    context.getString(R.string.statistics),
+                    context.getString(R.string.statistics_text),
                 ),
             )
     }
@@ -300,8 +349,8 @@ sealed class Spoome : OpenProvider {
                 ),
                 ProviderInfo(
                     dev.oneuiproject.oneui.R.drawable.ic_oui_report,
-                    context.getString(R.string.analytics),
-                    context.getString(R.string.analytics_text),
+                    context.getString(R.string.statistics),
+                    context.getString(R.string.statistics_text),
                 ),
             )
     }

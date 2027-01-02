@@ -68,13 +68,6 @@
             ValueType="Color" />
 
         <Property
-            Comment="RoundedTabLayout selected tab text color"
-            DefaultValue="#252525"
-            DestAttribName="oui_des_rounded_tab_selected_text_color"
-            UID="oneurl-7"
-            ValueRef="1-E"
-            ValueType="TextColor" />
-        <Property
             Comment="RoundedTabLayout unselected tab text color"
             DefaultValue="#949494"
             DestAttribName="oui_des_rounded_tab_unselected_text_color"

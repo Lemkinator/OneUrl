@@ -91,7 +91,7 @@ class BarChartViewTest {
         label: String? = null,
         description: String = "",
         isStrong: Boolean = false,
-    ) = Bar(count, label, isStrong, description)
+    ) = Bar(count.toLong(), label, isStrong, description)
 
     private fun week() = BarChart(listOf(2, 4, 0, 1, 1, 1, 1).mapIndexed { day, count -> bar(count, description = "day $day") })
 

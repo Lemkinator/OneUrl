@@ -36,12 +36,16 @@ import de.lemke.oneurl.R
 import de.lemke.oneurl.data.FakeShortURLClient
 import de.lemke.oneurl.data.URLRepository
 import de.lemke.oneurl.domain.model.Dagd
+import de.lemke.oneurl.domain.model.LinkStatistics
+import de.lemke.oneurl.domain.model.Murl
 import de.lemke.oneurl.domain.model.Spoome
+import de.lemke.oneurl.domain.model.StatisticsResult
 import de.lemke.oneurl.domain.model.URL
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.shouldBe
+import java.time.Instant
 import java.time.ZonedDateTime
 import javax.inject.Inject
 import kotlin.math.abs
@@ -161,10 +165,10 @@ class URLActivityScreenshotTest {
             if (spooMe) {
                 seededUrl.copy(shortURL = "https://spoo.me/seeded2", shortURLProvider = Spoome.Default)
             } else {
-                seededUrl.copy(shortURL = "https://da.gd/seeded2")
+                seededUrl.copy(shortURL = "https://murl.com/seeded2", shortURLProvider = Murl)
             }
         runBlocking { urlRepository.addURL(url) }
-        shortURLClient.visitCounts[url.shortURL] = visits
+        shortURLClient.statisticsResults[url.shortURL] = StatisticsResult.Success(LinkStatistics(Instant.now(), total = visits.toLong()))
         return url
     }
 

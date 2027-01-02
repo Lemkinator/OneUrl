@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Copyright 2023-2026 Leonard Lemke
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+        https://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+-->
+<dev.oneuiproject.oneui.layout.ToolbarLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    app:expanded="false"
+    app:showNavButtonAsBack="true"
+    app:title="@string/statistics">
+
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+        android:id="@+id/statistics_refresh_layout"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:layout_location="main_content">
+
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/statistics_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="10dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:focusable="true"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="18dp"
+                    android:paddingBottom="12dp">
+
+                    <TextView
+                        android:id="@+id/statistics_link_title"
+                        style="@style/Statistics.Title"
+                        android:layout_width="match_parent" />
+
+                    <TextView
+                        android:id="@+id/statistics_link"
+                        style="@style/Statistics.Label"
+                        android:layout_width="match_parent" />
+
+                </LinearLayout>
+
+                <dev.oneuiproject.oneui.widget.RoundedTabLayout
+                    android:id="@+id/statistics_tabs"
+                    android:layout_width="@dimen/statistics_tabs_width"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:theme="@style/ThemeOverlay.OneUrl.Switch" />
+
+                <TextView
+                    android:id="@+id/statistics_notice"
+                    style="@style/Statistics.Label"
+                    android:layout_width="match_parent"
+                    android:paddingHorizontal="18dp"
+                    android:paddingBottom="10dp"
+                    android:visibility="gone" />
+
+                <androidx.appcompat.widget.SeslProgressBar
+                    android:id="@+id/statistics_progress"
+                    style="@style/Widget.AppCompat.ProgressBar"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginVertical="48dp"
+                    android:visibility="gone" />
+
+                <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+                    android:id="@+id/statistics_message"
+                    style="@style/Statistics.Card"
+                    android:gravity="center_horizontal"
+                    android:paddingVertical="28dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/statistics_message_title"
+                        style="@style/Statistics.Title"
+                        android:gravity="center" />
+
+                    <TextView
+                        android:id="@+id/statistics_message_text"
+                        style="@style/Statistics.Row"
+                        android:layout_marginTop="4dp"
+                        android:gravity="center"
+                        android:textColor="@color/commonutils_secondary_text_icon_color" />
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/statistics_try_again"
+                        style="@style/OneUI.ContainedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:text="@string/statistics_try_again" />
+
+                </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+
+                <include
+                    android:id="@+id/statistics_cards"
+                    layout="@layout/view_statistics_cards" />
+
+                <dev.oneuiproject.oneui.widget.BottomTipView
+                    android:id="@+id/statistics_web_page"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone"
+                    app:linkText="@string/statistics_open_web_page"
+                    app:title="@string/tip" />
+
+            </LinearLayout>
+
+        </androidx.core.widget.NestedScrollView>
+
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+</dev.oneuiproject.oneui.layout.ToolbarLayout>

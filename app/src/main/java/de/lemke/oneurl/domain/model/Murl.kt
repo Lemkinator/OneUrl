@@ -24,6 +24,7 @@ import com.android.volley.VolleyError
 import com.android.volley.toolbox.StringRequest
 import de.lemke.oneurl.R
 import de.lemke.oneurl.data.VolleyQueue
+import java.time.Clock
 
 /*
 https://murl.com
@@ -38,12 +39,13 @@ URL is not responding. (the long URL does not answer, e.g. a 404 page)
 429 Too Many Requests (Cloudflare HTML page)
 
  */
-object Murl : OpenProvider {
+object Murl : OpenProvider, StatisticsProvider {
     override val enabled = false // create requests fail with HTTP 403
     override val name = "murl.com"
     override val features = setOf(ProviderFeature.PreviewPage, ProviderFeature.Statistics)
     override val baseURL = "https://murl.com"
     override val apiURL = "$baseURL/api"
+    override val hasDailyClicks = false
 
     override fun getTipsCardTitleAndInfo(context: Context) =
         Pair(
@@ -60,34 +62,19 @@ object Murl : OpenProvider {
             ),
             ProviderInfo(
                 dev.oneuiproject.oneui.R.drawable.ic_oui_report,
-                context.getString(R.string.analytics),
-                context.getString(R.string.analytics_text),
+                context.getString(R.string.statistics),
+                context.getString(R.string.statistics_text),
             ),
         )
 
-    override fun getURLClickCount(
-        queue: VolleyQueue,
+    override fun getStatisticsRequest(
         url: URL,
-        callback: (clicks: Int?) -> Unit,
-    ) {
-        val tag = "GetURLVisitCount_$name"
-        val requestURL = "$baseURL/${url.alias}"
-        Log.d(tag, "start request")
-        queue.add(
-            StringRequest(
-                Request.Method.GET,
-                requestURL,
-                { response ->
-                    @Suppress("StringShouldBeRawString")
-                    val clicks = response.substringAfter("\" title=\"Views\">").substringBefore("</span>").toIntOrNull()
-                    callback(clicks)
-                },
-                { error ->
-                    Log.e(tag, "error: ${error.javaClass.simpleName}, status: ${error.networkResponse?.statusCode}")
-                    callback(null)
-                },
-            ),
-        )
+        clock: Clock,
+        callback: (result: StatisticsResult) -> Unit,
+    ) = textStatisticsRequest("$baseURL/${url.alias}", callback) { response ->
+        @Suppress("StringShouldBeRawString")
+        val views = response.substringAfter("\" title=\"Views\">").substringBefore("</span>")
+        LinkStatistics(fetchedAt = clock.instant(), total = views.toLong())
     }
 
     override fun getCreateRequest(
