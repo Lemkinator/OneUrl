@@ -17,9 +17,6 @@
 package de.lemke.oneurl.ui.statistics
 
 import android.content.res.ColorStateList
-import android.graphics.Typeface
-import android.graphics.Typeface.BOLD
-import android.graphics.Typeface.NORMAL
 import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
@@ -87,16 +84,15 @@ private enum class Device(
 }
 
 /**
- * The library makes a selected tab bold and never takes that back, and lets TalkBack and the keyboard stop twice on each tab. Its tabs have
- * a fixed height, so their text stops to grow at [LARGE_FONT_SCALE].
+ * The library lets TalkBack and the keyboard stop twice on each tab. It also cuts a text that is wider than its tab, so the text stops to
+ * grow at [LARGE_FONT_SCALE]: "30 Tage" in double size needs more than a third of a page that is 320dp wide.
  */
-internal fun TabLayout.emphasizeSelectedTab() {
-    val tabs = (getChildAt(0) as ViewGroup).children.filterIsInstance<ViewGroup>()
-    tabs.forEachIndexed { index, tab ->
+internal fun TabLayout.adaptTabs() {
+    (getChildAt(0) as ViewGroup).children.filterIsInstance<ViewGroup>().forEach { tab ->
         tab.children.forEach { it.isFocusable = false }
-        val text = tab.findViewById<TextView>(android.R.id.text1)
-        text.setTextSize(TypedValue.COMPLEX_UNIT_DIP, TAB_TEXT_SIZE_DP * minOf(resources.configuration.fontScale, LARGE_FONT_SCALE))
-        text.setTypeface(Typeface.create(text.typeface, if (index == selectedTabPosition) BOLD else NORMAL))
+        if (hasLargeFont) {
+            tab.findViewById<TextView>(android.R.id.text1).setTextSize(TypedValue.COMPLEX_UNIT_DIP, TAB_TEXT_SIZE_DP * LARGE_FONT_SCALE)
+        }
     }
 }
 

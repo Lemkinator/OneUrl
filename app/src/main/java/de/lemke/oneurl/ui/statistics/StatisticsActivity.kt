@@ -96,13 +96,10 @@ class StatisticsActivity : AbsFloatingScrollActivity() {
         val tabs = binding.statisticsTabs
         val selected = viewModel.state.value.range
         StatisticsRange.entries.forEach { tabs.addTab(tabs.newTab().setText(texts.days(it.days)), it == selected) }
-        tabs.emphasizeSelectedTab()
+        tabs.adaptTabs()
         tabs.addOnTabSelectedListener(
             object : TabLayout.OnTabSelectedListener {
-                override fun onTabSelected(tab: TabLayout.Tab) {
-                    tabs.emphasizeSelectedTab()
-                    viewModel.selectRange(StatisticsRange.entries[tab.position])
-                }
+                override fun onTabSelected(tab: TabLayout.Tab) = viewModel.selectRange(StatisticsRange.entries[tab.position])
 
                 override fun onTabUnselected(tab: TabLayout.Tab) { /* no-op */ }
 
