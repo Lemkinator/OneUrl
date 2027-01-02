@@ -25,6 +25,9 @@ internal data class AddButtonPlacement(
     val bottom: Float,
     val spaceBelowLinks: Float,
 ) {
+    /** The distance from the bottom of the page to the top edge of the button. */
+    val top: Float get() = bottom + BUTTON_SIZE
+
     companion object {
         private const val BUTTON_SIZE = 56f
         private const val PILL_HEIGHT = 52f

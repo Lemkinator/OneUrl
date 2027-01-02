@@ -28,8 +28,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -255,64 +253,57 @@ class URLDaoTest {
         }
 
     @Test
-    fun `delete by list removes every given row`() =
+    fun `take removes the given rows and returns them in insert order`() =
         runTest {
             val kept = url("https://short.url/keep")
-            val removed = listOf(url("https://short.url/a"), url("https://short.url/b"))
-            dao.insertIfAbsent(kept)
-            removed.forEach { dao.insertIfAbsent(it) }
+            val a = url("https://short.url/a")
+            val b = url("https://short.url/b")
+            listOf(b, kept, a).forEach { dao.insertIfAbsent(it) }
 
-            dao.delete(removed)
+            dao.take(listOf("https://short.url/a", "https://short.url/b", "https://short.url/missing")) shouldBe listOf(b, a)
 
             dao.getAll() shouldBe listOf(kept)
         }
 
-    // URLDao_Impl generates its own concrete override of delete(List<URLDb>) (Room special-cases
-    // @Transaction default methods), so the interface's own default body is only reachable through
-    // a fake that doesn't override it.
     @Test
-    fun `interface default delete by list delegates to per-url delete`() =
+    fun `insertAbsent adds only rows whose short url is not stored`() =
         runTest {
-            val deleted = mutableListOf<String>()
+            val stored = url("https://short.url/a")
+            val added = url("https://short.url/b")
+            dao.insertIfAbsent(stored)
+
+            dao.insertAbsent(listOf(stored.copy(title = "older"), added))
+
+            dao.getAllByInsert() shouldBe listOf(stored, added)
+        }
+
+    // URLDao_Impl generates its own concrete override of each @Transaction default method, so the
+    // interface's own default body is only reachable through a fake that doesn't override it.
+    @Test
+    fun `interface defaults of take and insertAbsent work row by row`() =
+        runTest {
+            val rows = mutableListOf(url("https://short.url/a"), url("https://short.url/b"), url("https://short.url/c"))
             val fakeDao =
-                object : URLDao {
-                    override suspend fun insertIfAbsent(url: URLDb): Long = 0L
+                object : URLDao by dao {
+                    override suspend fun getAllByInsert(): List<URLDb> = rows.toList()
 
-                    override suspend fun insertAll(urls: List<URLDb>) = Unit
-
-                    override suspend fun getURL(shortURL: String): URLDb? = null
-
-                    override suspend fun getByShortURLs(shortURLs: List<String>): List<URLDb> = emptyList()
-
-                    override suspend fun getByProviderContaining(
-                        shortURLProvider: String,
-                        tail: String,
-                    ): List<URLDb> = emptyList()
-
-                    override suspend fun getAll(): List<URLDb> = emptyList()
-
-                    override fun observeAll(): Flow<List<URLDb>> = emptyFlow()
-
-                    override suspend fun update(url: URLDb) = Unit
-
-                    override suspend fun setFavorite(
-                        shortURL: String,
-                        favorite: Boolean,
-                    ) = Unit
-
-                    override suspend fun updateMultiple(urls: List<URLDb>) = Unit
+                    override suspend fun insertIfAbsent(url: URLDb): Long = if (rows.add(url)) 1 else -1
 
                     override suspend fun delete(shortURL: String) {
-                        deleted += shortURL
+                        rows.removeAll { it.shortURL == shortURL }
                     }
 
-                    override suspend fun deleteAll() = Unit
+                    override suspend fun take(shortURLs: List<String>): List<URLDb> = super<URLDao>.take(shortURLs)
+
+                    override suspend fun insertAbsent(urls: List<URLDb>) = super<URLDao>.insertAbsent(urls)
                 }
-            val urls = listOf(url("https://short.url/a"), url("https://short.url/b"))
 
-            fakeDao.delete(urls)
+            val taken = fakeDao.take(listOf("https://short.url/c", "https://short.url/a"))
 
-            deleted shouldContainExactly urls.map { it.shortURL }
+            taken.map { it.shortURL } shouldContainExactly listOf("https://short.url/a", "https://short.url/c")
+            rows.map { it.shortURL } shouldContainExactly listOf("https://short.url/b")
+            fakeDao.insertAbsent(taken)
+            rows.map { it.shortURL } shouldContainExactly listOf("https://short.url/b", "https://short.url/a", "https://short.url/c")
         }
 
     @Test

@@ -31,6 +31,7 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.slot
@@ -48,6 +49,7 @@ class URLViewModelTest : ShouldSpec(
         val url = testUrl(shortURL = "https://short.url/x")
         lateinit var repository: FakeURLRepository
         lateinit var shortURLClient: FakeShortURLClient
+        lateinit var messages: ListMessages
 
         fun newViewModel(shortURL: String? = url.shortURL) =
             URLViewModel(
@@ -56,10 +58,12 @@ class URLViewModelTest : ShouldSpec(
                 SetFavoriteUseCase(repository, UnconfinedTestDispatcher()),
                 DeleteURLUseCase(repository, UnconfinedTestDispatcher()),
                 GetVisitCountUseCase(shortURLClient),
+                messages,
             )
 
         beforeEach {
             repository = FakeURLRepository(listOf(url))
+            messages = ListMessages()
             shortURLClient = FakeShortURLClient().apply { visitCounts[url.shortURL] = 42 }
         }
 
@@ -220,6 +224,19 @@ class URLViewModelTest : ShouldSpec(
 
             viewModel.exit.value shouldBe UrlDetailExit.Deleted
             repository.urls shouldBe emptyList()
+            val message = messages.message.value.shouldBeInstanceOf<ListMessage.LinksDeleted>()
+            repository.restoreURLs(message.deleted)
+            repository.urls shouldBe listOf(url)
+        }
+
+        should("delete reports nothing when another screen has deleted the url already") {
+            val viewModel = newViewModel()
+            repository.deleteURLs(listOf(url))
+
+            viewModel.delete()
+
+            viewModel.exit.value shouldBe UrlDetailExit.Deleted
+            messages.message.value shouldBe ListMessage.None
         }
 
         should("delete is a no-op when no url is loaded") {

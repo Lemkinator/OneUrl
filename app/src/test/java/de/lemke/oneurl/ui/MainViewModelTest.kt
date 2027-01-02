@@ -19,11 +19,14 @@ package de.lemke.oneurl.ui
 import de.lemke.oneurl.data.FakeURLRepository
 import de.lemke.oneurl.domain.DeleteURLUseCase
 import de.lemke.oneurl.domain.ObserveURLsUseCase
+import de.lemke.oneurl.domain.RestoreURLsUseCase
 import de.lemke.oneurl.domain.UpdateURLUseCase
 import de.lemke.oneurl.domain.testUrl
 import dev.oneuiproject.oneui.layout.ToolbarLayout.AllSelectorState
 import io.kotest.core.spec.style.ShouldSpec
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -42,6 +45,8 @@ class MainViewModelTest : ShouldSpec(
                 ObserveURLsUseCase(repository, observeDispatcher),
                 DeleteURLUseCase(repository, UnconfinedTestDispatcher()),
                 UpdateURLUseCase(repository, UnconfinedTestDispatcher()),
+                RestoreURLsUseCase(repository, UnconfinedTestDispatcher()),
+                ListMessages(),
             )
 
         beforeEach {
@@ -172,6 +177,42 @@ class MainViewModelTest : ShouldSpec(
 
             repository.urls shouldBe listOf(url2)
             viewModel.state.value.urls shouldBe listOf(url2)
+        }
+
+        should("delete holds a message that brings the urls back") {
+            val starred = url1.copy(favorite = true)
+            repository = FakeURLRepository(listOf(url3, url2, starred))
+            val viewModel = newViewModel()
+
+            viewModel.delete(listOf(url3, starred))
+
+            val message = viewModel.message.value.shouldBeInstanceOf<ListMessage.LinksDeleted>()
+            message.deleted.count shouldBe 2
+            viewModel.restore(message.deleted)
+            repository.urls shouldContainExactlyInAnyOrder listOf(url3, url2, starred)
+        }
+
+        should("delete of urls that are gone holds no message") {
+            val viewModel = newViewModel()
+
+            viewModel.delete(listOf(url1))
+
+            viewModel.message.value shouldBe ListMessage.None
+        }
+
+        should("onMessageHandled clears only the handled message") {
+            repository = FakeURLRepository(listOf(url2, url1))
+            val viewModel = newViewModel()
+            viewModel.delete(listOf(url1))
+            val first = viewModel.message.value.shouldBeInstanceOf<ListMessage.Content>()
+            viewModel.delete(listOf(url2))
+            val second = viewModel.message.value.shouldBeInstanceOf<ListMessage.Content>()
+
+            viewModel.onMessageHandled(first)
+            viewModel.message.value shouldBe second
+
+            viewModel.onMessageHandled(second)
+            viewModel.message.value shouldBe ListMessage.None
         }
 
         should("setAllSelectorState updates allSelectorState") {

@@ -18,6 +18,7 @@ package de.lemke.oneurl.ui
 
 import android.view.ViewGroup
 import android.widget.EditText
+import androidx.core.view.descendants
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.onView
@@ -153,6 +154,19 @@ class MainActivityScreenshotTest {
     }
 
     @Test
+    fun main_deleted() {
+        seedUrls()
+        launchAndCapture("src/test/screenshots/main_deleted.png") { deleteFirstLink() }
+    }
+
+    @Test
+    @Config(qualifiers = "+de-night")
+    fun main_deleted_dark() {
+        seedUrls()
+        launchAndCapture("src/test/screenshots/main_deleted_dark.png") { deleteFirstLink() }
+    }
+
+    @Test
     @Config(qualifiers = "sw600dp-w960dp-h600dp-land")
     fun main_tablet() {
         seedUrls()
@@ -190,6 +204,14 @@ class MainActivityScreenshotTest {
 
     private fun ActivityScenario<MainActivity>.selectFirstLink() {
         onActivity { it.longClickFirstItem() }
+        idleMainLooper()
+    }
+
+    private fun ActivityScenario<MainActivity>.deleteFirstLink() {
+        selectFirstLink()
+        onActivity { activity ->
+            (activity.window.decorView as ViewGroup).descendants.first { it.id == R.id.menu_item_delete }.performClick()
+        }
         idleMainLooper()
     }
 

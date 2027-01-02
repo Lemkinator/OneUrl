@@ -154,6 +154,11 @@
     <string name="copy_to_clipboard_hint">Long press URLs or QR codes to copy them to the clipboard.</string>
     <string name="no_urls">No URLs</string>
     <string name="no_favorite_urls">No favorite URLs</string>
+    <plurals name="links_deleted">
+        <item quantity="one">%1$d link deleted</item>
+        <item quantity="other">%1$d links deleted</item>
+    </plurals>
+    <string name="undo">Undo</string>
 
     <!--Error-->
     <string name="no_internet">No internet connection available…</string>

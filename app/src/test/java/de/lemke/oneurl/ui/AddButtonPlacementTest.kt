@@ -39,4 +39,8 @@ class AddButtonPlacementTest : ShouldSpec({
         AddButtonPlacement.of(pageWidth = 960f, pillWidth = 341f, pillTop = 68f) shouldBe
             AddButtonPlacement(end = 24f, bottom = 14f, spaceBelowLinks = 0f)
     }
+
+    should("tell where the top edge of the button is") {
+        AddButtonPlacement(end = 24f, bottom = 14f, spaceBelowLinks = 0f).top shouldBe 70f
+    }
 })

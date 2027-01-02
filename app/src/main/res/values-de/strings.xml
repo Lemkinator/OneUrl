@@ -150,6 +150,11 @@
     <string name="copy_to_clipboard_hint">Lange drücken, um URLs oder QR-Codes in die Zwischenablage zu kopieren.</string>
     <string name="no_urls">Keine URLs</string>
     <string name="no_favorite_urls">Keine Favoriten</string>
+    <plurals name="links_deleted">
+        <item quantity="one">%1$d Link gelöscht</item>
+        <item quantity="other">%1$d Links gelöscht</item>
+    </plurals>
+    <string name="undo">Rückgängig</string>
 
     <!--Error-->
     <string name="no_internet">Keine Internetverbindung verfügbar…</string>

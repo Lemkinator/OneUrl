@@ -18,6 +18,8 @@
     <color name="primary_color">#6455B5</color>
     <color name="primary_color_default">@color/primary_color</color>
     <color name="primary_color_themed">@color/primary_color_default</color>
+    <!-- The message bar is dark in both themes. -->
+    <color name="message_action">#B0A5F0</color>
     <color name="removed_link_part">#6B6B70</color>
     <color name="tag_background">#E8E8EC</color>
     <color name="tag_text">#3F3F44</color>

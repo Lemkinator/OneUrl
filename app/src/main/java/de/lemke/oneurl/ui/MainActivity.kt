@@ -37,6 +37,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.widget.SeslScrollable
+import androidx.lifecycle.Lifecycle.State.RESUMED
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ItemTouchHelper.END
 import androidx.recyclerview.widget.ItemTouchHelper.START
@@ -114,6 +115,7 @@ class MainActivity : AbsFloatingScrollActivity() {
         )
     }
 
+    private val messageBar by lazy { ListMessageBar(this, onUndo = viewModel::restore, onHandled = viewModel::onMessageHandled) }
     private val linkCard by lazy { LinkCardDecoration(this) }
     private var hasDrawer = false
 
@@ -258,7 +260,8 @@ class MainActivity : AbsFloatingScrollActivity() {
         }
     }
 
-    private fun collectState() =
+    private fun collectState() {
+        collectState(viewModel.message, minActiveState = RESUMED) { if (it is ListMessage.Content) messageBar.display(it) }
         collectState(viewModel.state) { state ->
             if (!state.isUIReady) return@collectState
             urlAdapter.submitList(state.urls) {
@@ -267,6 +270,7 @@ class MainActivity : AbsFloatingScrollActivity() {
             }
             updateRecyclerView(state.urls)
         }
+    }
 
     private fun revealPending() {
         val shortURL = viewModel.state.value.reveal ?: return
@@ -342,11 +346,12 @@ class MainActivity : AbsFloatingScrollActivity() {
 
     private fun placeAddButton() {
         val density = resources.displayMetrics.density
+        val pillTop = binding.drawerLayout.getBottomOcclusion() / density
         val placement =
             AddButtonPlacement.of(
                 pageWidth = binding.addFabContainer.width / density,
                 pillWidth = resources.getDimension(designR.dimen.oui_des_home_search_view_width) / density,
-                pillTop = binding.drawerLayout.getBottomOcclusion() / density,
+                pillTop = pillTop,
             )
         binding.addFab.updateLayoutParams<MarginLayoutParams> {
             marginEnd = placement.end.dpToPx(resources) - binding.addFabContainer.paddingEnd
@@ -354,6 +359,7 @@ class MainActivity : AbsFloatingScrollActivity() {
         binding.addFabContainer.updateLayoutParams<MarginLayoutParams> {
             bottomMargin = placement.bottom.dpToPx(resources) - binding.addFabContainer.paddingBottom
         }
+        messageBar.clearance = (if (binding.addFab.isVisible) placement.top else pillTop).dpToPx(resources)
         val spaceBelow = placement.spaceBelowLinks.dpToPx(resources)
         if (linkCard.spaceBelow == spaceBelow) return
         linkCard.spaceBelow = spaceBelow

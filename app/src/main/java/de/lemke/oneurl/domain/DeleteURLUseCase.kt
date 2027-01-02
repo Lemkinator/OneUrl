@@ -17,6 +17,7 @@
 package de.lemke.oneurl.domain
 
 import de.lemke.commonutils.di.DefaultDispatcher
+import de.lemke.oneurl.data.DeletedURLs
 import de.lemke.oneurl.data.URLRepository
 import de.lemke.oneurl.domain.model.URL
 import javax.inject.Inject
@@ -27,12 +28,12 @@ class DeleteURLUseCase @Inject constructor(
     private val urlRepository: URLRepository,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) {
-    suspend operator fun invoke(url: URL) =
+    suspend operator fun invoke(url: URL): DeletedURLs =
         withContext(defaultDispatcher) {
             urlRepository.deleteURL(url)
         }
 
-    suspend operator fun invoke(urls: List<URL>) =
+    suspend operator fun invoke(urls: List<URL>): DeletedURLs =
         withContext(defaultDispatcher) {
             urlRepository.deleteURLs(urls)
         }

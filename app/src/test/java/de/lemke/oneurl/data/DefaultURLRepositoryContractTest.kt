@@ -21,7 +21,12 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.lemke.oneurl.data.database.AppDatabase
+import de.lemke.oneurl.data.database.URLDb
+import io.kotest.matchers.shouldBe
+import java.time.ZonedDateTime
+import kotlinx.coroutines.test.runTest
 import org.junit.After
+import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
@@ -36,6 +41,28 @@ class DefaultURLRepositoryContractTest : URLRepositoryContract() {
             .build()
 
     override fun createRepository(): URLRepository = DefaultURLRepository(database.urlDao())
+
+    @Test
+    fun `restoreURLs keeps the name of a provider this version does not know`() =
+        runTest(dispatcher) {
+            val dao = database.urlDao()
+            val repository = createRepository()
+            val row =
+                URLDb(
+                    shortURL = "https://new.example/a",
+                    longURL = "https://example.com",
+                    shortURLProvider = "a later provider",
+                    favorite = true,
+                    title = "title",
+                    description = "description",
+                    added = ZonedDateTime.parse("2026-10-27T10:00+01:00"),
+                )
+            dao.insertIfAbsent(row)
+
+            repository.restoreURLs(repository.deleteURL(repository.getURL(row.shortURL)!!))
+
+            dao.getAll() shouldBe listOf(row)
+        }
 
     @After
     fun closeDatabase() {
