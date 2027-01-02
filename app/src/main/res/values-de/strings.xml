@@ -128,7 +128,6 @@
     <string name="alias_hint">z. B. xyz123</string>
     <string name="description">Beschreibung (optional)</string>
     <string name="description_hint">z. B. Meine Website</string>
-    <string name="nothing_to_paste">Kein Text in der Zwischenablage</string>
     <string name="to_url">Link anzeigen</string>
     <string name="checking_duplicates">Überprüfe auf Duplikate…</string>
     <string name="fetching_title">Rufe Seitentitel ab…</string>

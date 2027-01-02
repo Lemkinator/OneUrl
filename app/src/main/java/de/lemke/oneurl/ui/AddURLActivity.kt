@@ -16,10 +16,8 @@
 
 package de.lemke.oneurl.ui
 
-import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Bundle
-import android.util.Log
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST
@@ -172,21 +170,12 @@ class AddURLActivity : AbsFloatingScrollActivity() {
     private fun paste() {
         val text = clipboardText()
         if (text.isNullOrBlank()) {
-            toast(R.string.nothing_to_paste)
+            toast(R.string.error_clipboard_empty)
         } else {
             binding.editTextURL.setText(text)
             binding.editTextURL.setSelection(binding.editTextURL.length())
         }
     }
-
-    @Suppress("TooGenericExceptionCaught")
-    private fun clipboardText(): String? =
-        try {
-            getSystemService(ClipboardManager::class.java).primaryClip?.run { getItemAt(0).coerceToText(this@AddURLActivity).toString() }
-        } catch (e: Exception) {
-            Log.e(TAG, "could not read the clipboard", e)
-            null
-        }
 
     private fun updateProvider(provider: ShorteningProvider) {
         providerRow.bind(provider) { showProviderInfoBottomSheet(provider) }
@@ -321,7 +310,6 @@ class AddURLActivity : AbsFloatingScrollActivity() {
     }
 
     companion object {
-        private const val TAG = "AddURLActivity"
         private const val COMPACT_SCREEN_WIDTH_DP = 360
         private const val ALREADY_SHORTENED_DIALOG_TAG = "alreadyShortenedDialog"
         private const val ERROR_DIALOG_TAG = "errorDialog"

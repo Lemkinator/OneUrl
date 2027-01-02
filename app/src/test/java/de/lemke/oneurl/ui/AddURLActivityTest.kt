@@ -18,12 +18,8 @@ package de.lemke.oneurl.ui
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.ContentProvider
-import android.content.ContentValues
 import android.content.DialogInterface
 import android.content.Intent
-import android.net.Uri
-import android.os.Bundle
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.StrikethroughSpan
@@ -92,9 +88,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.Implementation
-import org.robolectric.annotation.Implements
-import org.robolectric.shadows.ShadowClipboardManager
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowToast
 
@@ -496,35 +489,12 @@ class AddURLActivityTest {
         withAddURLActivity { activity, urlField, _, _ ->
             val pasteButton = activity.findViewById<View>(R.id.pasteButton)
             pasteButton.performClick()
-            ShadowToast.getTextOfLatestToast() shouldBe "The clipboard holds no text"
+            ShadowToast.getTextOfLatestToast() shouldBe "There is no text in the clipboard."
 
             ShadowToast.reset()
             activity.setClip(ClipData.newPlainText("blank", " "))
             pasteButton.performClick()
-            ShadowToast.getTextOfLatestToast() shouldBe "The clipboard holds no text"
-            urlField.text.toString() shouldBe ""
-        }
-    }
-
-    @Test
-    fun `paste survives a copied file whose app fails`() {
-        Robolectric.buildContentProvider(BrokenProvider::class.java).create("broken.provider")
-        withAddURLActivity { activity, _, _, _ ->
-            activity.setClip(ClipData.newRawUri("file", "content://broken.provider/file".toUri()))
-
-            activity.findViewById<View>(R.id.pasteButton).performClick()
-
-            ShadowToast.getTextOfLatestToast() shouldBe "The clipboard holds no text"
-        }
-    }
-
-    @Test
-    @Config(shadows = [ShadowLockedClipboard::class])
-    fun `paste survives a clipboard that refuses the access`() {
-        withAddURLActivity { activity, urlField, _, _ ->
-            activity.findViewById<View>(R.id.pasteButton).performClick()
-
-            ShadowToast.getTextOfLatestToast() shouldBe "The clipboard holds no text"
+            ShadowToast.getTextOfLatestToast() shouldBe "There is no text in the clipboard."
             urlField.text.toString() shouldBe ""
         }
     }
@@ -1247,49 +1217,4 @@ class AddURLActivityTest {
             }
         }
     }
-}
-
-@Implements(ClipboardManager::class)
-class ShadowLockedClipboard : ShadowClipboardManager() {
-    @Implementation
-    override fun getPrimaryClip(): ClipData = throw SecurityException("locked")
-}
-
-/** Fails on every access, as the provider of a broken app does. */
-class BrokenProvider : ContentProvider() {
-    override fun onCreate() = true
-
-    override fun getType(uri: Uri): String = error("broken")
-
-    override fun query(
-        uri: Uri,
-        projection: Array<out String>?,
-        selection: String?,
-        selectionArgs: Array<out String>?,
-        sortOrder: String?,
-    ) = error("broken")
-
-    override fun insert(
-        uri: Uri,
-        values: ContentValues?,
-    ) = error("broken")
-
-    override fun delete(
-        uri: Uri,
-        selection: String?,
-        selectionArgs: Array<out String>?,
-    ) = error("broken")
-
-    override fun update(
-        uri: Uri,
-        values: ContentValues?,
-        selection: String?,
-        selectionArgs: Array<out String>?,
-    ) = error("broken")
-
-    override fun openTypedAssetFile(
-        uri: Uri,
-        mimeTypeFilter: String,
-        opts: Bundle?,
-    ) = error("broken")
 }

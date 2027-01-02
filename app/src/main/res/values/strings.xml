@@ -132,7 +132,6 @@
     <string name="alias_hint">e.g. xyz123</string>
     <string name="description">Description (optional)</string>
     <string name="description_hint">e.g. My website</string>
-    <string name="nothing_to_paste">The clipboard holds no text</string>
     <string name="to_url">Show link</string>
     <string name="checking_duplicates">Checking for duplicates…</string>
     <string name="fetching_title">Fetching page title…</string>
