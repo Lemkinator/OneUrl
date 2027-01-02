@@ -22,6 +22,7 @@ import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.format.DateFormat
 import android.view.View
+import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import android.view.inputmethod.EditorInfo.IME_ACTION_DONE
 import androidx.appcompat.app.AlertDialog
 import androidx.core.os.bundleOf
@@ -57,6 +58,11 @@ class KeyFragment : Fragment(R.layout.fragment_key) {
         binding.bindGuide(viewModel.service)
         binding.bindInput()
         collectState(viewModel.state) { binding.render(it) }
+    }
+
+    override fun onDestroyView() {
+        hideFromScreenshots(false)
+        super.onDestroyView()
     }
 
     private fun FragmentKeyBinding.bindGuide(service: KeyService) {
@@ -102,6 +108,7 @@ class KeyFragment : Fragment(R.layout.fragment_key) {
 
     private fun FragmentKeyBinding.render(state: KeyUiState) {
         val editing = state as? KeyUiState.Editing
+        hideFromScreenshots(editing != null)
         keyCard.isVisible = state != KeyUiState.Loading
         keyEditor.isVisible = editing != null
         savedKey.isVisible = state is KeyUiState.Saved
@@ -109,6 +116,11 @@ class KeyFragment : Fragment(R.layout.fragment_key) {
         checkKeyAgain.isVisible = editing?.problem != null
         if (editing != null) renderEditor(editing)
         if (state is KeyUiState.Saved) renderSavedKey(state)
+    }
+
+    /** Keeps the readable key out of screenshots and the picture in the recent apps. */
+    private fun hideFromScreenshots(hide: Boolean) {
+        requireActivity().window.setFlags(if (hide) FLAG_SECURE else 0, FLAG_SECURE)
     }
 
     private fun FragmentKeyBinding.renderEditor(state: KeyUiState.Editing) {

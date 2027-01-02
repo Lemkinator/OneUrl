@@ -21,6 +21,7 @@ import android.content.res.Configuration
 import android.os.Parcel
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
 import android.widget.RadioButton
 import android.widget.TextView
 import androidx.core.view.ViewCompat
@@ -459,17 +460,68 @@ class ProviderActivityTest {
             scenario.onActivity { activity ->
                 val pane = activity.findViewById<View>(R.id.key_pane)
                 pane.isVisible shouldBe true
+                activity.blocksScreenshots() shouldBe true
+                activity.findViewById<EditText>(R.id.keyInput).setText("abc123")
 
                 listOf(800 to false, 1280 to true).forEach { (width, shown) ->
-                    val configuration = Configuration(activity.resources.configuration).apply { screenWidthDp = width }
-                    @Suppress("DEPRECATION")
-                    activity.resources.updateConfiguration(configuration, activity.resources.displayMetrics)
-                    activity.onConfigurationChanged(configuration)
+                    activity.changeWidth(width)
+
+                    idleMainLooper()
 
                     pane.isVisible shouldBe shown
+                    activity.blocksScreenshots() shouldBe shown
                 }
+                activity.findViewById<EditText>(R.id.keyInput).text.toString() shouldBe "abc123"
+
+                apiKeys.apiKey = ApiKey.ofOrNull("abc123")
+                idleMainLooper()
+                activity.blocksScreenshots() shouldBe false
+                activity.findViewById<View>(R.id.replaceKey).performClick()
+                idleMainLooper()
+                activity.blocksScreenshots() shouldBe true
+                activity.findViewById<View>(R.id.cancelReplace).performClick()
+                idleMainLooper()
+                activity.findViewById<View>(R.id.savedKey).isVisible shouldBe true
+                activity.blocksScreenshots() shouldBe false
             }
         }
+    }
+
+    @Test
+    fun `a narrow screen that opens at a provider without its key builds no key page`() {
+        userSettings.selectedShortURLProvider = Tly.Default
+        launchProviderActivity(ProviderScreenMode.Select).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.key_pane).isVisible shouldBe false
+                activity.supportFragmentManager.fragments.count { it is KeyFragment } shouldBe 0
+                activity.blocksScreenshots() shouldBe false
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+    fun `a stopped screen takes a width change`() {
+        userSettings.selectedShortURLProvider = Tly.Default
+        launchProviderActivity(ProviderScreenMode.Select).use { scenario ->
+            idleMainLooper()
+            scenario.moveToState(Lifecycle.State.CREATED)
+            scenario.onActivity { it.changeWidth(800) }
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.key_pane).isVisible shouldBe false
+                activity.blocksScreenshots() shouldBe false
+            }
+        }
+    }
+
+    private fun ProviderActivity.changeWidth(widthDp: Int) {
+        val configuration = Configuration(resources.configuration).apply { screenWidthDp = widthDp }
+        @Suppress("DEPRECATION")
+        resources.updateConfiguration(configuration, resources.displayMetrics)
+        onConfigurationChanged(configuration)
     }
 
     private fun ProviderActivity.rows(): List<View> =

@@ -235,6 +235,23 @@ class KeyActivityTest {
     }
 
     @Test
+    fun `screenshots are blocked only while the key field shows`() {
+        withKeyPage { activity ->
+            activity.blocksScreenshots().shouldBeTrue()
+
+            activity.keyInput().setText(STORED_KEY)
+            activity.click(R.id.checkKey)
+            activity.blocksScreenshots().shouldBeFalse()
+
+            activity.click(R.id.replaceKey)
+            activity.blocksScreenshots().shouldBeTrue()
+
+            activity.click(R.id.cancelReplace)
+            activity.blocksScreenshots().shouldBeFalse()
+        }
+    }
+
+    @Test
     fun `a short stored key shows no part of itself`() {
         apiKeys.apiKey = ApiKey.ofOrNull("abc123")
         withKeyPage { activity ->

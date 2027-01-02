@@ -26,7 +26,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.core.widget.SeslScrollable
-import androidx.fragment.app.commit
+import androidx.fragment.app.commitNow
 import androidx.lifecycle.Lifecycle.State.RESUMED
 import androidx.recyclerview.widget.LinearLayoutManager
 import dagger.hilt.android.AndroidEntryPoint
@@ -92,10 +92,19 @@ class ProviderActivity : AbsFloatingScrollActivity() {
 
     private fun renderKeyPane(service: KeyService?) {
         binding.keyPane.isVisible = service != null && hasRoomForKeyPane
-        if (service == null || !hasRoomForKeyPane) return
+        if (service == null) return
         binding.keyPaneTitle.text = getString(R.string.set_up_service, service.title)
-        if (supportFragmentManager.findFragmentByTag(service.name) == null) {
-            supportFragmentManager.commit { replace(R.id.key_content, KeyFragment.newInstance(service), service.name) }
+        val page = supportFragmentManager.findFragmentByTag(service.name)
+        when {
+            // Now, because a second render before a posted commit would add a second page.
+            page == null && hasRoomForKeyPane -> {
+                supportFragmentManager.commitNow { replace(R.id.key_content, KeyFragment.newInstance(service), service.name) }
+            }
+
+            page != null && page.isDetached == hasRoomForKeyPane -> {
+                // A page without room gives up its view, and with it the ban on screenshots; its typed key stays.
+                supportFragmentManager.commitNow { if (hasRoomForKeyPane) attach(page) else detach(page) }
+            }
         }
     }
 
