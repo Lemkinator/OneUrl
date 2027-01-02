@@ -92,6 +92,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowToast
 
+private const val TEXT_LINE_HEIGHT = 24
+
 private val SWITCHES =
     listOf(R.id.findLinkInTextSwitch, R.id.unwrapRedirectsSwitch, R.id.removeTrackingSwitch, R.id.removeAffiliateCodesSwitch)
 
@@ -150,6 +152,31 @@ class AddURLActivityTest {
             button.bottom shouldBeLessThanOrEqual activity.window.decorView.height - KEYBOARD_HEIGHT
             urlField.hasFocus() shouldBe true
             urlField.boundsInWindow().bottom shouldBeLessThanOrEqual button.top
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land", shadows = [ShadowActiveInputMethod::class])
+    fun `every field stays above the add button when it gets the focus in landscape`() {
+        withAddURLActivity { activity, _, _, _ ->
+            activity.showKeyboard()
+            listOf(R.id.textInputLayoutAlias, R.id.textInputLayoutDescription, R.id.textInputLayoutURL).forEach { id ->
+                val layout = activity.findViewById<TextInputLayout>(id)
+                layout.editText!!.requestFocus()
+                idleMainLooper()
+
+                layout.shouldBeReadable(activity)
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land", shadows = [ShadowActiveInputMethod::class])
+    fun `the focused field stays on the page when the keyboard opens in landscape`() {
+        withAddURLActivity { activity, _, _, _ ->
+            activity.showKeyboard()
+
+            activity.findViewById<TextInputLayout>(R.id.textInputLayoutURL).shouldBeReadable(activity)
         }
     }
 
@@ -1056,6 +1083,13 @@ class AddURLActivityTest {
             idleMainLooper()
             shortURLClient.created.single().longURL shouldBe "https://example.com/a?utm_source=x"
         }
+    }
+
+    /** The bars leave less room than one field, so its text line is what has to stay free. */
+    private fun TextInputLayout.shouldBeReadable(activity: AddURLActivity) {
+        boundsInWindow().bottom shouldBeLessThanOrEqual activity.findViewById<View>(R.id.addUrlFooterContainer).boundsInWindow().top
+        editText!!.boundsInWindow().bottom shouldBeGreaterThanOrEqual
+            activity.findViewById<View>(R.id.form).boundsInWindow().top + TEXT_LINE_HEIGHT
     }
 
     private fun AddURLActivity.setClip(clip: ClipData) = getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)

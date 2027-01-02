@@ -62,6 +62,13 @@ class AddURLActivity : AbsFloatingScrollActivity() {
     private lateinit var binding: ActivityAddUrlBinding
     private val providerRow by lazy { ProviderRow(binding.providerSelection) }
     private val viewModel: AddURLViewModel by viewModels()
+    private val inputLayouts by lazy {
+        listOf(
+            binding.textInputLayoutURL,
+            binding.textInputLayoutAlias,
+            binding.textInputLayoutDescription,
+        )
+    }
     private var isInitialized = false
     private var renderedLink: ProcessedURL? = null
 
@@ -131,9 +138,29 @@ class AddURLActivity : AbsFloatingScrollActivity() {
         binding.editTextAlias.addTextChangedListener { text -> viewModel.onAliasChanged(text.toString()) }
         binding.editTextDescription.addTextChangedListener { text -> viewModel.onDescriptionChanged(text.toString()) }
         binding.pasteButton.setOnClickListener { paste() }
+        binding.form.viewTreeObserver.addOnGlobalFocusChangeListener { _, _ -> revealFocusedFieldAfterLayout() }
+        binding.form.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (bottom - top != oldBottom - oldTop) revealFocusedFieldAfterLayout()
+        }
         initCleaningSwitches()
         binding.providerSelection.onSingleLaunchClick { singleLaunchActivity(ProviderActivity.intent(this, ProviderScreenMode.Select)) }
     }
+
+    private fun revealFocusedFieldAfterLayout() {
+        binding.form.post(::revealFocusedField)
+    }
+
+    /** With the keyboard open in landscape less than one field stays free, and One UI then leaves the field under a bar or off the page. */
+    private fun revealFocusedField() {
+        val field = inputLayouts.firstOrNull { it.hasFocus() } ?: return
+        val belowButtonTop = field.bottomInWindow() - binding.addUrlFooterContainer.topInWindow()
+        val belowPageTop = field.topInWindow() - binding.form.topInWindow()
+        binding.form.scrollBy(0, belowButtonTop.coerceAtLeast(belowPageTop.coerceAtMost(0)))
+    }
+
+    private fun View.topInWindow(): Int = IntArray(2).also(::getLocationInWindow)[1]
+
+    private fun View.bottomInWindow(): Int = topInWindow() + height
 
     private fun paste() {
         val text = clipboardText()
