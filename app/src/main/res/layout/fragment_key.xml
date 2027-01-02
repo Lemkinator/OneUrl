@@ -181,7 +181,7 @@
                 android:layout_marginTop="8dp"
                 android:accessibilityLiveRegion="polite"
                 android:text="@string/error_key_not_removed"
-                android:textColor="@color/oui_des_functional_red_color"
+                android:textColor="@color/key_remove"
                 android:textSize="15sp"
                 android:visibility="gone" />
 
@@ -208,7 +208,7 @@
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
                     android:text="@string/remove"
-                    android:textColor="@color/oui_des_functional_red_color" />
+                    android:textColor="@color/key_remove" />
 
             </LinearLayout>
 

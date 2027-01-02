@@ -28,4 +28,5 @@
     <color name="tag_page_background">#FCE3C4</color>
     <color name="tag_page_text">#7A4200</color>
     <color name="key_works">#2B7547</color>
+    <color name="key_remove">@color/oui_des_functional_red_color</color>
 </resources>
