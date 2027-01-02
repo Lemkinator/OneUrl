@@ -92,6 +92,9 @@ import org.robolectric.Robolectric
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.shadows.ShadowClipboardManager
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowToast
 
@@ -512,6 +515,17 @@ class AddURLActivityTest {
             activity.findViewById<View>(R.id.pasteButton).performClick()
 
             ShadowToast.getTextOfLatestToast() shouldBe "The clipboard holds no text"
+        }
+    }
+
+    @Test
+    @Config(shadows = [ShadowLockedClipboard::class])
+    fun `paste survives a clipboard that refuses the access`() {
+        withAddURLActivity { activity, urlField, _, _ ->
+            activity.findViewById<View>(R.id.pasteButton).performClick()
+
+            ShadowToast.getTextOfLatestToast() shouldBe "The clipboard holds no text"
+            urlField.text.toString() shouldBe ""
         }
     }
 
@@ -1233,6 +1247,12 @@ class AddURLActivityTest {
             }
         }
     }
+}
+
+@Implements(ClipboardManager::class)
+class ShadowLockedClipboard : ShadowClipboardManager() {
+    @Implementation
+    override fun getPrimaryClip(): ClipData = throw SecurityException("locked")
 }
 
 /** Fails on every access, as the provider of a broken app does. */

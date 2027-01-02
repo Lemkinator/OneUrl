@@ -313,7 +313,7 @@ class MainActivity : AbsFloatingScrollActivity() {
                 intent.action == ACTION_PROCESS_TEXT -> intent.getCharSequenceExtra(EXTRA_PROCESS_TEXT)
                 else -> null
             }
-        return text?.toString()?.ifBlank { null }
+        return text?.takeUnless(CharSequence::isBlank)?.toString()
     }
 
     private fun openAddUrl(
@@ -376,7 +376,7 @@ class MainActivity : AbsFloatingScrollActivity() {
         binding.addFabContainer.updateLayoutParams<MarginLayoutParams> {
             bottomMargin = placement.bottom.dpToPx(resources) - binding.addFabContainer.paddingBottom
         }
-        messageBar.clearance = (if (binding.addFab.isVisible) placement.top else pillTop).dpToPx(resources)
+        messageBar.floatAbove((if (binding.addFab.isVisible) placement.top else pillTop).dpToPx(resources))
         val spaceBelow = placement.spaceBelowLinks.dpToPx(resources)
         if (linkCard.spaceBelow == spaceBelow) return
         linkCard.spaceBelow = spaceBelow

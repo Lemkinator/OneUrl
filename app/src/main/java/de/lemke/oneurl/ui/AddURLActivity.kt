@@ -288,11 +288,8 @@ class AddURLActivity : AbsFloatingScrollActivity() {
     }
 
     private fun focusRejectedField() {
-        val state = viewModel.state.value
-        when {
-            state.linkError != null -> binding.editTextURL.requestFocus()
-            state.aliasError != null -> binding.editTextAlias.requestFocus()
-        }
+        val field = if (viewModel.state.value.linkError != null) binding.editTextURL else binding.editTextAlias
+        field.requestFocus()
     }
 
     private fun renderInputErrors(state: AddUrlUiState) {

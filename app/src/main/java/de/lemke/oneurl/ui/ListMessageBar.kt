@@ -29,7 +29,7 @@ import de.lemke.oneurl.data.DeletedURLs
 import dev.oneuiproject.oneui.ktx.dpToPx
 import com.google.android.material.R as materialR
 
-/** Shows a [ListMessage.Content] in a bar that floats above the [clearance] pixels at the bottom of the page. */
+/** Shows a [ListMessage.Content] in a bar that floats above the controls at the bottom of the page, see [floatAbove]. */
 internal class ListMessageBar(
     private val activity: Activity,
     private val onUndo: (DeletedURLs) -> Unit,
@@ -37,12 +37,12 @@ internal class ListMessageBar(
 ) {
     private var shownMessage: ListMessage.Content? = null
     private var shownSnackbar: Snackbar? = null
+    private var clearance = 0
 
-    var clearance = 0
-        set(value) {
-            field = value
-            shownSnackbar?.keepClear()
-        }
+    fun floatAbove(clearance: Int) {
+        this.clearance = clearance
+        shownSnackbar?.keepClear()
+    }
 
     fun display(message: ListMessage.Content) {
         if (message === shownMessage) return
