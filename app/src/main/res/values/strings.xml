@@ -85,6 +85,7 @@
     <string name="check_and_save">Check and save</string>
     <string name="check_again">Check again</string>
     <string name="checking_key">Checking…</string>
+    <string name="hidden_key" translatable="false">•••••••••••• %1$s</string>
     <string name="key_saved">Saved</string>
     <string name="key_works">Works · checked at %1$s</string>
     <string name="key_saved_spoken">Saved key</string>

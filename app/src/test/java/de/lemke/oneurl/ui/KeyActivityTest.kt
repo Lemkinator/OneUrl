@@ -335,6 +335,19 @@ class KeyActivityTest {
         }
     }
 
+    @Test
+    fun `clearing the typed key offers paste again`() {
+        withKeyPage { activity ->
+            activity.keyInput().setText("abc123")
+            activity.isShown(R.id.pasteKey).shouldBeFalse()
+
+            activity.keyInput().setText("")
+
+            activity.keyInput().text.toString() shouldBe ""
+            activity.isShown(R.id.pasteKey).shouldBeTrue()
+        }
+    }
+
     private fun clipboard(): ClipboardManager =
         ApplicationProvider.getApplicationContext<Context>().getSystemService(ClipboardManager::class.java)
 

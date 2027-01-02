@@ -135,7 +135,7 @@ class KeyFragment : Fragment(R.layout.fragment_key) {
     }
 
     private fun FragmentKeyBinding.renderSavedKey(state: KeyUiState.Saved) {
-        savedKeyText.text = "$HIDDEN_CHARACTERS ${state.ending}".trim()
+        savedKeyText.text = getString(R.string.hidden_key, state.ending).trim()
         savedKeyText.contentDescription =
             if (state.ending.isEmpty()) getString(R.string.key_saved_spoken) else getString(R.string.key_ends_with, state.ending)
         savedKeyState.text =
@@ -147,7 +147,6 @@ class KeyFragment : Fragment(R.layout.fragment_key) {
     }
 
     companion object {
-        private const val HIDDEN_CHARACTERS = "••••••••••••"
         private const val REMOVE_DIALOG_TAG = "removeKeyDialog"
 
         fun newInstance(service: KeyService): KeyFragment =
