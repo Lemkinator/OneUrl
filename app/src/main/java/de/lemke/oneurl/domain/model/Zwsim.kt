@@ -94,16 +94,13 @@ object Zwsim :
         return jsonStatisticsRequest("$apiURL/$short/stats", callback) { response ->
             val list = response.getJSONArray("visits")
             val visits = List(list.length()) { Instant.parse(list.getString(it)) }
-            val firstDay = LocalDate.now(clock).minusDays(STATISTICS_DAYS - 1L)
+            val today = LocalDate.now(clock)
+            val firstDay = today.minusDays(STATISTICS_DAYS - 1L)
+            val days = visits.map { it.atZone(clock.zone).toLocalDate() }.filter { it >= firstDay }
             LinkStatistics(
                 fetchedAt = clock.instant(),
                 total = visits.size.toLong(),
-                dailyClicks =
-                    visits
-                        .map { it.atZone(clock.zone).toLocalDate() }
-                        .filter { it >= firstDay }
-                        .groupingBy { it }
-                        .eachCount(),
+                dailyClicks = DailyClicks(today, days.groupingBy { it }.eachCount()),
                 lastVisit = visits.maxOrNull(),
             )
         }

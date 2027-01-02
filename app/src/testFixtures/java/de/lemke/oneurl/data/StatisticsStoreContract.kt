@@ -17,6 +17,7 @@
 package de.lemke.oneurl.data
 
 import de.lemke.oneurl.domain.model.ClickCountPeriod
+import de.lemke.oneurl.domain.model.DailyClicks
 import de.lemke.oneurl.domain.model.LinkStatistics
 import de.lemke.oneurl.domain.model.NamedCount
 import io.kotest.matchers.shouldBe
@@ -32,7 +33,11 @@ abstract class StatisticsStoreContract {
         LinkStatistics(
             fetchedAt = Instant.parse("2027-01-01T17:20:30.123Z"),
             total = 2,
-            dailyClicks = mapOf(LocalDate.parse("2026-12-31") to 1, LocalDate.parse("2027-01-01") to 1),
+            dailyClicks =
+                DailyClicks(
+                    lastDay = LocalDate.parse("2027-01-02"),
+                    clicks = mapOf(LocalDate.parse("2026-12-31") to 1, LocalDate.parse("2027-01-01") to 1),
+                ),
             lastVisit = Instant.parse("2027-01-01T17:00:00Z"),
             visitors = 1,
             countries = listOf(NamedCount("DE", 1), NamedCount("XX", 1)),

@@ -94,13 +94,14 @@ sealed class Spoome :
     ): Request<*> {
         val now = clock.instant()
         val end = now.truncatedTo(ChronoUnit.MILLIS)
-        val firstDay = LocalDate.now(clock).minusDays(STATISTICS_DAYS - 1L)
+        val today = LocalDate.now(clock)
+        val firstDay = today.minusDays(STATISTICS_DAYS - 1L)
         // The start of the first day is more than 90 days ago when one of the days has 25 hours.
         val start = maxOf(firstDay.atStartOfDay(clock.zone).toInstant(), end.minus(STATISTICS_DAYS.toLong(), ChronoUnit.DAYS))
         val requestURL =
             "$baseURL/api/v1/public/stats/${url.alias.urlEncode()}?start_date=${start.toString().urlEncode()}" +
                 "&end_date=${end.toString().urlEncode()}&timezone=${clock.zone.id.urlEncode()}"
-        return jsonStatisticsRequest(requestURL, callback) { response -> statisticsOf(response, now, firstDay..LocalDate.now(clock)) }
+        return jsonStatisticsRequest(requestURL, callback) { response -> statisticsOf(response, now, firstDay..today) }
     }
 
     override fun getAnalyticsURL(alias: String) = "$baseURL/stats/$alias"
@@ -155,7 +156,7 @@ sealed class Spoome :
         if (hasNoDays) throw JSONException("no days")
         return LinkStatistics(
             fetchedAt = now,
-            total = if (dailyClicks == null) summary.getLong("total_clicks") else dailyClicks.values.sumOf { it.toLong() },
+            total = if (dailyClicks == null) summary.getLong("total_clicks") else dailyClicks.clicks.values.sumOf { it.toLong() },
             dailyClicks = dailyClicks,
             lastVisit = summary.optStringOrNull("last_click")?.let(::instantOrNull),
             visitors = if (isOldLink) null else summary.optIntOrNull("unique_clicks"),
@@ -166,13 +167,15 @@ sealed class Spoome :
         )
     }
 
-    /** The days of [range] with clicks, or null if the service changed how it names them. */
-    private fun JSONObject.dailyClicks(range: ClosedRange<LocalDate>): Map<LocalDate, Int>? =
+    /** The clicks in [range], or null if the service changed how it names the days. */
+    private fun JSONObject.dailyClicks(range: ClosedRange<LocalDate>): DailyClicks? =
         try {
             val days = getJSONArray("clicks_by_time")
-            List(days.length()) { days.getJSONObject(it) }
-                .associate { LocalDate.parse(it.getString("time").take(ISO_DATE_LENGTH)) to it.getInt("clicks") }
-                .filter { (day, clicks) -> clicks > 0 && day in range }
+            val clicks =
+                List(days.length()) { days.getJSONObject(it) }
+                    .associate { LocalDate.parse(it.getString("time").take(ISO_DATE_LENGTH)) to it.getInt("clicks") }
+                    .filter { (day, count) -> count > 0 && day in range }
+            DailyClicks(range.endInclusive, clicks)
         } catch (e: JSONException) {
             unusable("days", e)
         } catch (e: DateTimeException) {

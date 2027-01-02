@@ -123,7 +123,7 @@ class StatisticsActivityScreenshotTest {
         capture("statistics_zwsim_week", sampleCounts(), StatisticsRange.Week, sampleUrl(Zwsim, "https://zws.im/%F3%A0%81%AD", title = ""))
 
     @Test
-    fun statistics_empty() = capture("statistics_empty", LinkStatistics(SAMPLE_NOW, total = 0, dailyClicks = emptyMap()))
+    fun statistics_empty() = capture("statistics_empty", sampleWithoutClicks())
 
     @Test
     fun statistics_error() = capture("statistics_error", statistics = null)

@@ -46,6 +46,7 @@ import de.lemke.oneurl.data.FakeShortURLClient
 import de.lemke.oneurl.data.FakeStatisticsStore
 import de.lemke.oneurl.data.URLRepository
 import de.lemke.oneurl.di.ClockModule
+import de.lemke.oneurl.domain.model.DailyClicks
 import de.lemke.oneurl.domain.model.LinkStatistics
 import de.lemke.oneurl.domain.model.NamedCount
 import de.lemke.oneurl.domain.model.Spoome
@@ -234,6 +235,20 @@ class StatisticsActivityTest {
         }
 
     @Test
+    fun `numbers from a time zone that was a day ahead keep their newest day`() {
+        val tomorrow = SAMPLE_DAY.plusDays(1)
+        store.statistics[url.shortURL] = sampleStatistics().copy(dailyClicks = DailyClicks(tomorrow, mapOf(tomorrow to 4)))
+
+        withPage { page ->
+            client.statisticsRequests.size shouldBe 0
+            page.clicks(R.id.number) shouldBe "4"
+            page.chart.chart.bars
+                .last()
+                .description shouldBe "Sat, Jan 2, 4 clicks"
+        }
+    }
+
+    @Test
     fun `a tapped bar shows its day until the next tap`() =
         withPage { page ->
             page.chart.onBarClick(27)
@@ -339,7 +354,7 @@ class StatisticsActivityTest {
 
     @Test
     fun `a link without any visit asks to share it`() {
-        answerWith(LinkStatistics(SAMPLE_NOW, total = 0, dailyClicks = emptyMap()))
+        answerWith(sampleWithoutClicks())
 
         withPage { page ->
             page.text(R.id.statistics_message_title) shouldBe "No clicks yet"
@@ -351,7 +366,7 @@ class StatisticsActivityTest {
 
     @Test
     fun `a link whose last visit is long ago shows its cards`() {
-        answerWith(LinkStatistics(SAMPLE_NOW, total = 0, dailyClicks = emptyMap(), lastVisit = SAMPLE_NOW - Duration.ofDays(200)))
+        answerWith(sampleWithoutClicks().copy(lastVisit = SAMPLE_NOW - Duration.ofDays(200)))
 
         withPage { page ->
             page.clicks(R.id.number) shouldBe "0"

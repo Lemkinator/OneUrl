@@ -50,7 +50,7 @@ class StatisticsTexts(
     private val dayWithWeekdayFormat = dateFormat("EEEdMMM")
     private val weekdayFormat = dateFormat("EEE")
 
-    val zone: ZoneId get() = clock.zone
+    private val zone: ZoneId get() = clock.zone
     val others: String get() = context.getString(R.string.statistics_others)
 
     fun number(count: Long): String = numberFormat.format(count)

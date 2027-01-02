@@ -49,6 +49,7 @@ import org.robolectric.annotation.Config
 
 private val NOW = Instant.parse("2027-01-01T17:20:30.123456Z")
 private val CLOCK = Clock.fixed(NOW, ZoneId.of("Europe/Berlin"))
+private val TODAY = LocalDate.parse("2027-01-01")
 private val NO_ANSWER = StatisticsResult.Failure(StatisticsError.NoAnswer)
 
 /** The responses are built from the public source code of spoo.me and zws.im and the notes in the provider files, not recorded. */
@@ -117,7 +118,7 @@ class StatisticsProviderTest {
                 LinkStatistics(
                     fetchedAt = NOW,
                     total = 42,
-                    dailyClicks = mapOf(LocalDate.parse("2027-01-01") to 42),
+                    dailyClicks = DailyClicks(TODAY, mapOf(TODAY to 42)),
                     lastVisit = Instant.parse("2027-01-01T17:20:00.5Z"),
                     visitors = 31,
                     countries = listOf(NamedCount("DE", 30), NamedCount("XX", 12)),
@@ -134,7 +135,7 @@ class StatisticsProviderTest {
         val statistics = (answer(Spoome.Default, body) as StatisticsResult.Success).statistics
 
         statistics.total shouldBe 2L
-        statistics.dailyClicks shouldBe mapOf(LocalDate.parse("2026-10-04") to 2)
+        statistics.dailyClicks shouldBe DailyClicks(TODAY, mapOf(LocalDate.parse("2026-10-04") to 2))
         statistics.visitors shouldBe null
         statistics.lastVisit shouldBe null
         statistics.referrers.map { it.name } shouldBe listOf("Direct", "google.com")
@@ -196,7 +197,7 @@ class StatisticsProviderTest {
         val statistics = (answer(Spoome.Default, body) as StatisticsResult.Success).statistics
 
         statistics.total shouldBe 2L
-        statistics.dailyClicks shouldBe mapOf(LocalDate.parse("2027-01-01") to 2)
+        statistics.dailyClicks shouldBe DailyClicks(TODAY, mapOf(TODAY to 2))
     }
 
     @Test
@@ -278,7 +279,7 @@ class StatisticsProviderTest {
                 LinkStatistics(
                     fetchedAt = NOW,
                     total = 4,
-                    dailyClicks = mapOf(LocalDate.parse("2026-12-31") to 1, LocalDate.parse("2027-01-01") to 2),
+                    dailyClicks = DailyClicks(TODAY, mapOf(LocalDate.parse("2026-12-31") to 1, TODAY to 2)),
                     lastVisit = Instant.parse("2027-01-01T17:20:00Z"),
                 ),
             )
@@ -287,7 +288,7 @@ class StatisticsProviderTest {
     @Test
     fun `zws_im tells that a link had no visit`() {
         answer(Zwsim, """{"visits":[]}""") shouldBe
-            StatisticsResult.Success(LinkStatistics(fetchedAt = NOW, total = 0, dailyClicks = emptyMap()))
+            StatisticsResult.Success(LinkStatistics(fetchedAt = NOW, total = 0, dailyClicks = DailyClicks(TODAY, emptyMap())))
     }
 
     @Test

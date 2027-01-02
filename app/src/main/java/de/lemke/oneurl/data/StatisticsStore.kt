@@ -21,6 +21,7 @@ import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import de.lemke.commonutils.di.IoDispatcher
 import de.lemke.oneurl.domain.model.ClickCountPeriod
+import de.lemke.oneurl.domain.model.DailyClicks
 import de.lemke.oneurl.domain.model.LinkStatistics
 import de.lemke.oneurl.domain.model.NamedCount
 import java.io.File
@@ -103,13 +104,19 @@ class FileStatisticsStore @Inject constructor(
 private data class StoredStatistics(
     val fetchedAt: String,
     val total: Long,
-    val dailyClicks: Map<String, Int>?,
+    val dailyClicks: StoredDays?,
     val lastVisit: String?,
     val visitors: Int?,
     val countries: List<StoredCount>,
     val referrers: List<StoredCount>,
     val devices: List<StoredCount>,
     val breakdownPeriod: ClickCountPeriod,
+)
+
+@Serializable
+private data class StoredDays(
+    val lastDay: String,
+    val clicks: Map<String, Int>,
 )
 
 @Serializable
@@ -122,7 +129,7 @@ private fun LinkStatistics.toStored() =
     StoredStatistics(
         fetchedAt = fetchedAt.toString(),
         total = total,
-        dailyClicks = dailyClicks?.mapKeys { (day, _) -> day.toString() },
+        dailyClicks = dailyClicks?.run { StoredDays(lastDay.toString(), clicks.mapKeys { (day, _) -> day.toString() }) },
         lastVisit = lastVisit?.toString(),
         visitors = visitors,
         countries = countries.toStored(),
@@ -135,7 +142,7 @@ private fun StoredStatistics.toDomain() =
     LinkStatistics(
         fetchedAt = Instant.parse(fetchedAt),
         total = total,
-        dailyClicks = dailyClicks?.mapKeys { (day, _) -> LocalDate.parse(day) },
+        dailyClicks = dailyClicks?.run { DailyClicks(LocalDate.parse(lastDay), clicks.mapKeys { (day, _) -> LocalDate.parse(day) }) },
         lastVisit = lastVisit?.let(Instant::parse),
         visitors = visitors,
         countries = countries.toDomain(),

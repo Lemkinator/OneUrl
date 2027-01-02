@@ -16,6 +16,7 @@
 
 package de.lemke.oneurl.ui.statistics
 
+import de.lemke.oneurl.domain.model.DailyClicks
 import de.lemke.oneurl.domain.model.LinkStatistics
 import de.lemke.oneurl.domain.model.NamedCount
 import de.lemke.oneurl.domain.model.ShortURLProvider
@@ -28,6 +29,7 @@ import java.time.ZonedDateTime
 
 internal val SAMPLE_NOW: Instant = Instant.parse("2027-01-01T18:20:00Z")
 internal val SAMPLE_CLOCK: Clock = Clock.fixed(SAMPLE_NOW, ZoneOffset.UTC)
+internal val SAMPLE_DAY: LocalDate = LocalDate.parse("2027-01-01")
 
 /** The days of the drawing: a count for each of the last 30 days, then weeks with a few clicks. */
 private val CLICKS =
@@ -52,9 +54,15 @@ internal fun sampleCounts() =
     LinkStatistics(
         fetchedAt = SAMPLE_NOW,
         total = CLICKS.sum().toLong(),
-        dailyClicks = CLICKS.mapIndexed { daysAgo, clicks -> LocalDate.now(SAMPLE_CLOCK).minusDays(daysAgo.toLong()) to clicks }.toMap(),
+        dailyClicks =
+            DailyClicks(
+                lastDay = SAMPLE_DAY,
+                clicks = CLICKS.mapIndexed { daysAgo, clicks -> SAMPLE_DAY.minusDays(daysAgo.toLong()) to clicks }.toMap(),
+            ),
         lastVisit = SAMPLE_NOW,
     )
+
+internal fun sampleWithoutClicks() = LinkStatistics(SAMPLE_NOW, total = 0, dailyClicks = DailyClicks(SAMPLE_DAY, emptyMap()))
 
 internal fun sampleStatistics() =
     sampleCounts().copy(

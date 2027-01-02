@@ -18,7 +18,6 @@ package de.lemke.oneurl.domain.model
 
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 
 /** How many days before the day of a request the daily clicks reach back, that day included. */
 const val STATISTICS_DAYS = 90
@@ -27,35 +26,38 @@ const val STATISTICS_DAYS = 90
  * What a service told about the visits of a link at [fetchedAt]. [total] covers the provider's [ShortURLProvider.clickCountPeriod],
  * [countries], [referrers] and [devices] cover [breakdownPeriod].
  *
- * @property dailyClicks The clicks of the last [STATISTICS_DAYS] days; a day without an entry had none. Null if the
- * service only counts or its days are unreadable.
+ * @property dailyClicks Null if the service only counts or its days are unreadable.
  * @property visitors The different visitors in the last [STATISTICS_DAYS] days, null if the service does not tell.
  */
 data class LinkStatistics(
     val fetchedAt: Instant,
     val total: Long,
-    val dailyClicks: Map<LocalDate, Int>? = null,
+    val dailyClicks: DailyClicks? = null,
     val lastVisit: Instant? = null,
     val visitors: Int? = null,
     val countries: List<NamedCount> = emptyList(),
     val referrers: List<NamedCount> = emptyList(),
     val devices: List<NamedCount> = emptyList(),
     val breakdownPeriod: ClickCountPeriod = ClickCountPeriod.Last90Days,
+)
+
+/**
+ * The [clicks] of the last [STATISTICS_DAYS] days up to [lastDay]; a day without an entry had none. [lastDay] is the day of the request
+ * where the device was then, so the days still fit after a change of the time zone.
+ */
+data class DailyClicks(
+    val lastDay: LocalDate,
+    val clicks: Map<LocalDate, Int>,
 ) {
-    /** The clicks of [range] up to the day of [fetchedAt] in [zone], oldest first. The first period can be shorter than the others. */
-    fun clicksIn(
-        range: StatisticsRange,
-        zone: ZoneId,
-    ): List<PeriodClicks> {
-        val lastDay = fetchedAt.atZone(zone).toLocalDate()
-        return (range.days - 1 downTo 0)
+    /** The clicks of [range] up to [lastDay], oldest first. The first period can be shorter than the others. */
+    fun inPeriodsOf(range: StatisticsRange): List<PeriodClicks> =
+        (range.days - 1 downTo 0)
             .groupBy { it / range.daysPerPeriod }
             .values
             .map { daysAgo ->
                 val days = daysAgo.map { lastDay.minusDays(it.toLong()) }
-                PeriodClicks(days.first(), days.last(), days.sumOf { dailyClicks.orEmpty()[it]?.toLong() ?: 0L })
+                PeriodClicks(days.first(), days.last(), days.sumOf { clicks[it]?.toLong() ?: 0L })
             }
-    }
 }
 
 /** A country code, referrer or kind of device with its [count] of clicks. */

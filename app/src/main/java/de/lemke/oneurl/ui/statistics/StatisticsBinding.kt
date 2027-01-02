@@ -116,14 +116,15 @@ private fun StatisticsCardClicksBinding.bind(
     state: StatisticsUiState,
     texts: StatisticsTexts,
 ) {
-    chart.isVisible = statistics.dailyClicks != null
-    if (statistics.dailyClicks == null) {
+    val dailyClicks = statistics.dailyClicks
+    chart.isVisible = dailyClicks != null
+    if (dailyClicks == null) {
         label.text = texts.period(statistics.breakdownPeriod)
         number.text = texts.number(statistics.total)
         showDetails(statistics.visitors, statistics.lastVisit, texts)
         return
     }
-    val periods = statistics.clicksIn(state.range, texts.zone)
+    val periods = dailyClicks.inPeriodsOf(state.range)
     val selected = state.selectedPeriod?.let(periods::get)
     label.text = if (selected == null) texts.clicksInDays(state.range.days) else texts.period(selected)
     number.text = texts.number(if (selected == null) periods.sumOf { it.clicks } else selected.clicks)
