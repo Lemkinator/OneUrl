@@ -189,7 +189,25 @@ class BarChartViewTest {
         clicksOf {
             touch(MotionEvent.ACTION_DOWN, WIDTH - 1f)
             touch(MotionEvent.ACTION_UP, WIDTH - 1f)
+            touch(MotionEvent.ACTION_DOWN, -1f)
+            touch(MotionEvent.ACTION_UP, -1f)
         } shouldBe emptyList()
+    }
+
+    @Test
+    fun `a second finger neither clicks nor ends the press of the first`() {
+        val clicks = mutableListOf<Int>()
+        val view = view(week())
+        FrameLayout(context).addView(view)
+        view.onBarClick = { clicks += it }
+
+        view.touch(MotionEvent.ACTION_DOWN, 1f)
+        view.touch(MotionEvent.ACTION_POINTER_DOWN, 1f)
+        view.touch(MotionEvent.ACTION_POINTER_UP, 1f)
+        clicks shouldBe emptyList()
+
+        view.touch(MotionEvent.ACTION_UP, 1f)
+        clicks shouldBe listOf(0)
     }
 
     @Test
