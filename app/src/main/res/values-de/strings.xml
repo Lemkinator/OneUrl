@@ -74,6 +74,7 @@
     <string name="manage_api_key">API-Schlüssel verwalten</string>
     <string name="set_up_service">%1$s einrichten</string>
     <string name="service_needs_key">%1$s braucht einen Schlüssel</string>
+    <string name="service_key">Schlüssel für %1$s</string>
     <string name="set_up">Einrichten</string>
     <string name="open_service_page">%1$s-Seite öffnen</string>
     <string name="paste">Einfügen</string>

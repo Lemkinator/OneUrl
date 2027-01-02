@@ -77,6 +77,7 @@
     <string name="manage_api_key">Manage API key</string>
     <string name="set_up_service">Set up %1$s</string>
     <string name="service_needs_key">%1$s needs a key</string>
+    <string name="service_key">Key for %1$s</string>
     <string name="set_up">Set up</string>
     <string name="open_service_page">Open %1$s page</string>
     <string name="paste">Paste</string>

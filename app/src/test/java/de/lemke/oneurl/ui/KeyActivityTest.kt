@@ -179,6 +179,27 @@ class KeyActivityTest {
     }
 
     @Test
+    fun `the title asks for a key only while none is stored`() {
+        withKeyPage { activity ->
+            activity.text(R.id.keyGuideTitle) shouldBe "T.LY needs a key"
+
+            activity.keyInput().setText(STORED_KEY)
+            activity.click(R.id.checkKey)
+            activity.text(R.id.keyGuideTitle) shouldBe "Key for T.LY"
+
+            activity.click(R.id.replaceKey)
+            activity.text(R.id.keyGuideTitle) shouldBe "Key for T.LY"
+        }
+    }
+
+    @Test
+    @Config(application = HiltTestApplication::class, sdk = [36], qualifiers = "de")
+    fun `the title of a stored key is neutral in German`() {
+        apiKeys.apiKey = ApiKey.ofOrNull(STORED_KEY)
+        withKeyPage { activity -> activity.text(R.id.keyGuideTitle) shouldBe "Schl\u00fcssel f\u00fcr T.LY" }
+    }
+
+    @Test
     fun `a refused key keeps the text, shows the reason and can be checked again`() {
         keyCheckClient.result = KeyCheck.Unknown
         withKeyPage { activity ->

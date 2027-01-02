@@ -66,7 +66,6 @@ class KeyFragment : Fragment(R.layout.fragment_key) {
     }
 
     private fun FragmentKeyBinding.bindGuide(service: KeyService) {
-        keyGuideTitle.text = getString(R.string.service_needs_key, service.title)
         ViewCompat.setAccessibilityHeading(keyGuideTitle, true)
         keyGuideReason.setText(service.reason)
         resources.getTextArray(service.steps).forEachIndexed { index, step ->
@@ -111,6 +110,8 @@ class KeyFragment : Fragment(R.layout.fragment_key) {
         // Digital assistants read hidden fields too, so the key goes before the ban on screenshots does.
         if (editing == null) keyInput.setText("")
         hideFromScreenshots(editing != null)
+        val needsKey = editing != null && editing.savedKey == null
+        keyGuideTitle.text = getString(if (needsKey) R.string.service_needs_key else R.string.service_key, viewModel.service.title)
         keyCard.isVisible = state != KeyUiState.Loading
         keyEditor.isVisible = editing != null
         savedKey.isVisible = state is KeyUiState.Saved
