@@ -16,7 +16,6 @@
 
 package de.lemke.oneurl.data
 
-import com.android.volley.DefaultRetryPolicy
 import com.android.volley.Request
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.GenerateURLResult
@@ -52,8 +51,13 @@ class DefaultShortURLClient @Inject constructor(
         alias: String,
     ): GenerateURLResult =
         when (provider) {
-            is OpenProvider -> send { requests, onSuccess, onError -> provider.getCreateRequest(requests, longURL, alias, onSuccess, onError) }
-            is KeyedProvider -> createWithKey(provider, longURL, alias)
+            is OpenProvider -> {
+                send { requests, onSuccess, onError -> provider.getCreateRequest(requests, longURL, alias, onSuccess, onError) }
+            }
+
+            is KeyedProvider -> {
+                createWithKey(provider, longURL, alias)
+            }
         }
 
     override suspend fun visitCount(url: URL): Int? =
@@ -98,23 +102,6 @@ class DefaultShortURLClient @Inject constructor(
                 ),
             )
         }
-}
-
-/**
- * Forwards to [delegate] and sends each request once: Volley repeats a request after a timeout, a 401 and a 403 by default, and a
- * repeated create request can make a second link.
- */
-private class SingleAttemptQueue(
-    private val delegate: VolleyQueue,
-) : VolleyQueue {
-    override fun add(request: Request<*>) {
-        request.retryPolicy = DefaultRetryPolicy(TIMEOUT_MILLIS, 0, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT)
-        delegate.add(request)
-    }
-
-    private companion object {
-        const val TIMEOUT_MILLIS = 15_000
-    }
 }
 
 /** Forwards to [delegate] and remembers the requests, because a provider hands back no handle to the requests it queues itself. */

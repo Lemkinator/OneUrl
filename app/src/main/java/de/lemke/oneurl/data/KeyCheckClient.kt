@@ -57,7 +57,7 @@ class DefaultKeyCheckClient @Inject constructor(
         suspendCancellableCoroutine { continuation ->
             val request = KeyCheckRequest(service, apiKey) { continuation.resume(it) }
             continuation.invokeOnCancellation { request.cancel() }
-            queue.add(request)
+            SingleAttemptQueue(queue).add(request)
         }
 }
 
