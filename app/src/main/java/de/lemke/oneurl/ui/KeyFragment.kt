@@ -16,7 +16,6 @@
 
 package de.lemke.oneurl.ui
 
-import android.content.ClipboardManager
 import android.os.Bundle
 import android.text.InputFilter
 import android.text.SpannableStringBuilder
@@ -78,7 +77,7 @@ class KeyFragment : Fragment(R.layout.fragment_key) {
         keyInput.filters += WhitespaceFilter
         keyInput.addTextChangedListener { viewModel.onKeyTyped(it.toString()) }
         keyInput.setOnEditorActionListener { _, action, _ -> (action == IME_ACTION_DONE).also { if (it) check() } }
-        pasteKey.setOnClickListener { viewModel.onPaste(clipboardText()) }
+        pasteKey.setOnClickListener { viewModel.onPaste(requireContext().clipboardText().orEmpty()) }
         checkKey.setOnClickListener { check() }
         checkKeyAgain.setOnClickListener { check() }
         replaceKey.setOnClickListener { viewModel.onReplace() }
@@ -89,13 +88,6 @@ class KeyFragment : Fragment(R.layout.fragment_key) {
         hideSoftInput()
         viewModel.onCheck()
     }
-
-    private fun clipboardText(): String =
-        requireContext()
-            .getSystemService(ClipboardManager::class.java)
-            .primaryClip
-            ?.run { getItemAt(0).text?.toString() }
-            .orEmpty()
 
     private fun showRemoveDialog() {
         AlertDialog

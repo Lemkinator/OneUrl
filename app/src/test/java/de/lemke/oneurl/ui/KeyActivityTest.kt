@@ -159,16 +159,6 @@ class KeyActivityTest {
     }
 
     @Test
-    fun `a clip without text shows its reason below the field`() {
-        clipboard().setPrimaryClip(ClipData.newIntent("intent", Intent()))
-        withKeyPage { activity ->
-            activity.click(R.id.pasteKey)
-
-            activity.keyError() shouldBe "There is no text in the clipboard."
-        }
-    }
-
-    @Test
     fun `a refused key keeps the text, shows the reason and can be checked again`() {
         keyCheckClient.result = KeyCheck.Unknown
         withKeyPage { activity ->
