@@ -14,6 +14,9 @@ inputs:
   abi:
     description: ABI of the managed device
     default: x86_64
+  save-cache:
+    description: Whether a run on the default branch saves the cache
+    default: 'true'
 
 runs:
   using: composite
@@ -76,7 +79,7 @@ runs:
         exit 1
     # Pull request and merge queue refs cannot share cache entries.
     - name: Save system image and emulator
-      if: steps.restored.outputs.complete != 'true' && github.ref == 'refs/heads/main'
+      if: steps.restored.outputs.complete != 'true' && inputs.save-cache == 'true' && github.ref == 'refs/heads/main'
       uses: actions/cache/save@v6
       with:
         path: |
