@@ -70,6 +70,7 @@ import de.lemke.oneurl.R
 import de.lemke.oneurl.databinding.ActivityMainBinding
 import de.lemke.oneurl.domain.GetQRCodeThumbnailUseCase
 import de.lemke.oneurl.openLeakCanary
+import de.lemke.oneurl.ui.AddURLViewModel.Companion.KEY_URL
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
 import de.lemke.oneurl.ui.URLActivity.Companion.KEY_HIGHLIGHT_TEXT
 import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
@@ -302,7 +303,7 @@ class MainActivity : AbsFloatingScrollActivity() {
         }
     }
 
-    private fun addUrlIntent(url: String) = Intent(this, AddURLActivity::class.java).putExtra("url", url)
+    private fun addUrlIntent(url: String) = Intent(this, AddURLActivity::class.java).putExtra(KEY_URL, url)
 
     private fun openAboveList(
         target: Intent,

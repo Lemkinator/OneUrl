@@ -16,10 +16,14 @@
 
 package de.lemke.oneurl.ui
 
+import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+import android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
@@ -34,6 +38,7 @@ import de.lemke.commonutils.ui.utils.onSingleLaunchClick
 import de.lemke.commonutils.ui.utils.openURL
 import de.lemke.commonutils.ui.utils.showOnce
 import de.lemke.commonutils.ui.utils.singleLaunchActivity
+import de.lemke.commonutils.ui.utils.toast
 import de.lemke.oneurl.R
 import de.lemke.oneurl.databinding.ActivityAddUrlBinding
 import de.lemke.oneurl.domain.model.CleaningFeature
@@ -42,6 +47,7 @@ import de.lemke.oneurl.domain.model.KeyService
 import de.lemke.oneurl.domain.model.ProcessedURL
 import de.lemke.oneurl.domain.model.RemovalReason
 import de.lemke.oneurl.domain.model.ShorteningProvider
+import de.lemke.oneurl.ui.AddURLViewModel.Companion.KEY_URL
 import de.lemke.oneurl.ui.ProviderInfoBottomSheet.Companion.showProviderInfoBottomSheet
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
 import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
@@ -64,7 +70,11 @@ class AddURLActivity : AbsFloatingScrollActivity() {
         binding = ActivityAddUrlBinding.inflate(layoutInflater)
         setContentView(binding.root)
         initFooterButton()
-        focusAfterFirstLayout(binding.editTextURL, savedInstanceState)
+        if (intent.hasExtra(KEY_URL)) {
+            window.setSoftInputMode(SOFT_INPUT_STATE_HIDDEN or SOFT_INPUT_ADJUST_RESIZE)
+        } else {
+            focusAfterFirstLayout(binding.editTextURL, savedInstanceState)
+        }
         collectState()
         collectState(viewModel.outcome, minActiveState = RESUMED) { if (it is AddUrlOutcome.Result) onOutcome(it) }
     }
@@ -85,6 +95,7 @@ class AddURLActivity : AbsFloatingScrollActivity() {
             renderMissingKey(state.missingKey)
             renderCleaningSwitches(state.cleaningFeatures)
             renderCleanedLink(state.cleaned)
+            binding.pasteButton.isVisible = state.isLinkEmpty
             renderLoadingState(state)
             renderInputErrors(state)
         }
@@ -119,9 +130,29 @@ class AddURLActivity : AbsFloatingScrollActivity() {
         binding.editTextURL.addTextChangedListener { text -> viewModel.onLongURLChanged(text.toString()) }
         binding.editTextAlias.addTextChangedListener { text -> viewModel.onAliasChanged(text.toString()) }
         binding.editTextDescription.addTextChangedListener { text -> viewModel.onDescriptionChanged(text.toString()) }
+        binding.pasteButton.setOnClickListener { paste() }
         initCleaningSwitches()
         binding.providerSelection.onSingleLaunchClick { singleLaunchActivity(ProviderActivity.intent(this, ProviderScreenMode.Select)) }
     }
+
+    private fun paste() {
+        val text = clipboardText()
+        if (text.isNullOrBlank()) {
+            toast(R.string.nothing_to_paste)
+        } else {
+            binding.editTextURL.setText(text)
+            binding.editTextURL.setSelection(binding.editTextURL.length())
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun clipboardText(): String? =
+        try {
+            getSystemService(ClipboardManager::class.java).primaryClip?.run { getItemAt(0).coerceToText(this@AddURLActivity).toString() }
+        } catch (e: Exception) {
+            Log.e(TAG, "could not read the clipboard", e)
+            null
+        }
 
     private fun updateProvider(provider: ShorteningProvider) {
         providerRow.bind(provider) { showProviderInfoBottomSheet(provider) }
@@ -258,6 +289,7 @@ class AddURLActivity : AbsFloatingScrollActivity() {
     }
 
     companion object {
+        private const val TAG = "AddURLActivity"
         private const val COMPACT_SCREEN_WIDTH_DP = 360
         private const val ALREADY_SHORTENED_DIALOG_TAG = "alreadyShortenedDialog"
         private const val ERROR_DIALOG_TAG = "errorDialog"

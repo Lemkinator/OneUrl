@@ -16,24 +16,37 @@
 
 package de.lemke.oneurl.ui
 
+import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ContentProvider
+import android.content.ContentValues
 import android.content.DialogInterface
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.StrikethroughSpan
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+import android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST
+import android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_STATE
+import android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN
+import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.SwitchCompat
+import androidx.core.net.toUri
 import androidx.core.view.descendants
 import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
 import androidx.core.widget.addTextChangedListener
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.material.textfield.TextInputLayout
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -407,6 +420,83 @@ class AddURLActivityTest {
             aliasField.text.toString() shouldBe "saved-alias"
             activity.findViewById<EditText>(R.id.editTextDescription).text.toString() shouldBe "saved description"
             urlField.isFocused.shouldBeTrue()
+        }
+    }
+
+    @Test
+    fun `paste puts the copied text into the empty link field and leaves`() {
+        withAddURLActivity { activity, urlField, _, _ ->
+            val pasteButton = activity.findViewById<Button>(R.id.pasteButton)
+            pasteButton.isVisible.shouldBeTrue()
+            pasteButton.text.toString() shouldBe "Paste"
+            activity.setClip(ClipData.newPlainText("link", "https://example.com/a?utm_source=x"))
+
+            pasteButton.performClick()
+            idleMainLooper()
+
+            urlField.text.toString() shouldBe "https://example.com/a?utm_source=x"
+            urlField.selectionStart shouldBe 34
+            pasteButton.isVisible.shouldBeFalse()
+            activity.findViewById<View>(R.id.cleanedLink).isVisible.shouldBeTrue()
+
+            urlField.setText("")
+            idleMainLooper()
+            pasteButton.isVisible.shouldBeTrue()
+        }
+    }
+
+    @Test
+    fun `paste takes a link that was copied as an address`() {
+        withAddURLActivity { activity, urlField, _, _ ->
+            activity.setClip(ClipData.newRawUri("link", "https://example.com/a".toUri()))
+
+            activity.findViewById<View>(R.id.pasteButton).performClick()
+
+            urlField.text.toString() shouldBe "https://example.com/a"
+        }
+    }
+
+    @Test
+    fun `paste tells when there is no text to paste`() {
+        withAddURLActivity { activity, urlField, _, _ ->
+            val pasteButton = activity.findViewById<View>(R.id.pasteButton)
+            pasteButton.performClick()
+            ShadowToast.getTextOfLatestToast() shouldBe "The clipboard holds no text"
+
+            ShadowToast.reset()
+            activity.setClip(ClipData.newPlainText("blank", " "))
+            pasteButton.performClick()
+            ShadowToast.getTextOfLatestToast() shouldBe "The clipboard holds no text"
+            urlField.text.toString() shouldBe ""
+        }
+    }
+
+    @Test
+    fun `paste survives a copied file whose app fails`() {
+        Robolectric.buildContentProvider(BrokenProvider::class.java).create("broken.provider")
+        withAddURLActivity { activity, _, _, _ ->
+            activity.setClip(ClipData.newRawUri("file", "content://broken.provider/file".toUri()))
+
+            activity.findViewById<View>(R.id.pasteButton).performClick()
+
+            ShadowToast.getTextOfLatestToast() shouldBe "The clipboard holds no text"
+        }
+    }
+
+    @Test
+    fun `a shared link keeps the keyboard closed`() {
+        val intent =
+            Intent(ApplicationProvider.getApplicationContext(), AddURLActivity::class.java).putExtra("url", "https://shared.example.com")
+        ActivityScenario.launch<AddURLActivity>(intent).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.findViewById<EditText>(R.id.editTextURL).run {
+                    text.toString() shouldBe "https://shared.example.com"
+                    isFocused.shouldBeFalse()
+                }
+                activity.window.attributes.softInputMode and SOFT_INPUT_MASK_STATE shouldBe SOFT_INPUT_STATE_HIDDEN
+                activity.window.attributes.softInputMode and SOFT_INPUT_MASK_ADJUST shouldBe SOFT_INPUT_ADJUST_RESIZE
+            }
         }
     }
 
@@ -968,6 +1058,8 @@ class AddURLActivityTest {
         }
     }
 
+    private fun AddURLActivity.setClip(clip: ClipData) = getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+
     private fun AddURLActivity.errorBelow(id: Int): String? = findViewById<TextInputLayout>(id).error?.toString()
 
     private fun AddURLActivity.row(id: Int): SwitchItemView = findViewById(id)
@@ -1007,4 +1099,43 @@ class AddURLActivityTest {
             }
         }
     }
+}
+
+/** Fails on every access, as the provider of a broken app does. */
+class BrokenProvider : ContentProvider() {
+    override fun onCreate() = true
+
+    override fun getType(uri: Uri): String = error("broken")
+
+    override fun query(
+        uri: Uri,
+        projection: Array<out String>?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+        sortOrder: String?,
+    ) = error("broken")
+
+    override fun insert(
+        uri: Uri,
+        values: ContentValues?,
+    ) = error("broken")
+
+    override fun delete(
+        uri: Uri,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ) = error("broken")
+
+    override fun update(
+        uri: Uri,
+        values: ContentValues?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ) = error("broken")
+
+    override fun openTypedAssetFile(
+        uri: Uri,
+        mimeTypeFilter: String,
+        opts: Bundle?,
+    ) = error("broken")
 }

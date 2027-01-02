@@ -180,6 +180,23 @@
                     android:textSize="@dimen/cleaned_link_text_size"
                     android:visibility="gone" />
 
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/pasteButton"
+                    style="@style/ButtonStyle.Filled"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="start"
+                    android:layout_marginHorizontal="20dp"
+                    android:layout_marginBottom="10dp"
+                    android:drawableStart="@drawable/ic_oui_clipboard"
+                    android:drawablePadding="8dp"
+                    android:minWidth="0dp"
+                    android:minHeight="44dp"
+                    android:paddingHorizontal="16dp"
+                    android:text="@string/paste"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/textInputLayoutAlias"
                     android:layout_width="match_parent"

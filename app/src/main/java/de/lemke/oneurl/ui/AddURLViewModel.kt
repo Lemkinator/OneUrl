@@ -58,10 +58,11 @@ class AddURLViewModel @Inject constructor(
     val outcome: StateFlow<AddUrlOutcome>
         field = MutableStateFlow<AddUrlOutcome>(AddUrlOutcome.None)
 
-    private val intentUrl: String? = savedStateHandle.get<String>("url")
+    private val intentUrl: String? = savedStateHandle.get<String>(KEY_URL)
     private var typedText = intentUrl ?: userSettings.lastURL
 
     init {
+        if (intentUrl != null && intentUrl != userSettings.lastURL) forgetEntries()
         state.update {
             it.copy(
                 selectedProvider = userSettings.selectedShortURLProvider,
@@ -150,7 +151,13 @@ class AddURLViewModel @Inject constructor(
 
     private fun showCleaning() {
         val cleaned = processLongURL(typedText)?.takeIf { it.isChanged }
-        state.update { it.copy(cleaningFeatures = userSettings.cleaningFeatures, cleaned = cleaned) }
+        state.update { it.copy(cleaningFeatures = userSettings.cleaningFeatures, cleaned = cleaned, isLinkEmpty = typedText.isEmpty()) }
+    }
+
+    private fun forgetEntries() {
+        userSettings.lastURL = ""
+        userSettings.lastAlias = ""
+        userSettings.lastDescription = ""
     }
 
     private fun outcomeOf(result: ShortenURLResult): AddUrlOutcome.Result =
@@ -164,6 +171,7 @@ class AddURLViewModel @Inject constructor(
             }
 
             is ShortenURLResult.Added -> {
+                forgetEntries()
                 if (userSettings.autoCopyOnCreate) {
                     AddUrlOutcome.Copy(result.shortURL, result.title)
                 } else {
@@ -177,6 +185,11 @@ class AddURLViewModel @Inject constructor(
         outcome.value = result
         state.update { it.copy(isLoading = false) }
     }
+
+    companion object {
+        /** A link that another app shared; without it the page starts with the last entries. */
+        const val KEY_URL = "url"
+    }
 }
 
 data class AddUrlUiState(
@@ -188,6 +201,7 @@ data class AddUrlUiState(
     val loadingMessageRes: Int = 0,
     val cleaningFeatures: Set<CleaningFeature> = emptySet(),
     val cleaned: ProcessedURL? = null,
+    val isLinkEmpty: Boolean = true,
     val linkError: LinkInputError? = null,
     val aliasError: AliasInputError? = null,
     /** Null until the stored keys are read. */

@@ -138,6 +138,69 @@ class AddURLViewModelTest : ShouldSpec(
             userSettings.lastURL shouldBe "https://intent.example.com"
         }
 
+        should("a newly shared link starts without the alias and the description of the last one") {
+            userSettings.lastURL = "https://previous.example.com"
+            userSettings.lastAlias = "previous-alias"
+            userSettings.lastDescription = "previous description"
+
+            val viewModel = newViewModel(SavedStateHandle(mapOf("url" to "https://intent.example.com")))
+
+            viewModel.state.value.initialAlias shouldBe ""
+            viewModel.state.value.initialDescription shouldBe ""
+            userSettings.lastAlias shouldBe ""
+            userSettings.lastDescription shouldBe ""
+        }
+
+        should("the same shared link keeps its alias and description") {
+            userSettings.lastURL = "https://intent.example.com"
+            userSettings.lastAlias = "alias"
+            userSettings.lastDescription = "description"
+
+            val viewModel = newViewModel(SavedStateHandle(mapOf("url" to "https://intent.example.com")))
+
+            viewModel.state.value.initialAlias shouldBe "alias"
+            viewModel.state.value.initialDescription shouldBe "description"
+        }
+
+        should("a success empties the page for the next link") {
+            val viewModel = newViewModel()
+            viewModel.onLongURLChanged("https://example.com")
+            viewModel.onAliasChanged("alias")
+            viewModel.onDescriptionChanged("description")
+
+            viewModel.submit("https://example.com", "alias", "description")
+
+            listOf(userSettings.lastURL, userSettings.lastAlias, userSettings.lastDescription) shouldBe listOf("", "", "")
+        }
+
+        should("a failure and a duplicate keep the entries") {
+            val viewModel = newViewModel()
+            viewModel.onLongURLChanged("https://example.com")
+            viewModel.onAliasChanged("alias")
+            viewModel.onDescriptionChanged("description")
+            networkMonitor.online = false
+            viewModel.submit("https://example.com", "alias", "description")
+            userSettings.lastURL shouldBe "https://example.com"
+
+            networkMonitor.online = true
+            repository.addURL(testUrl(shortURL = "${provider.baseURL}/alias", provider = provider))
+            viewModel.submit("https://example.com", "alias", "description")
+
+            viewModel.outcome.value shouldBe AddUrlOutcome.AlreadyShortened("${provider.baseURL}/alias")
+            listOf(userSettings.lastURL, userSettings.lastAlias, userSettings.lastDescription) shouldBe
+                listOf("https://example.com", "alias", "description")
+        }
+
+        should("isLinkEmpty follows the text") {
+            val viewModel = newViewModel()
+            viewModel.state.value.isLinkEmpty
+                .shouldBeTrue()
+
+            viewModel.onLongURLChanged("h")
+            viewModel.state.value.isLinkEmpty
+                .shouldBeFalse()
+        }
+
         should("selectedProvider updates reactively when selectedShortURLProvider changes") {
             val viewModel = newViewModel()
             val newProvider = ShortURLProviderCompanion.enabled.first { it != ShortURLProviderCompanion.default }
