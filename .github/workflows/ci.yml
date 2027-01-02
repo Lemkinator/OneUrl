@@ -126,7 +126,7 @@ jobs:
           files: app/build/reports/kover/reportDebug.xml
           flags: unittests
       - name: Upload test results to Codecov
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event_name != 'workflow_dispatch' }}
         uses: codecov/test-results-action@v1
         with:
           files: app/build/test-results/testDebugUnitTest/*.xml
