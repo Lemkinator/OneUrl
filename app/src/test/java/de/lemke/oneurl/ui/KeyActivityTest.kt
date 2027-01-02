@@ -242,12 +242,15 @@ class KeyActivityTest {
             activity.keyInput().setText(STORED_KEY)
             activity.click(R.id.checkKey)
             activity.blocksScreenshots().shouldBeFalse()
+            activity.keyInput().text.toString() shouldBe ""
 
             activity.click(R.id.replaceKey)
             activity.blocksScreenshots().shouldBeTrue()
 
+            activity.keyInput().setText("abc123")
             activity.click(R.id.cancelReplace)
             activity.blocksScreenshots().shouldBeFalse()
+            activity.keyInput().text.toString() shouldBe ""
         }
     }
 

@@ -108,6 +108,8 @@ class KeyFragment : Fragment(R.layout.fragment_key) {
 
     private fun FragmentKeyBinding.render(state: KeyUiState) {
         val editing = state as? KeyUiState.Editing
+        // Digital assistants read hidden fields too, so the key goes before the ban on screenshots does.
+        if (editing == null) keyInput.setText("")
         hideFromScreenshots(editing != null)
         keyCard.isVisible = state != KeyUiState.Loading
         keyEditor.isVisible = editing != null
