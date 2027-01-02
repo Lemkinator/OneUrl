@@ -63,6 +63,7 @@
                         style="@style/ButtonStyle.Transparent"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:contentDescription="@string/save_qr_code"
                         android:drawableEnd="@drawable/ic_oui_save_outline"
                         android:minWidth="0dp" />
 
@@ -71,6 +72,7 @@
                         style="@style/ButtonStyle.Transparent"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:contentDescription="@string/share_qr_code"
                         android:drawableEnd="@drawable/ic_oui_share_outline"
                         android:minWidth="0dp" />
 
@@ -115,6 +117,7 @@
                         style="@style/ButtonStyle.Transparent"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:contentDescription="@string/share_short_link"
                         android:drawableEnd="@drawable/ic_oui_share_outline"
                         android:minWidth="0dp" />
 
@@ -150,6 +153,7 @@
                         style="@style/ButtonStyle.Transparent"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:contentDescription="@string/share_link"
                         android:drawableEnd="@drawable/ic_oui_share_outline"
                         android:minWidth="0dp" />
 
