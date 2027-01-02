@@ -666,7 +666,7 @@ class AddURLActivityTest {
 
             activity.findViewById<View>(R.id.addUrlFooterProgress).isVisible.shouldBeTrue()
             activity.findViewById<View>(R.id.addUrlFooterButton).isVisible.shouldBeFalse()
-            activity.findViewById<TextView>(R.id.addUrlFooterProgressText).text.toString() shouldBe "Generating URL…"
+            activity.findViewById<TextView>(R.id.addUrlFooterProgressText).text.toString() shouldBe "Creating short link…"
             urlField.isEnabled.shouldBeFalse()
             aliasField.isEnabled.shouldBeFalse()
             activity.findViewById<View>(R.id.providerSelection).isEnabled.shouldBeFalse()
@@ -828,7 +828,7 @@ class AddURLActivityTest {
                 activity.findViewById<EditText>(R.id.editTextAlias).text.toString() shouldBe "typed_alias"
                 activity.findViewById<View>(R.id.addUrlFooterProgress).isVisible.shouldBeTrue()
                 activity.findViewById<View>(R.id.addUrlFooterButton).isVisible.shouldBeFalse()
-                activity.findViewById<TextView>(R.id.addUrlFooterProgressText).text.toString() shouldBe "Generating URL…"
+                activity.findViewById<TextView>(R.id.addUrlFooterProgressText).text.toString() shouldBe "Creating short link…"
             }
 
             pending.complete(Unit)

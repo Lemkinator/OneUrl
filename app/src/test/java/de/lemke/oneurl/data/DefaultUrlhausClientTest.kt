@@ -48,8 +48,7 @@ class DefaultUrlhausClientTest {
     private fun blacklisted(
         lists: String,
         reason: String,
-    ) = "This URL is blacklisted on: $lists.\n$reason\n" +
-        "If you continue trying to shorten blacklisted URLs, you may be blocked from using this App."
+    ) = "The link was not shortened. Reported by: $lists.\n$reason"
 
     private fun respond(json: String) {
         queue.onAdd = {
@@ -137,7 +136,7 @@ class DefaultUrlhausClientTest {
             result.message shouldBe
                 blacklisted(
                     "URLhaus, SURBL",
-                    "It may have been used abusively in the past, or it may link to another URL redirection service.",
+                    "It may have been abused in the past, or it may lead to another link shortener.",
                 )
         }
 
@@ -246,9 +245,8 @@ class DefaultUrlhausClientTest {
 
             result.shouldBeInstanceOf<UrlhausResult.Blacklisted>()
             result.message shouldBe
-                "This URL is blacklisted on: URLhaus.\n" +
-                "It may have been used abusively in the past, or it may link to another URL redirection service.\n" +
-                "If you continue trying to shorten blacklisted URLs, you may be blocked from using this App."
+                "The link was not shortened. Reported by: URLhaus.\n" +
+                "It may have been abused in the past, or it may lead to another link shortener."
         }
 
     @Test
@@ -260,9 +258,8 @@ class DefaultUrlhausClientTest {
 
             result.shouldBeInstanceOf<UrlhausResult.Blacklisted>()
             result.message shouldBe
-                "This URL is blacklisted on: URLhaus.\n" +
-                "It may have been used abusively in the past, or it may link to another URL redirection service.\n" +
-                "If you continue trying to shorten blacklisted URLs, you may be blocked from using this App."
+                "The link was not shortened. Reported by: URLhaus.\n" +
+                "It may have been abused in the past, or it may lead to another link shortener."
         }
 
     @Test
@@ -285,9 +282,9 @@ class DefaultUrlhausClientTest {
                     "abused_legit_malware" to "It is a known compromised website used for malware distribution.",
                     "abused_legit_phishing" to "It is a known compromised website used for phishing hosting.",
                     "abused_legit_botnetcc" to "It is a known compromised website used for botnet C&C hosting.",
-                    "abused_redirector" to "It is a known abused redirector or URL shortener.",
+                    "abused_redirector" to "It is a known abused redirector or link shortener.",
                     "something_else" to
-                        "It may have been used abusively in the past, or it may link to another URL redirection service.",
+                        "It may have been abused in the past, or it may lead to another link shortener.",
                 )
 
             statusToReason.forEach { (status, reason) ->

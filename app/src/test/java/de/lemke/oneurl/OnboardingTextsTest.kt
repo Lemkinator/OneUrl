@@ -44,7 +44,7 @@ class OnboardingTextsTest {
     @Config(qualifiers = "+de")
     fun firstStartPage_namesShortLinksAndQrCodes_inGerman() {
         texts() shouldContainExactly
-            listOf("Kurze Links", "Mit dem Dienst, den Sie wählen.", "QR-Codes", "Für jeden Link, in Ihren Farben.")
+            listOf("Kurzlinks", "Mit frei wählbarem Dienst.", "QR-Codes", "Für jeden Link, in eigenen Farben.")
     }
 
     private fun texts(): List<String> =

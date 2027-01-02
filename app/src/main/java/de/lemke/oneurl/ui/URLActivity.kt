@@ -163,15 +163,15 @@ class URLActivity : AbsFloatingScrollActivity() {
                 setSpan(UnderlineSpan(), 0, url.shortURL.length, 0)
             }
         binding.urlShortButton.onSingleLaunchClick { openURL(url.shortURL.withHttps()) }
-        binding.urlShortButton.setOnLongClickListener { copyToClipboard(url.shortURL, "Short URL") }
-        binding.urlShortCopyButton.setOnClickListener { copyToClipboard(url.shortURL, "Short URL") }
+        binding.urlShortButton.setOnLongClickListener { copyToClipboard(url.shortURL, "Short link") }
+        binding.urlShortCopyButton.setOnClickListener { copyToClipboard(url.shortURL, "Short link") }
         binding.urlShortShareButton.onSingleLaunchClick { shareText(url.shortURL) }
         binding.urlLongButton.text =
             searchHighlighter(url.longURL, highlightText).apply {
                 setSpan(UnderlineSpan(), 0, url.longURL.length, 0)
             }
         binding.urlLongButton.onSingleLaunchClick { url.target?.let { target -> openURL(target.value) } }
-        binding.urlLongButton.setOnLongClickListener { copyToClipboard(url.longURL, "Long URL") }
+        binding.urlLongButton.setOnLongClickListener { copyToClipboard(url.longURL, "Link") }
         binding.urlLongShareButton.onSingleLaunchClick { shareText(url.longURL) }
         binding.urlTitleLayout.isVisible = url.title.isNotBlank()
         binding.urlTitleDivider.isVisible = url.title.isNotBlank()
@@ -181,7 +181,7 @@ class URLActivity : AbsFloatingScrollActivity() {
         if (url.description.isNotBlank()) binding.urlDescriptionTextview.text = searchHighlighter(url.description, highlightText)
         binding.urlAddedTextview.text = searchHighlighter(url.addedFormatMedium, highlightText)
         binding.urlVisitsRefreshButton.setOnClickListener { viewModel.refreshVisitCount() }
-        binding.bottomTipView.setOnLinkClickListener { copyToClipboard(url.shortURL, "Short URL") }
+        binding.bottomTipView.setOnLinkClickListener { copyToClipboard(url.shortURL, "Short link") }
         binding.urlBnv.menu
             .findItem(R.id.url_bnv_analytics)
             .isVisible = url.shortURLProvider.getAnalyticsURL(url.alias) != null

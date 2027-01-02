@@ -45,7 +45,7 @@ class MurlTest {
         val (title, info) = Murl.getTipsCardTitleAndInfo(ApplicationProvider.getApplicationContext<Context>())
 
         title shouldBe "Info"
-        info shouldBe "Before redirecting, this provider displays a hint that informs the user about the destination URL."
+        info shouldBe "Before redirecting, this provider displays a hint that informs the user about the destination link."
     }
 
     @Test
