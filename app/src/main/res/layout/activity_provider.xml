@@ -22,22 +22,60 @@
     app:expanded="false"
     app:showNavButtonAsBack="true">
 
-    <dev.oneuiproject.oneui.widget.RoundedFrameLayout
-        android:id="@+id/provider_list_container"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        app:edgeInsetLeft="10dp"
-        app:edgeInsetRight="10dp"
-        app:roundedCorners="top_left|top_right">
+        android:baselineAligned="false"
+        android:orientation="horizontal">
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/provider_list"
-            android:layout_width="match_parent"
+        <dev.oneuiproject.oneui.widget.RoundedFrameLayout
+            android:id="@+id/provider_list_container"
+            android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:background="?android:colorBackground"
-            android:paddingHorizontal="10dp"
-            android:scrollbarStyle="outsideOverlay" />
+            android:layout_weight="1"
+            app:edgeInsetLeft="10dp"
+            app:edgeInsetRight="10dp"
+            app:roundedCorners="top_left|top_right">
 
-    </dev.oneuiproject.oneui.widget.RoundedFrameLayout>
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/provider_list"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="?android:colorBackground"
+                android:paddingHorizontal="10dp"
+                android:scrollbarStyle="outsideOverlay" />
+
+        </dev.oneuiproject.oneui.widget.RoundedFrameLayout>
+
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/key_pane"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:paddingHorizontal="10dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/key_pane_title"
+                    style="?android:listSeparatorTextViewStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <androidx.fragment.app.FragmentContainerView
+                    android:id="@+id/key_content"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+            </LinearLayout>
+
+        </androidx.core.widget.NestedScrollView>
+
+    </LinearLayout>
 
 </dev.oneuiproject.oneui.layout.ToolbarLayout>

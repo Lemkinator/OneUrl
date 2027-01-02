@@ -208,6 +208,10 @@ interface KeyedProvider : ShorteningProvider {
     ): Request<*>
 }
 
+/** The service whose key this provider lacks when only [servicesWithKey] have one, or null when it can create links. */
+fun ShorteningProvider.missingKey(servicesWithKey: Set<KeyService>): KeyService? =
+    if (this is KeyedProvider && keyService !in servicesWithKey) keyService else null
+
 enum class ProviderFeature {
     /** The browser shows a page of the service before the target. */
     PreviewPage,

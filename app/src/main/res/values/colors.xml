@@ -20,5 +20,12 @@
     <color name="primary_color_themed">@color/primary_color_default</color>
     <color name="removed_link_part">#6B6B70</color>
     <color name="tag_background">#E8E8EC</color>
+    <color name="tag_text">#3F3F44</color>
+    <color name="tag_key_background">#E0DAFA</color>
+    <color name="tag_key_text">#4A3A9E</color>
+    <color name="tag_ready_background">#D6EEDC</color>
+    <color name="tag_ready_text">#1D6536</color>
+    <color name="tag_page_background">#FCE3C4</color>
+    <color name="tag_page_text">#7A4200</color>
     <color name="key_works">#2B7547</color>
 </resources>

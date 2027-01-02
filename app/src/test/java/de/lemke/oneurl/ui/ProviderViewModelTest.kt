@@ -18,14 +18,20 @@ package de.lemke.oneurl.ui
 
 import androidx.lifecycle.SavedStateHandle
 import de.lemke.commonutils.data.FakeSharedPreferences
+import de.lemke.oneurl.data.FakeApiKeyStore
 import de.lemke.oneurl.data.UserSettings
+import de.lemke.oneurl.domain.ObserveServicesWithKeyUseCase
+import de.lemke.oneurl.domain.model.ApiKey
 import de.lemke.oneurl.domain.model.Dagd
+import de.lemke.oneurl.domain.model.KeyService
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
 import de.lemke.oneurl.domain.model.ShorteningProvider
+import de.lemke.oneurl.domain.model.Tly
 import de.lemke.oneurl.domain.model.VgdIsgd
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -37,17 +43,19 @@ class ProviderViewModelTest : ShouldSpec(
     {
         lateinit var settingsScope: CoroutineScope
         lateinit var userSettings: UserSettings
+        lateinit var apiKeys: FakeApiKeyStore
 
         fun handleOf(mode: ProviderScreenMode) = SavedStateHandle(mapOf(ProviderActivity.KEY_MODE to mode.name))
 
         fun newViewModel(
             savedStateHandle: SavedStateHandle = handleOf(ProviderScreenMode.Info),
             providers: List<ShorteningProvider> = ShortURLProviderCompanion.enabled,
-        ) = ProviderViewModel(savedStateHandle, userSettings, providers)
+        ) = ProviderViewModel(savedStateHandle, userSettings, providers, ObserveServicesWithKeyUseCase(apiKeys))
 
         beforeEach {
             settingsScope = CoroutineScope(Job() + UnconfinedTestDispatcher())
             userSettings = UserSettings(FakeSharedPreferences(), settingsScope)
+            apiKeys = FakeApiKeyStore()
         }
 
         afterEach {
@@ -76,30 +84,56 @@ class ProviderViewModelTest : ShouldSpec(
             newViewModel().state.value.currentSelected shouldBe provider
         }
 
-        should("items mark the current provider in select mode only") {
+        should("entries mark the current provider in select mode only") {
             userSettings.selectedShortURLProvider = Dagd
 
             newViewModel(handleOf(ProviderScreenMode.Select))
-                .state.value.items
-                .filter { it.marked }
+                .state.value
+                .services()
+                .filter { it.selected == true }
                 .map { it.provider } shouldBe listOf(Dagd)
             newViewModel(handleOf(ProviderScreenMode.Info))
-                .state.value.items
-                .filter { it.marked } shouldBe emptyList()
+                .state.value
+                .services()
+                .all { it.selected == null } shouldBe true
         }
 
-        should("items hold every enabled provider in order") {
-            newViewModel()
-                .state.value.items
-                .map { it.provider } shouldBe ShortURLProviderCompanion.enabled
+        should("entries list every provider below the title of its group") {
+            newViewModel(providers = listOf(Tly.Default, Dagd, Tly.Ibitly, VgdIsgd.Isgd))
+                .state.value.entries
+                .map { it.id } shouldBe
+                listOf("group Open", "da.gd", "is.gd", "group Keyed", "t.ly", "t.ly (ibit.ly)")
         }
 
-        should("init in select mode holds the selected provider's index in the enabled list as the scroll target") {
+        should("entries hold no group without a provider") {
+            newViewModel(providers = listOf(Dagd))
+                .state.value.entries
+                .map { it.id } shouldBe listOf("group Open", "da.gd")
+        }
+
+        should("entries stay empty until the stored keys are read") {
+            apiKeys.gate = CompletableDeferred()
+            val viewModel = newViewModel()
+            viewModel.state.value.entries shouldBe emptyList()
+
+            apiKeys.gate?.complete(Unit)
+
+            viewModel.state.value
+                .services()
+                .map { it.provider }
+                .toSet() shouldBe ShortURLProviderCompanion.enabled.toSet()
+        }
+
+        should("init in select mode scrolls to the selected provider") {
             userSettings.selectedShortURLProvider = Dagd
 
-            val viewModel = newViewModel(handleOf(ProviderScreenMode.Select))
+            newViewModel(handleOf(ProviderScreenMode.Select)).state.value.scrollToPosition shouldBe 3
+        }
 
-            viewModel.state.value.scrollToPosition shouldBe 2
+        should("init in select mode scrolls to the group title for the first provider of a group") {
+            userSettings.selectedShortURLProvider = Tly.Default
+
+            newViewModel(handleOf(ProviderScreenMode.Select), listOf(Dagd, Tly.Default)).state.value.scrollToPosition shouldBe 2
         }
 
         should("init in info mode holds no scroll target") {
@@ -122,7 +156,7 @@ class ProviderViewModelTest : ShouldSpec(
         should("onScrolledToSelected clears the scroll target") {
             userSettings.selectedShortURLProvider = Dagd
             val viewModel = newViewModel(handleOf(ProviderScreenMode.Select))
-            viewModel.state.value.scrollToPosition shouldBe 2
+            viewModel.state.value.scrollToPosition shouldBe 3
 
             viewModel.onScrolledToSelected()
 
@@ -182,5 +216,85 @@ class ProviderViewModelTest : ShouldSpec(
 
             viewModel.navigation.value shouldBe ProviderNavigation.ShowInfo(provider)
         }
+
+        should("a provider without its key leads to the key page in both modes and stays unselected") {
+            ProviderScreenMode.entries.forEach { mode ->
+                val viewModel = newViewModel(handleOf(mode))
+
+                viewModel.onProviderClick(Tly.Ibitly)
+
+                viewModel.navigation.value shouldBe ProviderNavigation.ShowKeyPage(KeyService.Tly)
+                userSettings.selectedShortURLProvider shouldBe ShortURLProviderCompanion.default
+            }
+        }
+
+        should("a tapped provider becomes the selection once its key is saved, also after a process death") {
+            val handle = handleOf(ProviderScreenMode.Select)
+            newViewModel(handle).onProviderClick(Tly.Ibitly)
+            val restored = newViewModel(handle)
+
+            apiKeys.set(KeyService.Tly, ApiKey.ofOrNull("abc123"))
+
+            userSettings.selectedShortURLProvider shouldBe Tly.Ibitly
+            restored.state.value.currentSelected shouldBe Tly.Ibitly
+            restored.navigation.value shouldBe ProviderNavigation.None
+        }
+
+        should("a key saved in info mode changes no selection") {
+            val viewModel = newViewModel()
+            viewModel.onProviderClick(Tly.Ibitly)
+
+            apiKeys.set(KeyService.Tly, ApiKey.ofOrNull("abc123"))
+
+            userSettings.selectedShortURLProvider shouldBe ShortURLProviderCompanion.default
+        }
+
+        should("a provider with a key service leads to the key page while the stored keys are not read") {
+            apiKeys.gate = CompletableDeferred()
+            val viewModel = newViewModel()
+
+            viewModel.onProviderClick(Tly.Default)
+
+            viewModel.navigation.value shouldBe ProviderNavigation.ShowKeyPage(KeyService.Tly)
+        }
+
+        should("another choice ends the wait for a key") {
+            val viewModel = newViewModel(handleOf(ProviderScreenMode.Select))
+            viewModel.onProviderClick(Tly.Ibitly)
+            viewModel.onProviderClick(Dagd)
+
+            apiKeys.set(KeyService.Tly, ApiKey.ofOrNull("abc123"))
+
+            userSettings.selectedShortURLProvider shouldBe Dagd
+        }
+
+        should("a provider with its key is selected like any other") {
+            apiKeys.apiKey = ApiKey.ofOrNull("abc123")
+            val viewModel = newViewModel(handleOf(ProviderScreenMode.Select))
+
+            viewModel.onProviderClick(Tly.Default)
+
+            viewModel.navigation.value shouldBe ProviderNavigation.Finish
+            userSettings.selectedShortURLProvider shouldBe Tly.Default
+        }
+
+        should("key pane opens for a selected provider without its key, in select mode only") {
+            userSettings.selectedShortURLProvider = Tly.Default
+
+            newViewModel(handleOf(ProviderScreenMode.Select)).state.value.keyPane shouldBe KeyService.Tly
+            newViewModel(handleOf(ProviderScreenMode.Info)).state.value.keyPane shouldBe null
+        }
+
+        should("onKeyPaneOpened keeps the key page beside the list after its key is saved") {
+            val viewModel = newViewModel(handleOf(ProviderScreenMode.Select))
+            viewModel.state.value.keyPane shouldBe null
+
+            viewModel.onKeyPaneOpened(KeyService.Tly)
+            apiKeys.set(KeyService.Tly, ApiKey.ofOrNull("abc123"))
+
+            viewModel.state.value.keyPane shouldBe KeyService.Tly
+        }
     },
 )
+
+private fun ProviderUiState.services(): List<ProviderEntry.Service> = entries.filterIsInstance<ProviderEntry.Service>()

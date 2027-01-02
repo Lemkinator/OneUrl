@@ -29,7 +29,6 @@
     <string name="help_text">OneURL speichert Ihre Links auf Ihrem Gerät. Zum Kürzen sendet die App den Link an den gewählten Dienst, an URLhaus zur Prüfung auf Schadsoftware und an die Website des Links für den Seitentitel. Weitere Informationen finden Sie in unserer Datenschutzrichtlinie. \nDie Verwendung von OneURL zum Verkürzen von URLs unterliegt den Nutzungsbedingungen der jeweiligen Dienste, die von Drittanbietern bereitgestellt werden. Bitte konsultieren Sie die Geschäftsbedingungen der jeweiligen Dienstanbieter, um mehr über deren Richtlinien und Einschränkungen zu erfahren.\n\nKosten und Rate Limits:\nDie in der App verfügbaren Anbieter sind kostenlos. Bei einigen Anbietern gibt es daher sogenannte Rate Limits. Das Überschreiten des Rate-Limits kann zur vorübergehenden oder dauerhaften Sperrung Ihrer IP-Adresse bei einem Anbieter führen. Bitte beachten Sie, dass diese Sperrung von den Dienstanbietern selbst verwaltet wird.\nIm Normalfall sollten diese Limits als normaler Nutzer nicht erreicht werden. Wir empfehlen, die Rate Limits der Dienstanbieter zu respektieren und sie nicht absichtlich zu überschreiten, um eine reibungslose Nutzung sicherzustellen.</string>
 
     <!--Provider info-->
-    <string name="select_provider">Anbieter auswählen</string>
     <string name="provider_info">Anbieter-Info</string>
     <string name="provider_info_for">Anbieter-Info zu %1$s</string>
     <string name="provider_info_for_features">Anbieter-Info zu %1$s: %2$s</string>
@@ -55,6 +54,20 @@
         <item>Namen eingeben, z. B. OneURL, dann <b>Create</b> tippen</item>
         <item>Schlüssel gleich kopieren: T.LY zeigt ihn nur einmal</item>
     </string-array>
+    <string name="providers">Anbieter</string>
+    <string name="provider_group_open">Sofort nutzbar</string>
+    <string name="provider_group_keyed">Mit eigenem Schlüssel</string>
+    <string name="provider_state_not_selected">Nicht ausgewählt</string>
+    <string name="tag_key_missing">Schlüssel fehlt</string>
+    <string name="tag_key_ready">Bereit</string>
+    <string name="tag_preview_page">Zwischenseite</string>
+    <string name="tag_emojis_only">Nur Emojis</string>
+    <string name="tag_own_alias">Kürzel</string>
+    <string name="tag_statistics">Statistik</string>
+    <string name="tag_key_missing_spoken">API-Schlüssel fehlt</string>
+    <string name="tag_key_ready_spoken">API-Schlüssel gespeichert</string>
+    <string name="tag_preview_page_spoken">Zeigt erst eine Zwischenseite</string>
+    <string name="tag_own_alias_spoken">Eigenes Kürzel möglich</string>
 
     <!--API key-->
     <string name="api_key">API-Schlüssel</string>

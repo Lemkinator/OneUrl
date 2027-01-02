@@ -18,71 +18,61 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:animateLayoutChanges="true"
     android:background="?listChoiceBackgroundIndicator"
     android:baselineAligned="false"
-    android:gravity="center_vertical">
+    android:minHeight="56dp"
+    android:orientation="horizontal"
+    android:paddingStart="?android:listPreferredItemPaddingStart"
+    android:paddingEnd="8dp">
 
-    <FrameLayout
+    <androidx.appcompat.widget.AppCompatRadioButton
+        android:id="@+id/providerRadio"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="8dp"
+        android:background="@null"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        android:minWidth="0dp"
+        android:minHeight="0dp" />
+
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_weight="1">
+        android:layout_gravity="center_vertical"
+        android:layout_weight="1"
+        android:importantForAccessibility="noHideDescendants"
+        android:orientation="vertical"
+        android:paddingVertical="12dp">
 
         <TextView
             android:id="@+id/providerTitle"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:drawablePadding="12dp"
-            app:drawableTint="?colorPrimaryDark"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:paddingStart="?android:listPreferredItemPaddingStart"
-            android:paddingEnd="4dp"
             android:textAppearance="?textAppearanceListItem" />
 
-    </FrameLayout>
-
-    <LinearLayout
-        android:id="@+id/providerIconLayout"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingVertical="16dp"
-        android:paddingStart="4dp"
-        android:paddingEnd="?android:listPreferredItemPaddingEnd">
-
-        <ImageView
-            android:id="@+id/providerIcon1"
-            android:layout_width="wrap_content"
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/providerTags"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="2dp"
-            android:visibility="gone"
-            android:importantForAccessibility="no" />
-
-        <ImageView
-            android:id="@+id/providerIcon2"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="2dp"
-            android:visibility="gone"
-            android:importantForAccessibility="no" />
-
-        <ImageView
-            android:id="@+id/providerIcon3"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="2dp"
-            android:visibility="gone"
-            android:importantForAccessibility="no" />
-
-        <ImageView
-            android:id="@+id/providerIconInfo"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="2dp"
-            android:src="@drawable/ic_oui_info_outline"
-            android:importantForAccessibility="no" />
+            android:layout_marginTop="4dp"
+            app:chipSpacingHorizontal="5dp"
+            app:chipSpacingVertical="5dp" />
 
     </LinearLayout>
+
+    <ImageView
+        android:id="@+id/providerInfo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="?actionBarItemBackground"
+        android:minWidth="48dp"
+        android:minHeight="48dp"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="12dp"
+        android:contentDescription="@string/provider_info"
+        android:src="@drawable/ic_oui_info_outline" />
 
 </LinearLayout>

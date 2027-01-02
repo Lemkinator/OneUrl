@@ -29,11 +29,11 @@ import de.lemke.oneurl.domain.ShortenURLUseCase
 import de.lemke.oneurl.domain.model.CleaningFeature
 import de.lemke.oneurl.domain.model.GenerateURLError
 import de.lemke.oneurl.domain.model.KeyService
-import de.lemke.oneurl.domain.model.KeyedProvider
 import de.lemke.oneurl.domain.model.ProcessedURL
 import de.lemke.oneurl.domain.model.ShortURLProviderCompanion
 import de.lemke.oneurl.domain.model.ShortenURLResult
 import de.lemke.oneurl.domain.model.ShorteningProvider
+import de.lemke.oneurl.domain.model.missingKey
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -172,7 +172,7 @@ data class AddUrlUiState(
 ) {
     /** The service whose missing key keeps [selectedProvider] from creating links. */
     val missingKey: KeyService?
-        get() = (selectedProvider as? KeyedProvider)?.keyService?.takeIf { servicesWithKey != null && it !in servicesWithKey }
+        get() = servicesWithKey?.let(selectedProvider::missingKey)
 }
 
 /** The outcome of a [AddURLViewModel.submit]. The activity acts on a [Result] and then reports it handled. */
