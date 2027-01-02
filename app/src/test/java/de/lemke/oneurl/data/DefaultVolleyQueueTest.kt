@@ -33,6 +33,7 @@ import com.android.volley.toolbox.NoCache
 import com.android.volley.toolbox.StringRequest
 import de.lemke.oneurl.di.NetworkModule
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldStartWith
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -109,20 +110,26 @@ class DefaultVolleyQueueTest {
 
         ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
             server.soTimeout = TimeUnit.SECONDS.toMillis(DELIVERY_TIMEOUT_SECONDS).toInt()
-            listOf(Request.Method.GET, Request.Method.POST).forEach { method ->
+            listOf("GET" to Request.Method.GET, "POST" to Request.Method.POST).forEach { (name, method) ->
                 queue.add(StringRequest(method, "http://127.0.0.1:${server.localPort}/", {}, {}))
 
-                val headers =
+                val head =
                     server.accept().use { connection ->
-                        connection
-                            .getInputStream()
-                            .bufferedReader()
-                            .lineSequence()
-                            .takeWhile(String::isNotEmpty)
-                            .toList()
+                        val lines =
+                            connection
+                                .getInputStream()
+                                .bufferedReader()
+                                .lineSequence()
+                                .takeWhile(String::isNotEmpty)
+                                .toList()
+                        // The JVM's HTTP client sends a request again when the connection closes without an answer.
+                        val answer = listOf("HTTP/1.1 200 OK", "Content-Length: 0", "", "").joinToString("\r\n")
+                        connection.getOutputStream().write(answer.toByteArray())
+                        lines
                     }
 
-                headers.filter { it.startsWith("Connection:", ignoreCase = true) } shouldBe listOf("Connection: close")
+                head.first() shouldStartWith "$name "
+                head.filter { it.startsWith("Connection:", ignoreCase = true) } shouldBe listOf("Connection: close")
             }
         }
     }
