@@ -100,7 +100,6 @@ class StatisticsActivityTest {
     lateinit var networkMonitor: FakeNetworkMonitor
 
     private val url = sampleUrl(Spoome.Default, "https://spoo.me/recipe5")
-    private val old = sampleStatistics().copy(fetchedAt = SAMPLE_NOW - Duration.ofHours(1))
 
     @Before
     fun setup() {
@@ -406,12 +405,18 @@ class StatisticsActivityTest {
 
     @Test
     fun `stored numbers stay without internet and tell their time`() {
-        store.statistics[url.shortURL] = old
+        val lastDay = SAMPLE_DAY.minusDays(3)
+        store.statistics[url.shortURL] =
+            sampleStatistics().copy(fetchedAt = SAMPLE_NOW - Duration.ofDays(3), dailyClicks = DailyClicks(lastDay, mapOf(lastDay to 4)))
         networkMonitor.online = false
 
         withPage { page ->
-            page.clicks(R.id.number) shouldBe "112"
-            page.text(R.id.statistics_notice).replace('\u202F', ' ') shouldBe "No internet connection. Numbers from Jan 1, 5:20 PM."
+            page.clicks(R.id.number) shouldBe "4"
+            page.chart.chart.bars
+                .last()
+                .label shouldBe "Dec 29"
+            page.view(R.id.statistics_notice).isVisible.shouldBeTrue()
+            page.text(R.id.statistics_notice).replace('\u202F', ' ') shouldBe "No internet connection. Numbers from Dec 29, 6:20 PM."
             page.view(R.id.statistics_message).isVisible.shouldBeFalse()
         }
     }
