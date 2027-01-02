@@ -22,8 +22,6 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.lemke.oneurl.domain.DeleteURLUseCase
 import de.lemke.oneurl.domain.GetURLUseCase
-import de.lemke.oneurl.domain.ObserveStatisticsUseCase
-import de.lemke.oneurl.domain.RefreshStatisticsUseCase
 import de.lemke.oneurl.domain.SetFavoriteUseCase
 import de.lemke.oneurl.domain.model.URL
 import de.lemke.oneurl.ui.ShortURLQRCodeViewModel.Companion.KEY_SHORT_URL
@@ -39,8 +37,6 @@ class URLViewModel @Inject constructor(
     private val getURL: GetURLUseCase,
     private val setFavorite: SetFavoriteUseCase,
     private val deleteURL: DeleteURLUseCase,
-    private val observeStatistics: ObserveStatisticsUseCase,
-    private val refreshStatistics: RefreshStatisticsUseCase,
     private val messages: ListMessages,
 ) : ViewModel() {
     val state: StateFlow<UrlDetailUiState>
@@ -58,10 +54,6 @@ class URLViewModel @Inject constructor(
                 return@launch
             }
             state.update { it.copy(url = url) }
-            refreshStatistics(url, force = false)
-            observeStatistics(url).collect { statistics ->
-                state.update { it.copy(visitCount = statistics.statistics?.total, isRefreshingVisits = statistics.isLoading) }
-            }
         }
     }
 
@@ -70,16 +62,6 @@ class URLViewModel @Inject constructor(
         val updated = url.copy(favorite = !url.favorite)
         state.update { it.copy(url = updated) }
         viewModelScope.launch { setFavorite(updated.shortURL, updated.favorite) }
-    }
-
-    /** Asks for the visits if the stored number is old. A host calls it when it shows again. */
-    fun onShown() = refreshVisits(force = false)
-
-    fun refreshVisitCount() = refreshVisits(force = true)
-
-    private fun refreshVisits(force: Boolean) {
-        val url = state.value.url ?: return
-        viewModelScope.launch { refreshStatistics(url, force) }
     }
 
     fun delete() {
@@ -98,8 +80,6 @@ class URLViewModel @Inject constructor(
 
 data class UrlDetailUiState(
     val url: URL? = null,
-    val visitCount: Long? = null,
-    val isRefreshingVisits: Boolean = false,
 )
 
 /** Why the URL screen closes. The activity acts on a [Reason] and then reports it handled. */

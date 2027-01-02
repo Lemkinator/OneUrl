@@ -17,28 +17,16 @@
 package de.lemke.oneurl.ui
 
 import androidx.lifecycle.SavedStateHandle
-import de.lemke.oneurl.data.FakeShortURLClient
-import de.lemke.oneurl.data.FakeStatisticsStore
 import de.lemke.oneurl.data.FakeURLRepository
 import de.lemke.oneurl.domain.DeleteURLUseCase
 import de.lemke.oneurl.domain.GetURLUseCase
-import de.lemke.oneurl.domain.MovableClock
-import de.lemke.oneurl.domain.ObserveStatisticsUseCase
-import de.lemke.oneurl.domain.RefreshStatisticsUseCase
 import de.lemke.oneurl.domain.SetFavoriteUseCase
-import de.lemke.oneurl.domain.TEST_NOW
-import de.lemke.oneurl.domain.model.LinkStatistics
 import de.lemke.oneurl.domain.model.Murl
-import de.lemke.oneurl.domain.model.StatisticsResult
 import de.lemke.oneurl.domain.statisticsRepository
 import de.lemke.oneurl.domain.testUrl
 import io.kotest.core.spec.style.ShouldSpec
-import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
-import java.time.Duration
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 
@@ -47,42 +35,24 @@ class URLViewModelTest : ShouldSpec(
     {
         val url = testUrl(shortURL = "https://murl.com/x", provider = Murl)
         lateinit var repository: FakeURLRepository
-        lateinit var shortURLClient: FakeShortURLClient
         lateinit var messages: ListMessages
 
-        lateinit var store: FakeStatisticsStore
-        lateinit var clock: MovableClock
-
-        fun visits(count: Int) = LinkStatistics(fetchedAt = TEST_NOW, total = count.toLong())
-
-        fun newViewModel(shortURL: String? = url.shortURL): URLViewModel {
-            val statisticsRepository = statisticsRepository(shortURLClient, store, clock = clock)
-            return URLViewModel(
+        fun newViewModel(shortURL: String? = url.shortURL) =
+            URLViewModel(
                 if (shortURL == null) SavedStateHandle() else SavedStateHandle(mapOf(ShortURLQRCodeViewModel.KEY_SHORT_URL to shortURL)),
                 GetURLUseCase(repository, UnconfinedTestDispatcher()),
                 SetFavoriteUseCase(repository, UnconfinedTestDispatcher()),
-                DeleteURLUseCase(repository, statisticsRepository, UnconfinedTestDispatcher()),
-                ObserveStatisticsUseCase(statisticsRepository),
-                RefreshStatisticsUseCase(statisticsRepository),
+                DeleteURLUseCase(repository, statisticsRepository(), UnconfinedTestDispatcher()),
                 messages,
             )
-        }
 
         beforeEach {
             repository = FakeURLRepository(listOf(url))
             messages = ListMessages()
-            shortURLClient = FakeShortURLClient().apply { statisticsResults[url.shortURL] = StatisticsResult.Success(visits(42)) }
-            store = FakeStatisticsStore()
-            clock = MovableClock()
         }
 
-        should("init loads the URL and refreshes the visit count") {
-            val viewModel = newViewModel()
-
-            viewModel.state.value.url shouldBe url
-            viewModel.state.value.visitCount shouldBe 42L
-            viewModel.state.value.isRefreshingVisits
-                .shouldBeFalse()
+        should("init loads the URL") {
+            newViewModel().state.value shouldBe UrlDetailUiState(url)
         }
 
         should("init holds the NotFound exit and leaves url null when the URL does not exist") {
@@ -144,64 +114,6 @@ class URLViewModelTest : ShouldSpec(
             viewModel.toggleFavorite()
 
             repository.urls shouldBe listOf(url)
-        }
-
-        should("refreshVisitCount is a no-op when no url is loaded") {
-            val viewModel = newViewModel(shortURL = "https://short.url/missing")
-
-            viewModel.refreshVisitCount()
-
-            shortURLClient.statisticsRequests shouldBe emptyList()
-        }
-
-        should("refreshVisitCount called again after init shows the new visit count") {
-            val viewModel = newViewModel()
-            shortURLClient.statisticsResults[url.shortURL] = StatisticsResult.Success(visits(43))
-
-            viewModel.refreshVisitCount()
-
-            viewModel.state.value.visitCount shouldBe 43L
-        }
-
-        should("refreshVisitCount keeps the visit count after a failure") {
-            val viewModel = newViewModel()
-            shortURLClient.statisticsResults.clear()
-
-            viewModel.refreshVisitCount()
-
-            viewModel.state.value shouldBe UrlDetailUiState(url, visitCount = 42)
-        }
-
-        should("refreshVisitCount shows that the request runs") {
-            val viewModel = newViewModel()
-            shortURLClient.gate = CompletableDeferred()
-
-            viewModel.refreshVisitCount()
-            viewModel.refreshVisitCount()
-
-            viewModel.state.value.isRefreshingVisits
-                .shouldBeTrue()
-            viewModel.state.value.visitCount shouldBe 42L
-            shortURLClient.statisticsRequests shouldBe listOf(url, url)
-        }
-
-        should("init shows the stored visit count and asks for no new one while it is fresh") {
-            store.statistics[url.shortURL] = visits(7)
-            val viewModel = newViewModel()
-
-            viewModel.onShown()
-
-            viewModel.state.value.visitCount shouldBe 7L
-            shortURLClient.statisticsRequests shouldBe emptyList()
-        }
-
-        should("onShown replaces a visit count that is old by then") {
-            val viewModel = newViewModel()
-            clock.advance(Duration.ofMinutes(15))
-
-            viewModel.onShown()
-
-            shortURLClient.statisticsRequests shouldBe listOf(url, url)
         }
 
         should("delete removes the loaded url and holds the Deleted exit") {

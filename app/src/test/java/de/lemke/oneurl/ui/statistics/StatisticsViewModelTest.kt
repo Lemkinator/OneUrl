@@ -100,7 +100,27 @@ class StatisticsViewModelTest : ShouldSpec(
             client.statisticsResults.clear()
             viewModel.refresh()
             client.statisticsRequests.size shouldBe 2
-            viewModel.state.value.error shouldBe StatisticsError.NoAnswer
+            viewModel.state.value shouldBe StatisticsUiState(url = url, statistics = numbers, error = StatisticsError.NoAnswer)
+        }
+
+        should("ask for new numbers when it shows again and the old ones have aged") {
+            val viewModel = newViewModel()
+            clock.advance(Duration.ofMinutes(15))
+
+            viewModel.onShown()
+
+            client.statisticsRequests shouldBe listOf(url, url)
+        }
+
+        should("share one running request and keep the numbers meanwhile") {
+            val viewModel = newViewModel()
+            client.gate = CompletableDeferred()
+
+            viewModel.refresh()
+            viewModel.refresh()
+
+            viewModel.state.value shouldBe StatisticsUiState(url = url, statistics = numbers, isLoading = true)
+            client.statisticsRequests shouldBe listOf(url, url)
         }
 
         should("keep the range over a process death") {
