@@ -210,6 +210,31 @@ class KeyActivityTest {
     }
 
     @Test
+    fun `replacing can be cancelled while no check runs`() {
+        apiKeys.apiKey = ApiKey.ofOrNull(STORED_KEY)
+        withKeyPage { activity ->
+            activity.click(R.id.replaceKey)
+            activity.text(R.id.cancelReplace) shouldBe "Cancel"
+            activity.click(R.id.cancelReplace)
+
+            activity.isShown(R.id.savedKey).shouldBeTrue()
+            activity.isShown(R.id.keyEditor).shouldBeFalse()
+            apiKeys.apiKey shouldBe ApiKey.ofOrNull(STORED_KEY)
+
+            activity.click(R.id.replaceKey)
+            activity.keyInput().setText("abc123")
+            keyCheckClient.gate = CompletableDeferred()
+            activity.click(R.id.checkKey)
+            activity.findViewById<View>(R.id.cancelReplace).isEnabled.shouldBeFalse()
+        }
+    }
+
+    @Test
+    fun `a first key has nothing to cancel`() {
+        withKeyPage { activity -> activity.isShown(R.id.cancelReplace).shouldBeFalse() }
+    }
+
+    @Test
     fun `a short stored key shows no part of itself`() {
         apiKeys.apiKey = ApiKey.ofOrNull("abc123")
         withKeyPage { activity ->

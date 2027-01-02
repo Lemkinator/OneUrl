@@ -79,7 +79,11 @@ class KeyViewModel @Inject constructor(
     }
 
     fun onReplace() {
-        state.value = KeyUiState.Editing(replacesKey = true)
+        state.update { if (it is KeyUiState.Saved) KeyUiState.Editing(savedKey = it.copy(removeFailed = false)) else it }
+    }
+
+    fun onCancelReplace() {
+        state.update { (it as? KeyUiState.Editing)?.savedKey ?: it }
     }
 
     fun onRemove() {
@@ -144,10 +148,10 @@ sealed interface KeyUiState {
         val text: String = "",
         val problem: KeyProblem? = null,
         val isChecking: Boolean = false,
-        /** An older key is stored and stays until [text] is accepted. */
-        val replacesKey: Boolean = false,
+        /** The older key, which stays stored until [text] is accepted. */
+        val savedKey: Saved? = null,
     ) : KeyUiState {
-        override fun toString() = "Editing(text=****, problem=$problem, isChecking=$isChecking, replacesKey=$replacesKey)"
+        override fun toString() = "Editing(text=****, problem=$problem, isChecking=$isChecking, savedKey=$savedKey)"
     }
 
     data class Saved(

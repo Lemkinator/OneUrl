@@ -80,6 +80,7 @@ class KeyFragment : Fragment(R.layout.fragment_key) {
         pasteKey.setOnClickListener { viewModel.onPaste(requireContext().clipboardText().orEmpty()) }
         checkKey.setOnClickListener { check() }
         checkKeyAgain.setOnClickListener { check() }
+        cancelReplace.setOnClickListener { viewModel.onCancelReplace() }
         replaceKey.setOnClickListener { viewModel.onReplace() }
         removeKey.onSingleLaunchClick { showRemoveDialog() }
     }
@@ -121,7 +122,9 @@ class KeyFragment : Fragment(R.layout.fragment_key) {
         // An enabled error keeps an empty line below the field.
         keyInputLayout.isErrorEnabled = state.problem != null
         keyHint.isVisible = state.problem == null
-        keyHint.setText(if (state.replacesKey) R.string.key_kept_until_replaced else R.string.key_stays_on_device)
+        keyHint.setText(if (state.savedKey != null) R.string.key_kept_until_replaced else R.string.key_stays_on_device)
+        cancelReplace.isVisible = state.savedKey != null
+        cancelReplace.isEnabled = !state.isChecking
         checkKey.isEnabled = !state.isChecking
         checkKey.setText(if (state.isChecking) R.string.checking_key else R.string.check_and_save)
     }

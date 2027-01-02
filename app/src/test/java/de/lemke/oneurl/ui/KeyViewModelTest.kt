@@ -186,7 +186,7 @@ class KeyViewModelTest : ShouldSpec(
             val viewModel = newViewModel()
 
             viewModel.onReplace()
-            viewModel.state.value shouldBe KeyUiState.Editing(replacesKey = true)
+            viewModel.state.value shouldBe KeyUiState.Editing(savedKey = KeyUiState.Saved(ending = "old1", checkedAt = null))
 
             client.result = KeyCheck.Unknown
             viewModel.onKeyTyped(NEW_KEY)
@@ -197,6 +197,39 @@ class KeyViewModelTest : ShouldSpec(
             viewModel.onCheck()
             store.apiKey shouldBe ApiKey.ofOrNull(NEW_KEY)
             viewModel.state.value shouldBe KeyUiState.Saved(ending = "new2", checkedAt = now)
+        }
+
+        should("onCancelReplace returns to the saved key and drops the typed one") {
+            store.apiKey = ApiKey.ofOrNull(OLD_KEY)
+            val viewModel = newViewModel()
+            client.result = KeyCheck.Unknown
+            viewModel.onReplace()
+            viewModel.onKeyTyped(NEW_KEY)
+            viewModel.onCheck()
+
+            viewModel.onCancelReplace()
+
+            viewModel.state.value shouldBe KeyUiState.Saved(ending = "old1", checkedAt = null)
+            store.apiKey shouldBe ApiKey.ofOrNull(OLD_KEY)
+        }
+
+        should("onCancelReplace without a saved key and onReplace without one change nothing") {
+            val viewModel = newViewModel()
+            viewModel.onKeyTyped(NEW_KEY)
+
+            viewModel.onCancelReplace()
+            viewModel.onReplace()
+
+            viewModel.state.value shouldBe KeyUiState.Editing(text = NEW_KEY)
+        }
+
+        should("onCancelReplace on a saved key changes nothing") {
+            store.apiKey = ApiKey.ofOrNull(OLD_KEY)
+            val viewModel = newViewModel()
+
+            viewModel.onCancelReplace()
+
+            viewModel.state.value shouldBe KeyUiState.Saved(ending = "old1", checkedAt = null)
         }
 
         should("onReplace with the stored key shows it as checked") {
