@@ -323,6 +323,29 @@ class MainActivityTest {
     }
 
     @Test
+    fun `a link shared with the first start opens once after the onboarding`() {
+        settings.lastVersionCode = -1
+        val shared =
+            Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+                .setAction(ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(EXTRA_TEXT, "https://example.com/first")
+        val first = Robolectric.buildActivity(MainActivity::class.java, shared).create()
+        shadowOf(first.get()).nextStartedActivity.component?.className shouldBe CommonUtilsOOBEActivity::class.java.name
+        first.destroy()
+        settings.bypassOobe()
+        val plainStart = Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+
+        openInSenderTask(plainStart) { activity ->
+            val started = shadowOf(activity).nextStartedActivity
+            started.component?.className shouldBe AddURLActivity::class.java.name
+            started.getStringExtra("url") shouldBe "https://example.com/first"
+            shadowOf(activity).nextStartedActivity shouldBe null
+        }
+        openInSenderTask(plainStart) { activity -> shadowOf(activity).nextStartedActivity shouldBe null }
+    }
+
+    @Test
     fun `a tapped file waits for the onboarding`() {
         settings.lastVersionCode = -1
         val controller = Robolectric.buildActivity(MainActivity::class.java, tappedFileIntent()).create()

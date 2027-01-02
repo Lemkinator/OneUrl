@@ -104,6 +104,9 @@ class MainActivity : AbsFloatingScrollActivity() {
     @Inject
     lateinit var clock: Clock
 
+    @Inject
+    lateinit var sharedLink: SharedLink
+
     private lateinit var binding: ActivityMainBinding
     private val viewModel: MainViewModel by viewModels()
     private val urlAdapter: URLAdapter by lazy {
@@ -163,12 +166,17 @@ class MainActivity : AbsFloatingScrollActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
-        onboardIfNeeded(
-            BuildConfig.VERSION_CODE,
-            BuildConfig.VERSION_NAME,
-            settings,
-            allowSkip = BuildConfig.FIRST_RUN_SKIPPABLE,
-        ) ?: return
+        val appStart =
+            onboardIfNeeded(
+                BuildConfig.VERSION_CODE,
+                BuildConfig.VERSION_NAME,
+                settings,
+                allowSkip = BuildConfig.FIRST_RUN_SKIPPABLE,
+            )
+        if (appStart == null) {
+            sharedLink.keep(linkText(intent))
+            return
+        }
         splashScreen.setKeepOnScreenCondition { !viewModel.state.value.isUIReady }
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -258,6 +266,7 @@ class MainActivity : AbsFloatingScrollActivity() {
         collectState()
         if (savedInstanceState == null && intent.flags and FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
             checkIntent(intent, hasOwnTask = isTaskRoot)
+            sharedLink.take()?.let { openAddUrl(it, hasOwnTask = isTaskRoot) }
         }
     }
 
@@ -289,21 +298,28 @@ class MainActivity : AbsFloatingScrollActivity() {
         intent: Intent,
         hasOwnTask: Boolean,
     ) {
-        val sharedText = intent.getCharSequenceExtra(EXTRA_TEXT)?.toString()
-        val selectedText = intent.getCharSequenceExtra(EXTRA_PROCESS_TEXT)?.toString()
-        if (intent.action == ACTION_SEND && "text/plain" == intent.type && !sharedText.isNullOrBlank()) {
-            openAboveList(addUrlIntent(sharedText), hasOwnTask) { singleLaunchActivity(it) }
-        }
-        if (intent.action == ACTION_PROCESS_TEXT && !selectedText.isNullOrBlank()) {
-            openAboveList(addUrlIntent(selectedText), hasOwnTask) { singleLaunchActivity(it) }
-        }
+        linkText(intent)?.let { openAddUrl(it, hasOwnTask) }
         intent.tappedFile?.let { file ->
             val settings = Intent(this, CommonUtilsSettingsActivity::class.java).putTappedFile(this, file)
             openAboveList(settings, hasOwnTask) { popOverOrStartActivity(it) }
         }
     }
 
-    private fun addUrlIntent(url: String) = Intent(this, AddURLActivity::class.java).putExtra(KEY_URL, url)
+    /** The text that another app shared or the user selected. */
+    private fun linkText(intent: Intent): String? {
+        val text =
+            when {
+                intent.action == ACTION_SEND && intent.type == "text/plain" -> intent.getCharSequenceExtra(EXTRA_TEXT)
+                intent.action == ACTION_PROCESS_TEXT -> intent.getCharSequenceExtra(EXTRA_PROCESS_TEXT)
+                else -> null
+            }
+        return text?.toString()?.ifBlank { null }
+    }
+
+    private fun openAddUrl(
+        text: String,
+        hasOwnTask: Boolean,
+    ) = openAboveList(Intent(this, AddURLActivity::class.java).putExtra(KEY_URL, text), hasOwnTask) { singleLaunchActivity(it) }
 
     private fun openAboveList(
         target: Intent,
