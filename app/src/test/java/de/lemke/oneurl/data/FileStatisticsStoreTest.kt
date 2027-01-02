@@ -69,6 +69,7 @@ class FileStatisticsStoreTest : StatisticsStoreContract() {
         runTest {
             readAfterReplacing("total", "sum") shouldBe null
             readAfterReplacing("count\"", "sum\"") shouldBe null
+            readAfterReplacing("lastDay", "day") shouldBe null
         }
 
     @Test
