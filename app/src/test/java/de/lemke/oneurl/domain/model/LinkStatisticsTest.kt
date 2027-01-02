@@ -17,7 +17,10 @@
 package de.lemke.oneurl.domain.model
 
 import io.kotest.core.spec.style.ShouldSpec
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
+import java.time.Instant
 import java.time.LocalDate
 
 class LinkStatisticsTest : ShouldSpec(
@@ -46,6 +49,17 @@ class LinkStatisticsTest : ShouldSpec(
             weeks.size shouldBe 13
             weeks.first() shouldBe PeriodClicks(day("2026-10-04"), day("2026-10-09"), 1)
             weeks.last() shouldBe PeriodClicks(day("2026-12-26"), day("2027-01-01"), 6)
+        }
+
+        should("know clicks from any part of the answer") {
+            val none = LinkStatistics(Instant.parse("2027-01-01T23:30:00Z"), total = 0, countries = listOf(NamedCount("DE", 0)))
+
+            none.hasClicks.shouldBeFalse()
+            none.copy(total = 1).hasClicks.shouldBeTrue()
+            none.copy(lastVisit = Instant.parse("2026-01-01T00:00:00Z")).hasClicks.shouldBeTrue()
+            none.copy(countries = listOf(NamedCount("DE", 1))).hasClicks.shouldBeTrue()
+            none.copy(referrers = listOf(NamedCount("Direct", 1))).hasClicks.shouldBeTrue()
+            none.copy(devices = listOf(NamedCount("mobile", 1))).hasClicks.shouldBeTrue()
         }
     },
 )

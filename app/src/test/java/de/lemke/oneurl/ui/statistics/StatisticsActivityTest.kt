@@ -46,6 +46,7 @@ import de.lemke.oneurl.data.FakeShortURLClient
 import de.lemke.oneurl.data.FakeStatisticsStore
 import de.lemke.oneurl.data.URLRepository
 import de.lemke.oneurl.di.ClockModule
+import de.lemke.oneurl.domain.model.ClickCountPeriod
 import de.lemke.oneurl.domain.model.DailyClicks
 import de.lemke.oneurl.domain.model.LinkStatistics
 import de.lemke.oneurl.domain.model.NamedCount
@@ -371,6 +372,18 @@ class StatisticsActivityTest {
         withPage { page ->
             page.clicks(R.id.number) shouldBe "0"
             page.clicks(R.id.details) shouldBe "last one on Jun 15"
+        }
+    }
+
+    @Test
+    fun `an old link with older clicks in its lists only shows them`() {
+        val countries = listOf(NamedCount("DE", 30))
+        answerWith(sampleWithoutClicks().copy(countries = countries, breakdownPeriod = ClickCountPeriod.AllTime))
+
+        withPage { page ->
+            page.clicks(R.id.number) shouldBe "0"
+            page.rows(R.id.countries_card) shouldBe listOf("Germany, 30 clicks")
+            page.view(R.id.statistics_message).isVisible.shouldBeFalse()
         }
     }
 

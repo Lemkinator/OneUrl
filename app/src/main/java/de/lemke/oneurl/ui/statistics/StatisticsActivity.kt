@@ -131,7 +131,7 @@ class StatisticsActivity : AbsFloatingScrollActivity() {
         }
         val url = state.url ?: return
         val statistics = state.statistics
-        val hasClicks = statistics != null && (statistics.total > 0 || statistics.lastVisit != null)
+        val hasClicks = statistics != null && statistics.hasClicks
         binding.statisticsLinkTitle.text = url.title
         binding.statisticsLinkTitle.isVisible = url.title.isNotBlank()
         binding.statisticsLink.text = url.shortURL.withoutHttps()

@@ -39,7 +39,11 @@ data class LinkStatistics(
     val referrers: List<NamedCount> = emptyList(),
     val devices: List<NamedCount> = emptyList(),
     val breakdownPeriod: ClickCountPeriod = ClickCountPeriod.Last90Days,
-)
+) {
+    /** Whether the link was ever visited, as far as the service told. The lists can know visits that are too old for [total]. */
+    val hasClicks: Boolean
+        get() = total > 0 || lastVisit != null || (countries + referrers + devices).any { it.count > 0 }
+}
 
 /**
  * The [clicks] of the last [STATISTICS_DAYS] days up to [lastDay]; a day without an entry had none. [lastDay] is the day of the request
