@@ -5,10 +5,11 @@ on:
     branches: [main]
   pull_request:
   merge_group:
+  workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && '-manual' || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') }}
 
 permissions:
   contents: read
@@ -37,6 +38,8 @@ jobs:
           verify-signature: true
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.event_name == 'workflow_dispatch' || github.ref != 'refs/heads/main' }}
       - name: Run formatting and dependency checks
         run: chmod +x ./gradlew && ./gradlew spotlessCheck detektMain detektTest buildHealth --continue --stacktrace
         env:
@@ -73,6 +76,8 @@ jobs:
           verify-signature: true
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.event_name == 'workflow_dispatch' || github.ref != 'refs/heads/main' }}
       - name: Run lint
         run: chmod +x ./gradlew && ./gradlew lintDebug --stacktrace
         env:
@@ -103,6 +108,8 @@ jobs:
           verify-signature: true
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.event_name == 'workflow_dispatch' || github.ref != 'refs/heads/main' }}
       # A step timeout fails the step so the failure() uploads below still run; a job-level cancel skips them.
       - name: Run local tests
         timeout-minutes: 12
@@ -113,6 +120,7 @@ jobs:
       - name: Strip zero-instruction lines from coverage report
         run: python3 .github/scripts/strip-zero-instruction-lines.py app/build/reports/kover/reportDebug.xml
       - name: Upload coverage to Codecov
+        if: github.event_name != 'workflow_dispatch'
         uses: codecov/codecov-action@v7
         with:
           files: app/build/reports/kover/reportDebug.xml
@@ -172,6 +180,8 @@ jobs:
           verify-signature: true
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.event_name == 'workflow_dispatch' || github.ref != 'refs/heads/main' }}
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
@@ -180,6 +190,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Set up GMD system image
         uses: ./.github/actions/gmd-system-image
+        with:
+          save-cache: ${{ github.event_name != 'workflow_dispatch' }}
       - name: Check runner
         # /dev/kvm may legitimately be absent here; that's what this step is diagnosing.
         run: |
@@ -322,6 +334,8 @@ jobs:
           verify-signature: true
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.event_name == 'workflow_dispatch' || github.ref != 'refs/heads/main' }}
       - name: Assemble
         run: chmod +x ./gradlew && ./gradlew assembleRelease -Pandroidx.baselineprofile.skipgeneration -x :benchmarks:pixel9Api35Setup --stacktrace
         env:
