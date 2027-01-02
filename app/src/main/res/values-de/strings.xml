@@ -176,7 +176,10 @@
     </plurals>
     <string name="error_alias_allowed_characters">Nur %1$s</string>
     <string name="list_and">%1$s und %2$s</string>
-    <string name="error_alias_too_long">Höchstens %1$d Zeichen</string>
+    <plurals name="error_alias_too_long">
+        <item quantity="one">Höchstens %1$d Zeichen</item>
+        <item quantity="other">Höchstens %1$d Zeichen</item>
+    </plurals>
     <string name="error_invalid_url">Ungültige URL.</string>
     <plurals name="error_url_too_long">
         <item quantity="one">Dieser Link ist zu lang. %1$s nimmt höchstens %2$d Zeichen an.</item>

@@ -180,7 +180,10 @@
     </plurals>
     <string name="error_alias_allowed_characters">Only %1$s</string>
     <string name="list_and">%1$s and %2$s</string>
-    <string name="error_alias_too_long">At most %1$d characters</string>
+    <plurals name="error_alias_too_long">
+        <item quantity="one">At most %1$d character</item>
+        <item quantity="other">At most %1$d characters</item>
+    </plurals>
     <string name="error_invalid_url">Invalid URL.</string>
     <plurals name="error_url_too_long">
         <item quantity="one">This link is too long. %1$s accepts up to %2$d character.</item>

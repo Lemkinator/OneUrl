@@ -50,7 +50,7 @@ sealed interface AliasInputError {
     data class TooLong(
         val maxLength: Int,
     ) : AliasInputError {
-        override fun text(resources: Resources): String = resources.getString(R.string.error_alias_too_long, maxLength)
+        override fun text(resources: Resources): String = resources.getQuantityString(R.plurals.error_alias_too_long, maxLength, maxLength)
     }
 
     data class OtherCharacters(
